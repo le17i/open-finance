@@ -1,20 +1,36 @@
-# Next.js template
+# Open Finance
 
-This is a Next.js template with shadcn/ui.
+Open-source personal finance SaaS: dashboard, bank accounts and credit cards, bills, budgets and goals, AI-generated reports, email reports and payment reminders, and an MCP server to manage everything from an LLM.
 
-## Adding components
+Stack: Next.js (App Router), Supabase (Postgres, Auth, RLS), Drizzle, Zod, shadcn/ui + Tailwind, Resend (React Email), Inngest.
 
-To add components to your app, run the following command:
+## Development process
+
+Work is driven by specs and agents. Start with these:
+
+- [`CLAUDE.md`](CLAUDE.md): rules for every agent (English only, TDD, ADR before code).
+- [`docs/WORKFLOW.md`](docs/WORKFLOW.md): the spec → ADR → TDD → reviews loop, gates and linters.
+- [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md): product spec template. Use `/write-spec <idea>` in Claude Code to draft one.
+- [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md): ADR template.
+- [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md): README for each feature folder.
+- [`.claude/agents/`](.claude/agents): `backend`, `frontend`, `qa`, `security`, `pentest` subagents.
+
+## Getting started
+
+```bash
+pnpm install
+pnpm dev
+```
+
+## UI components
+
+Add shadcn/ui components with:
 
 ```bash
 npx shadcn@latest add button
 ```
 
-This will place the ui components in the `components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
+They are placed in `components/ui` and imported as:
 
 ```tsx
 import { Button } from "@/components/ui/button";
