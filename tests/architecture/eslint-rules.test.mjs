@@ -74,7 +74,7 @@ const cases = [
   },
   {
     name: '"use server" outside actions.ts',
-    filePath: "src/features/budgets/service.ts",
+    filePath: "src/features/budgets/mutations.ts",
     code: `${SERVER_ONLY}export async function a() {\n  "use server";\n  return 1;\n}\n`,
     expect: ["open-finance/use-server-location"],
   },
@@ -105,10 +105,60 @@ const cases = [
     expect: [],
   },
 
+  // JSDoc on code that serves other places
+  {
+    name: "exported service function without JSDoc",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}export function getBudget(id: string) {\n  return id;\n}\n`,
+    expect: ["jsdoc/require-jsdoc"],
+  },
+  {
+    name: "exported service arrow function without JSDoc",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}export const getBudget = (id: string) => id;\n`,
+    expect: ["jsdoc/require-jsdoc"],
+  },
+  {
+    name: "exported service function with JSDoc",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}/**\n * Finds a budget of the current workspace.\n *\n * @param id - Budget id.\n * @returns The budget id.\n */\nexport function getBudget(id: string) {\n  return id;\n}\n`,
+    expect: [],
+  },
+  {
+    name: "JSDoc without @param",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}/** Finds a budget of the current workspace. */\nexport function getBudget(id: string) {\n  return id;\n}\n`,
+    expect: ["jsdoc/require-param"],
+  },
+  {
+    name: "JSDoc without description",
+    filePath: "src/lib/money.ts",
+    code: `/**\n * @param value - Amount.\n */\nexport function format(value: number) {\n  return value;\n}\n`,
+    expect: ["jsdoc/require-description"],
+  },
+  {
+    name: "JSDoc repeating TypeScript types",
+    filePath: "src/lib/money.ts",
+    code: `/**\n * Formats an amount.\n *\n * @param {number} value - Amount.\n */\nexport function format(value: number) {\n  return value;\n}\n`,
+    expect: ["jsdoc/no-types"],
+  },
+  {
+    name: "private helper needs no JSDoc",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}function helper(id: string) {\n  return id;\n}\n\n/**\n * Finds a budget.\n *\n * @param id - Budget id.\n * @returns The budget id.\n */\nexport function getBudget(id: string) {\n  return helper(id);\n}\n`,
+    expect: [],
+  },
+  {
+    name: "queries.ts is not required to have JSDoc",
+    filePath: "src/features/budgets/queries.ts",
+    code: `${SERVER_ONLY}export function findBudget(id: string) {\n  return id;\n}\n`,
+    expect: [],
+  },
+
   // Type safety
   {
     name: "explicit any",
-    filePath: "src/lib/money.ts",
+    filePath: "src/hooks/use-money.ts",
     code: `export const y = (v: any) => v;\n`,
     expect: ["@typescript-eslint/no-explicit-any"],
   },

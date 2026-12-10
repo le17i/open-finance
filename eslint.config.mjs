@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config"
 import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTs from "eslint-config-next/typescript"
 import checkFile from "eslint-plugin-check-file"
+import jsdoc from "eslint-plugin-jsdoc"
 import openFinance from "./eslint/plugin.mjs"
 
 // Rules are explained in docs/ARCHITECTURE.md (section "What enforces this").
@@ -112,6 +113,41 @@ const eslintConfig = defineConfig([
     ignores: ["**/*.test.ts"],
     plugins: { "open-finance": openFinance },
     rules: { "open-finance/require-server-only": "error" },
+  },
+
+  // JSDoc on code that serves other places (services, rules, public doors, shared infra).
+  // Types come from TypeScript, so JSDoc never repeats them.
+  {
+    files: [
+      "src/features/*/service.ts",
+      "src/features/*/rules.ts",
+      "src/features/*/index.ts",
+      "src/lib/**/*.ts",
+      "src/server/**/*.ts",
+    ],
+    ignores: ["**/*.test.ts"],
+    plugins: { jsdoc },
+    rules: {
+      "jsdoc/require-jsdoc": [
+        "error",
+        {
+          publicOnly: true,
+          require: {
+            FunctionDeclaration: true,
+            ArrowFunctionExpression: true,
+            FunctionExpression: true,
+          },
+          contexts: [],
+        },
+      ],
+      "jsdoc/require-description": "error",
+      "jsdoc/require-param": ["error", { checkDestructured: false }],
+      "jsdoc/require-param-description": "error",
+      "jsdoc/check-param-names": ["error", { checkDestructured: false }],
+      "jsdoc/require-returns-description": "error",
+      "jsdoc/check-tag-names": "error",
+      "jsdoc/no-types": "error",
+    },
   },
 
   // CommonJS config files
