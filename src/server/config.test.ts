@@ -65,6 +65,62 @@ function load(): Sections {
   return parseToml(readFileSync(configPath, "utf8"))
 }
 
+/** Each check returns a list of problems; empty means the config is acceptable. */
+function signInProblems(c: Sections): string[] {
+  const problems: string[] = []
+  if (c["auth.external.google"]?.enabled !== true) problems.push("google off")
+  for (const [name, kv] of Object.entries(c)) {
+    const other =
+      (name.startsWith("auth.external.") && name !== "auth.external.google") ||
+      name.startsWith("auth.web3.") ||
+      name.startsWith("auth.sms.") ||
+      name === "auth.sso"
+    if (other && (kv.enabled === true || kv.enable_signup === true)) {
+      problems.push(`${name} enabled`)
+    }
+  }
+  // Explicit false is required: absent is not proven.
+  if (c["auth.email"]?.enabled !== false) problems.push("auth.email.enabled")
+  if (c["auth.sms"]?.enabled !== false) problems.push("auth.sms.enabled")
+  if ((c["auth.email"]?.enable_signup ?? false) !== false)
+    problems.push("auth.email.enable_signup")
+  if ((c["auth.sms"]?.enable_signup ?? false) !== false)
+    problems.push("auth.sms.enable_signup")
+  if ((c.auth?.enable_anonymous_sign_ins ?? false) !== false)
+    problems.push("anonymous sign-ins")
+  return problems
+}
+
+function sessionProblems(c: Sections): string[] {
+  const problems: string[] = []
+  if (c["auth.sessions"]?.timebox !== undefined) problems.push("timebox")
+  if (c["auth.sessions"]?.inactivity_timeout !== undefined)
+    problems.push("inactivity_timeout")
+  if ((c.auth?.jwt_expiry ?? 3600) !== 3600) problems.push("jwt_expiry")
+  return problems
+}
+
+function redirectProblems(c: Sections): string[] {
+  const auth = c.auth ?? {}
+  if (typeof auth.site_url !== "string") return ["site_url missing"]
+  const urls = [
+    auth.site_url,
+    ...((auth.additional_redirect_urls as string[] | undefined) ?? []),
+  ]
+  const problems: string[] = []
+  for (const url of urls) {
+    if (url.includes("*")) problems.push(`wildcard ${url}`)
+    try {
+      const host = new URL(url.replace("*", "x")).hostname
+      if (!["localhost", "127.0.0.1"].includes(host))
+        problems.push(`host ${host}`)
+    } catch {
+      problems.push(`invalid ${url}`)
+    }
+  }
+  return problems
+}
+
 describe("toml reader (test helper)", () => {
   it("parses sections, comments, scalars and multi-line arrays", () => {
     const parsed = parseToml(
@@ -92,38 +148,106 @@ describe("toml reader (test helper)", () => {
   })
 })
 
+const good = `
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000"]
+jwt_expiry = 3600
+enable_anonymous_sign_ins = false
+[auth.email]
+enabled = false
+[auth.sms]
+enabled = false
+[auth.external.google]
+enabled = true
+`
+
+function hostile(extra: string, replace?: [string, string]): Sections {
+  const base = replace ? good.replace(replace[0], replace[1]) : good
+  return parseToml(base + extra)
+}
+
+describe("BR-6 S-7 checks reject hostile configs (fixtures)", () => {
+  it("BR-6: accepts the good fixture", () => {
+    const c = parseToml(good)
+    expect(signInProblems(c)).toEqual([])
+    expect(sessionProblems(c)).toEqual([])
+    expect(redirectProblems(c)).toEqual([])
+  })
+
+  it("BR-6: rejects email enabled", () => {
+    const c = hostile("", [
+      "[auth.email]\nenabled = false",
+      "[auth.email]\nenabled = true",
+    ])
+    expect(signInProblems(c)).toContain("auth.email.enabled")
+  })
+
+  it("BR-6: rejects email or sms without an explicit enabled = false", () => {
+    const c = hostile("", ["[auth.email]\nenabled = false\n", ""])
+    expect(signInProblems(c)).toContain("auth.email.enabled")
+    const s = hostile("", ["[auth.sms]\nenabled = false\n", ""])
+    expect(signInProblems(s)).toContain("auth.sms.enabled")
+  })
+
+  it("BR-6: rejects sms enabled", () => {
+    const c = hostile("", [
+      "[auth.sms]\nenabled = false",
+      "[auth.sms]\nenabled = true",
+    ])
+    expect(signInProblems(c)).toContain("auth.sms.enabled")
+  })
+
+  it("BR-6: rejects a second external provider", () => {
+    const c = hostile("[auth.external.github]\nenabled = true\n")
+    expect(signInProblems(c)).toContain("auth.external.github enabled")
+  })
+
+  it("BR-6: rejects anonymous sign-ins", () => {
+    const c = hostile("", [
+      "enable_anonymous_sign_ins = false",
+      "enable_anonymous_sign_ins = true",
+    ])
+    expect(signInProblems(c)).toContain("anonymous sign-ins")
+  })
+
+  it("BR-6: rejects a session timebox, inactivity timeout or custom jwt_expiry", () => {
+    expect(
+      sessionProblems(hostile('[auth.sessions]\ntimebox = "24h"\n'))
+    ).toContain("timebox")
+    expect(
+      sessionProblems(hostile('[auth.sessions]\ninactivity_timeout = "8h"\n'))
+    ).toContain("inactivity_timeout")
+    expect(
+      sessionProblems(hostile("", ["jwt_expiry = 3600", "jwt_expiry = 60"]))
+    ).toContain("jwt_expiry")
+  })
+
+  it("BR-6 S-7: rejects wildcard and non-localhost redirects", () => {
+    const w = hostile("", [
+      '["http://127.0.0.1:3000"]',
+      '["http://localhost:*"]',
+    ])
+    expect(redirectProblems(w).join()).toContain("wildcard")
+    const h = hostile("", [
+      'site_url = "http://localhost:3000"',
+      'site_url = "https://evil.example"',
+    ])
+    expect(redirectProblems(h)).toContain("host evil.example")
+  })
+})
+
 describe("supabase/config.toml", () => {
   it("BR-6: the file exists (supabase init has been run)", () => {
     expect(existsSync(configPath), `missing ${configPath}`).toBe(true)
   })
 
   it("BR-6: Google is the only enabled sign-in method", () => {
-    const c = load()
-    expect(c["auth.external.google"]?.enabled).toBe(true)
-
-    const otherProviders = Object.entries(c)
-      .filter(
-        ([name]) =>
-          (name.startsWith("auth.external.") &&
-            name !== "auth.external.google") ||
-          name.startsWith("auth.web3.") ||
-          name.startsWith("auth.sms.") ||
-          name === "auth.sso"
-      )
-      .filter(([, kv]) => kv.enabled === true || kv.enable_signup === true)
-      .map(([name]) => name)
-    expect(otherProviders).toEqual([])
-
-    expect(c["auth.email"]?.enable_signup ?? false).toBe(false)
-    expect(c["auth.sms"]?.enable_signup ?? false).toBe(false)
-    expect(c.auth?.enable_anonymous_sign_ins ?? false).toBe(false)
+    expect(signInProblems(load())).toEqual([])
   })
 
   it("BR-6: does not override the default session lifetime", () => {
-    const c = load()
-    expect(c["auth.sessions"]?.timebox).toBeUndefined()
-    expect(c["auth.sessions"]?.inactivity_timeout).toBeUndefined()
-    expect(c.auth?.jwt_expiry ?? 3600).toBe(3600)
+    expect(sessionProblems(load())).toEqual([])
   })
 
   it("BR-6 S-7: the OAuth server is enabled with the consent path and dynamic registration", () => {
@@ -134,17 +258,6 @@ describe("supabase/config.toml", () => {
   })
 
   it("BR-6 S-7: site_url and redirect allowlist list only localhost app URLs, no wildcard", () => {
-    const auth = load().auth ?? {}
-    const urls = [
-      auth.site_url,
-      ...((auth.additional_redirect_urls as string[] | undefined) ?? []),
-    ]
-    expect(auth.site_url, "site_url must be set").toBeTypeOf("string")
-    for (const url of urls) {
-      expect(String(url)).not.toContain("*")
-      expect(["localhost", "127.0.0.1"]).toContain(
-        new URL(String(url)).hostname
-      )
-    }
+    expect(redirectProblems(load())).toEqual([])
   })
 })
