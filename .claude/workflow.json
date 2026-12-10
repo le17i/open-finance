@@ -1,0 +1,7 @@
+{
+  "$comment": "How specs are stored and how `staff` finds them. See docs/SPEC_SOURCES.md.",
+  "specSource": "repo",
+  "adapters": {
+    "linear": { "idPattern": "^[A-Z][A-Z0-9]*-\\d+$" }
+  }
+}
