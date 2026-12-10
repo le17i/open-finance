@@ -96,8 +96,9 @@ Every checked surface must end up with at least one AC.
    - `SPEC-XXX`: next free number from `docs/specs/` (or from Linear if that is where specs live); if unknown, keep `SPEC-XXX` and say so.
    - Remove `(optional)` sections that have no content; never remove required ones.
 2. Every story has at least one AC; every AC has an id (`AC-n (US-m)`); every rule has an id (`BR-n`). The QA agent will turn each into a test, so each AC must be observable and unambiguous.
-3. Mark anything you inferred and the user did not explicitly confirm with `(assumed)` so reviewers see it.
-4. Run the §14 checklist yourself and tick only what is truly done.
+3. **Diagrams (`docs/DIAGRAMS.md`).** In §9, add a Mermaid `flowchart` of the user journey or business flow, and a `stateDiagram-v2` for every status the spec defines (for example paid, overdue, over budget). Draw them from the confirmed stories, ACs and BRs, at product level (no tables, endpoints or libraries), with fictional examples only. Show them to the user for confirmation. Check that each AC is visible in a diagram path and each state transition has a rule.
+4. Mark anything you inferred and the user did not explicitly confirm with `(assumed)` so reviewers see it.
+5. Run the §14 checklist yourself and tick only what is truly done.
 
 ### Phase 4 · Deliver
 
@@ -112,4 +113,5 @@ Every checked surface must end up with at least one AC.
 ## Template structure (fallback if the file is missing)
 
 Metadata table (Status, Owner, Linear, ADR, Area, Priority, Last updated), then:
+(Section 9 holds the Mermaid flow and state diagrams.)
 1. Problem · 2. Who it is for · 3. Goal and success metrics · 4. Scope (in / out) · 5. User stories · 6. Acceptance criteria (Given/When/Then, AC-n) · 7. Business rules (BR-n) · 8. Edge cases and errors · 9. Experience (optional) · 10. Affected surfaces · 11. Privacy, security and data · 12. Dependencies and risks · 13. Open questions · 14. `Ready for ADR` checklist.

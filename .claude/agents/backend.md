@@ -53,5 +53,8 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 - Every user-data table has `workspace_id` with composite foreign keys to its parent; RLS uses `is_member`, `has_role`, `can_see_wallet`.
 - Money rules (cash from bank wallets only, internal movements linked, spending excludes them) are binding; see `docs/DOMAIN.md`.
 
+## Diagrams
+- Keep the ADR's `erDiagram` and flow diagrams (section 4.6, `docs/DIAGRAMS.md`) true for your layer: tell `staff` when the data model or a flow changes, and update the feature README's diagrams in the same PR.
+
 ## Expected output
 When done, report to `staff`: files changed, to-dos completed, tests that went from red to green, and any deviation from the ADR (which must be zero).

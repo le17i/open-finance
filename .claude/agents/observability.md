@@ -45,5 +45,8 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 - Integration tests asserting spans, logs or metrics are emitted with the right names and attributes for each surface in section 8 (in-memory OpenTelemetry exporter, captured logger).
 - Error paths: a failing action reports exactly one error with a correlation id and no PII.
 
+## Diagrams
+- When you add signals, add or update a Mermaid diagram of the instrumented flow (spans and where logs and metrics are emitted) in the feature README (`docs/DIAGRAMS.md`). No PII in diagram examples.
+
 ## Expected output
 Report to `staff`: signals added (logs, spans, metrics, events, alerts, dashboards), files changed, to-dos completed, tests that went from red to green, and any deviation from the ADR (which must be zero).

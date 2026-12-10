@@ -1,7 +1,7 @@
 # SPEC-XXX · <Feature name>
 
 > **How to use:** copy this template into the description of a Linear Project (or parent Issue), or into `docs/specs/SPEC-XXX-<slug>.md`.
-> A spec is about **product**: problem, user, expected behavior and acceptance criteria. No tables, endpoints or libraries here. Technical decisions go in the ADR derived from this spec.
+> A spec is about **product**: problem, user, expected behavior and acceptance criteria. No tables, endpoints or libraries here. Use Mermaid diagrams for flows and statuses (`docs/DIAGRAMS.md`). Technical decisions go in the ADR derived from this spec.
 > Sections marked `(optional)` can be removed. Everything else is required before the spec moves to `Ready for ADR`.
 
 | Field | Value |
@@ -82,6 +82,17 @@ Rules that hold regardless of the screen. Number them so the ADR and tests can r
 
 Figma links, wireframes, or a description of the states: empty, loading, error, success.
 
+### Flow diagram
+
+Draw the user journey or business flow in Mermaid (`flowchart`), and the lifecycle of every status this spec defines (`stateDiagram-v2`). Product level only: steps and outcomes, no tables or endpoints. See `docs/DIAGRAMS.md`. Remove if it adds nothing.
+
+```mermaid
+flowchart TD
+  A([User opens the screen]) --> B{Has data?}
+  B -- no --> C[Empty state with CTA]
+  B -- yes --> D[Show list]
+```
+
 ## 10. Affected surfaces
 
 Check where the feature shows up. Each checked surface needs its own acceptance criteria.
@@ -113,5 +124,6 @@ Check where the feature shows up. Each checked surface needs its own acceptance 
 - [ ] Problem, persona and metric defined
 - [ ] Every story has at least one acceptance criterion
 - [ ] Edge cases listed
+- [ ] Flow diagram added where it helps (and a state diagram for every status defined)
 - [ ] Privacy section filled in
 - [ ] No blocking open questions

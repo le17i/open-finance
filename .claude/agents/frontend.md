@@ -45,5 +45,8 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 - Vitest + Testing Library for components (query by role/label, not by class).
 - Playwright for E2E flows in `e2e/`.
 
+## Diagrams
+- Keep the feature README's Mermaid diagrams (flows, states; `docs/DIAGRAMS.md`) true for the UI states you implement, and review the ADR's UI-related diagrams.
+
 ## Expected output
 Report to `staff`: files changed, to-dos completed, tests that went from red to green, screenshots or a description of the implemented states.

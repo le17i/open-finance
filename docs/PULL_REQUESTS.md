@@ -19,11 +19,12 @@ The title becomes the squash commit on `main`, so it follows [`docs/COMMITS.md`]
 ## Sections
 
 1. **Description**: 1 to 3 sentences on what and why, plus links to the spec (Linear) and the ADR.
-2. **Files changed**: a short table grouped by area (db, feature, UI, tests, docs, config). Describe the change, not the diff; a reviewer should know where to look first.
-3. **Decisions made**: choices made during implementation that are not in the ADR: alternatives considered, assumptions, trade-offs. Any deviation from the ADR is a blocker: write a new ADR instead.
-4. **Acceptance criteria**: every AC-n / BR-n from the ADR as a checkbox, each pointing to the test that proves it. This is the same mapping `qa` checks in step 6.
-5. **Risks**: what could break, migrations and data impact, security/privacy impact, rollback plan.
-6. **Checklist**: the gates from `docs/WORKFLOW.md`. Tick only what is true; explain any unticked box.
+2. **Diagram** (optional): a Mermaid diagram of what the PR changes or a before/after of a flow, per [`docs/DIAGRAMS.md`](DIAGRAMS.md). Write "None" when it adds nothing.
+3. **Files changed**: a short table grouped by area (db, feature, UI, tests, docs, config). Describe the change, not the diff; a reviewer should know where to look first.
+4. **Decisions made**: choices made during implementation that are not in the ADR: alternatives considered, assumptions, trade-offs. Any deviation from the ADR is a blocker: write a new ADR instead.
+5. **Acceptance criteria**: every AC-n / BR-n from the ADR as a checkbox, each pointing to the test that proves it. This is the same mapping `qa` checks in step 6.
+6. **Risks**: what could break, migrations and data impact, security/privacy impact, rollback plan.
+7. **Checklist**: the gates from `docs/WORKFLOW.md`. Tick only what is true; explain any unticked box.
 
 ## Delivering a complex feature in small PRs
 
