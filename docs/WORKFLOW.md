@@ -116,7 +116,7 @@ Subagents cannot start other subagents, so the `staff` agent must run as the **m
 claude --agent staff
 ```
 
-> "staff"                  (repo mode: run on the spec's `feat/spec-012-*` branch; uses the current branch and its draft PR)
+> "staff SPEC-012"        (repo mode: finds the `feat/spec-012-*` branch `/write-spec` created and its draft PR, continues there)
 > "staff LIN-123"          (linear mode: fetches the spec from Linear, creates `feat/lin-123-<slug>` and the draft PR)
 
 `/write-spec` never starts `staff`: the human approves the spec first. In `linear` mode `/write-spec` creates no branch or PR; `staff` creates both.

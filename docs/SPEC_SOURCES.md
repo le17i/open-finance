@@ -4,7 +4,7 @@ A spec can live in one of two places. The mode is set once in [`.claude/workflow
 
 | `specSource` | Spec lives in | `/write-spec` produces | `staff` starts from |
 |---|---|---|---|
-| `repo` (default) | `docs/specs/SPEC-NNN-<slug>.md` | the spec file, on a new `feat/<feature>` branch, plus a **draft PR** | the current branch (the spec's), with its draft PR |
+| `repo` (default) | `docs/specs/SPEC-NNN-<slug>.md` | the spec file, on a new `feat/<feature>` branch, plus a **draft PR** | the spec id: `staff SPEC-001` finds the branch and draft PR `/write-spec` created |
 | `linear` | a Linear Project or Issue | the spec as the Linear description, no spec file | the Linear id: `staff LIN-123`, which creates the branch and PR |
 
 Linear is the first adapter. Another product tool (Jira, Notion, ...) can be added by describing the same four operations under "Adapter contract" and listing it in `workflow.json`.
@@ -13,13 +13,13 @@ Linear is the first adapter. Another product tool (Jira, Notion, ...) can be add
 
 `/write-spec` never calls `staff`: the human approval of the spec sits between the two steps.
 
-- **`repo` mode: start from the current branch.** `/write-spec` left you on the spec's branch with its draft PR. Run `staff` there; it uses the **current branch** and its open PR and starts from that point. It checks that the branch is a `feat/` branch with an open draft PR and a spec file in `docs/specs/`, and stops and asks if not. It never creates a second branch or PR. An optional spec id (`staff SPEC-001`) is only a safety check: it must match the branch.
+- **`repo` mode: start from the branch `/write-spec` created.** Run `staff SPEC-001`. `staff` does not use whatever branch is checked out: it finds `feat/spec-001-*` on the remote (`git ls-remote --heads origin 'feat/spec-001-*'`) and the open draft PR on it, checks the branch out and continues there. It never creates a second branch or PR. If it finds no branch or PR, or more than one, it stops and asks.
 - **`linear` mode: start from the ticket id.** There is no branch or PR yet. Run `staff LIN-123`; it fetches the spec from the tool, **creates the branch and the draft PR**, and links back.
 
 ```bash
-claude --agent staff          # repo mode, on feat/spec-001-auth-workspaces
-> staff
-> staff LIN-123               # linear mode, from any branch
+claude --agent staff
+> staff SPEC-001              # repo mode: finds feat/spec-001-*, continues on it
+> staff LIN-123               # linear mode: creates feat/lin-123-<slug> and the PR
 ```
 
 **Branch name:** `feat/<id>-<slug>` with the id in lower case and a short kebab-case slug: `feat/spec-001-auth-workspaces`, `feat/lin-123-auth-workspaces`. In `repo` mode `/write-spec` creates it; in `linear` mode `staff` does. Small PRs append `-p<N>-<slug>` (`feat/spec-001-auth-workspaces-p1-schema`). Wherever these docs write `feat/<feature>`, they mean this name.

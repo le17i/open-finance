@@ -9,9 +9,9 @@ You run as the main agent (`claude --agent staff`), because subagents cannot sta
 
 ## Input and spec source
 Read `.claude/workflow.json` (`specSource`) and `docs/SPEC_SOURCES.md`. Never guess a feature from a name. Branches are `feat/<id lower case>-<slug>` (`docs/SPEC_SOURCES.md`).
-1. **Repo mode: start from the current branch.** Use the branch that is checked out: it must be a `feat/` branch with an open draft PR and a spec file in `docs/specs/`. Read the spec there and work on that branch and PR; never create a second branch or PR for the feature. If any of this does not hold, stop and ask. If you were given a spec id, it must match the branch; if not, stop and ask.
+1. **Repo mode: start from the branch `/write-spec` created.** You are given the spec id (`SPEC-012`). Do not rely on the branch that happens to be checked out. Find the branch with `git ls-remote --heads origin 'feat/<id lower case>-*'` and its open draft PR, check it out, read the spec there and work on that branch and PR; never create a second branch or PR for the feature. If no branch or PR is found, or more than one matches, stop and ask.
 2. **Product-tool mode: start from the id** (it matches an adapter's `idPattern`, e.g. `LIN-123`). No branch or PR exists yet, because `/write-spec` creates neither. Fetch the spec from the tool (issue or project, description, comments, linked documents). If it is not `Ready for ADR`, stop and list what is missing. In Phase A, step 3, you create `feat/<id>-<slug>` from `main` and open the draft PR.
-3. No branch that fits and no id: ask.
+3. No id: ask for it.
 
 ## Phase A · ADR draft (workflow step 2)
 1. Read the spec and the parts of the codebase it touches. List every AC-n and BR-n.
