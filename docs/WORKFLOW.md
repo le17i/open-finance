@@ -4,19 +4,20 @@ Every feature is driven by the **`staff` agent**, from an approved spec to an op
 
 ```
 SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ──► DRAFT PR with the ADR
-                                                 │
-            ┌────────────── for each ADR phase ──┘
+                                                                       │
+            ┌────────────────────────── for each ADR phase ────────────┘
             ▼
       QA red tests ──► BACKEND ──► MCP + FRONTEND ──► phase to-dos checked
-            │                                        │
-            └──────────── next phase ◄───────────────┘
-                                                 │
-   ADR fully implemented? ──► project checks (lint, typecheck, tests)
-                                                 │
-     AUDIT (review + security + pentest) ──► findings? ──► back to QA (red test first)
-                                                 │ no blocking findings
-                                                 ▼
-                                      PR READY FOR REVIEW ──► human merge
+            ▲                                                │
+            └──────────────── next phase ◄───────────────────┘
+                                                             │ all phases done
+                                                             ▼
+                 ADR fully implemented ──► project checks (lint, typecheck, tests)
+                                                             │
+     findings? back to QA (red test first) ◄── AUDIT (review + security + pentest)
+                                                             │ verdict: pass
+                                                             ▼
+                                          PR READY FOR REVIEW ──► human merge
 ```
 
 | # | Step | Owner | Input | Output | Gate |
