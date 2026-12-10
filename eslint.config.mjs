@@ -5,33 +5,33 @@ import checkFile from "eslint-plugin-check-file"
 import openFinance from "./eslint/plugin.mjs"
 
 // Rules are explained in docs/ARCHITECTURE.md (section "What enforces this").
-// Cross-module rules (levels, cycles, public doors) are also checked by
+// Cross-feature rules (levels, cycles, public doors) are also checked by
 // dependency-cruiser (`pnpm lint:deps`), which sees the whole import graph.
 
-/** Imports of another module's private files. Same-module files use relative imports. */
-const MODULE_PRIVATE = {
+/** Imports of another feature's private files. Same-feature files use relative imports. */
+const FEATURE_PRIVATE = {
   group: [
-    "@/modules/*/*",
-    "!@/modules/*/index",
-    "!@/modules/*/client",
-    "!@/modules/*/events",
-    "!@/modules/*/mcp",
-    "!@/modules/*/jobs",
+    "@/features/*/*",
+    "!@/features/*/index",
+    "!@/features/*/client",
+    "!@/features/*/events",
+    "!@/features/*/mcp",
+    "!@/features/*/jobs",
   ],
   message:
-    "Import a module only through its public doors: index, client or events (mcp and jobs are for the registries).",
+    "Import a feature only through its public doors: index, client or events (mcp and jobs are for the registries).",
 }
 const DB_ACCESS = {
   group: ["drizzle-orm", "drizzle-orm/*", "@/db/*", "@/server/db/client"],
   message:
-    "Database access is only allowed in a module's queries.ts (and in src/db, src/server/db).",
+    "Database access is only allowed in a feature's queries.ts (and in src/db, src/server/db).",
 }
 const ADMIN_DB = {
   group: ["@/server/db/admin"],
   message: "The admin (RLS-bypassing) client is only allowed in Inngest jobs.",
 }
 const SERVER_FROM_CLIENT = {
-  group: ["@/server/*", "@/db/*", "@/modules/*/index"],
+  group: ["@/server/*", "@/db/*", "@/features/*/index"],
   message: "Shared UI, hooks and lib must stay client-safe and domain-free.",
 }
 
@@ -73,22 +73,22 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": restricted(MODULE_PRIVATE, DB_ACCESS, ADMIN_DB),
+      "no-restricted-imports": restricted(FEATURE_PRIVATE, DB_ACCESS, ADMIN_DB),
     },
   },
   {
-    files: ["src/modules/*/queries.ts", "src/db/**", "src/server/db/**"],
-    rules: { "no-restricted-imports": restricted(MODULE_PRIVATE, ADMIN_DB) },
+    files: ["src/features/*/queries.ts", "src/db/**", "src/server/db/**"],
+    rules: { "no-restricted-imports": restricted(FEATURE_PRIVATE, ADMIN_DB) },
   },
   {
-    files: ["src/modules/*/jobs/**", "src/server/inngest/**"],
-    rules: { "no-restricted-imports": restricted(MODULE_PRIVATE, DB_ACCESS) },
+    files: ["src/features/*/jobs/**", "src/server/inngest/**"],
+    rules: { "no-restricted-imports": restricted(FEATURE_PRIVATE, DB_ACCESS) },
   },
   {
     files: ["src/lib/**", "src/hooks/**", "src/components/**"],
     rules: {
       "no-restricted-imports": restricted(
-        MODULE_PRIVATE,
+        FEATURE_PRIVATE,
         DB_ACCESS,
         ADMIN_DB,
         SERVER_FROM_CLIENT
@@ -105,9 +105,9 @@ const eslintConfig = defineConfig([
   {
     files: [
       "src/server/**/*.ts",
-      "src/modules/*/service.ts",
-      "src/modules/*/queries.ts",
-      "src/modules/*/index.ts",
+      "src/features/*/service.ts",
+      "src/features/*/queries.ts",
+      "src/features/*/index.ts",
     ],
     ignores: ["**/*.test.ts"],
     plugins: { "open-finance": openFinance },

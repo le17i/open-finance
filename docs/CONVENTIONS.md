@@ -21,14 +21,14 @@ Good practices for everyday code. Structure and import rules are in [`ARCHITECTU
 ## Validation
 
 - Every external input goes through Zod before any logic: form data, Server Action arguments, route params, search params, MCP tool input, Inngest event data, webhook bodies, LLM output.
-- The form and its Server Action use the **same** schema from the module's `schemas.ts`.
+- The form and its Server Action use the **same** schema from the feature's `schemas.ts`.
 - Validate environment variables once, in `src/server/env.ts`. Don't read `process.env` anywhere else.
 
 ## Next.js and React
 
 - This is Next.js 16. Read the matching guide in `node_modules/next/dist/docs/` before using an API you have not used in this repo (see `AGENTS.md`).
 - Server Components by default. Add `"use client"` only for interaction, state or browser APIs, as low in the tree as possible.
-- Routes read data by calling a module's services from `index.ts` and pass it down as props. Client Components never fetch data from the database directly.
+- Routes read data by calling a feature's services from `index.ts` and pass it down as props. Client Components never fetch data from the database directly.
 - Mutations go through Server Actions (`"use server"` only in `actions.ts` **(lint)**). Use `useActionState` for pending state and errors.
 - Every route segment that loads data has `loading.tsx` and `error.tsx`. Show empty states on purpose.
 - Server-only files start with `import "server-only"` **(lint)**.
@@ -60,7 +60,7 @@ Good practices for everyday code. Structure and import rules are in [`ARCHITECTU
 
 - Code says *what*; comments say *why*. Delete commented-out code.
 - Public functions in `index.ts` get a one-line TSDoc.
-- Update the module README in the same PR that changes the module's behavior.
+- Update the feature README in the same PR that changes the feature's behavior.
 
 ## Dependencies
 

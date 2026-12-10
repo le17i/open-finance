@@ -2,31 +2,31 @@
  * Import graph rules for Open Finance. See docs/ARCHITECTURE.md.
  *
  * ESLint gives quick feedback per file; this config checks the whole graph:
- * module levels, public doors, cycles and layer direction.
+ * feature levels, public doors, cycles and layer direction.
  *
- * To add a module: add it to scripts/module-levels.cjs (and to the table in
+ * To add a feature: add it to scripts/feature-levels.cjs (and to the table in
  * docs/ARCHITECTURE.md) in the PR that creates it.
  */
 
-const MODULE_LEVELS = require("./scripts/module-levels.cjs")
+const FEATURE_LEVELS = require("./scripts/feature-levels.cjs")
 
 const PUBLIC_DOORS = "(index|client|events)\\.(ts|tsx)$"
 const REGISTRY_DOORS = "(mcp|jobs)\\.ts$"
 const any = (names) => `(${names.join("|")})`
 
-/** One rule per module: no imports of modules on the same or a higher level. */
-const levelRules = Object.entries(MODULE_LEVELS).flatMap(([name, level]) => {
-  const notLower = Object.entries(MODULE_LEVELS)
+/** One rule per feature: no imports of features on the same or a higher level. */
+const levelRules = Object.entries(FEATURE_LEVELS).flatMap(([name, level]) => {
+  const notLower = Object.entries(FEATURE_LEVELS)
     .filter(([other, otherLevel]) => other !== name && otherLevel >= level)
     .map(([other]) => other)
   if (notLower.length === 0) return []
   return [
     {
-      name: `module-level-${name}`,
+      name: `feature-level-${name}`,
       severity: "error",
-      comment: `${name} (L${level}) may only import modules on a lower level. Talk upward with events (docs/ARCHITECTURE.md, section 3).`,
-      from: { path: `^src/modules/${name}/` },
-      to: { path: `^src/modules/${any(notLower)}/` },
+      comment: `${name} (L${level}) may only import features on a lower level. Talk upward with events (docs/ARCHITECTURE.md, section 3).`,
+      from: { path: `^src/features/${name}/` },
+      to: { path: `^src/features/${any(notLower)}/` },
     },
   ]
 })
@@ -38,54 +38,54 @@ module.exports = {
       name: "no-circular",
       severity: "error",
       comment:
-        "Circular imports make modules impossible to reason about in isolation.",
+        "Circular imports make features impossible to reason about in isolation.",
       from: {},
       to: { circular: true },
     },
     {
-      name: "unknown-module",
+      name: "unknown-feature",
       severity: "error",
       comment:
-        "Every folder in src/modules needs a level in .dependency-cruiser.cjs.",
+        "Every folder in src/features needs a level in .dependency-cruiser.cjs.",
       from: {
-        path: `^src/modules/(?!${any(Object.keys(MODULE_LEVELS))}/)[^/]+/`,
+        path: `^src/features/(?!${any(Object.keys(FEATURE_LEVELS))}/)[^/]+/`,
       },
       to: {},
     },
     ...levelRules,
     {
-      name: "module-private-from-module",
+      name: "feature-private-from-feature",
       severity: "error",
       comment:
-        "Another module is reachable only through its public doors: index, client, events.",
-      from: { path: "^src/modules/([^/]+)/" },
+        "Another feature is reachable only through its public doors: index, client, events.",
+      from: { path: "^src/features/([^/]+)/" },
       to: {
-        path: "^src/modules/[^/]+/",
-        pathNot: ["^src/modules/$1/", `^src/modules/[^/]+/${PUBLIC_DOORS}`],
+        path: "^src/features/[^/]+/",
+        pathNot: ["^src/features/$1/", `^src/features/[^/]+/${PUBLIC_DOORS}`],
       },
     },
     {
-      name: "module-private-from-outside",
+      name: "feature-private-from-outside",
       severity: "error",
       comment:
-        "Routes and infrastructure reach a module only through index, client or events.",
+        "Routes and infrastructure reach a feature only through index, client or events.",
       from: {
-        pathNot: ["^src/modules/", "^src/server/(mcp|inngest)/registry\\.ts$"],
+        pathNot: ["^src/features/", "^src/server/(mcp|inngest)/registry\\.ts$"],
       },
       to: {
-        path: "^src/modules/",
-        pathNot: `^src/modules/[^/]+/${PUBLIC_DOORS}`,
+        path: "^src/features/",
+        pathNot: `^src/features/[^/]+/${PUBLIC_DOORS}`,
       },
     },
     {
       name: "registry-doors",
       severity: "error",
       comment:
-        "The MCP and Inngest registries import only a module's mcp.ts or jobs.ts.",
+        "The MCP and Inngest registries import only a feature's mcp.ts or jobs.ts.",
       from: { path: "^src/server/(mcp|inngest)/registry\\.ts$" },
       to: {
-        path: "^src/modules/",
-        pathNot: `^src/modules/[^/]+/${REGISTRY_DOORS}`,
+        path: "^src/features/",
+        pathNot: `^src/features/[^/]+/${REGISTRY_DOORS}`,
       },
     },
     {
@@ -96,32 +96,32 @@ module.exports = {
       to: { path: "^src/app/" },
     },
     {
-      name: "server-no-modules",
+      name: "server-no-features",
       severity: "error",
       comment:
-        "Infrastructure holds no business rules and does not depend on modules (registries excepted).",
+        "Infrastructure holds no business rules and does not depend on features (registries excepted).",
       from: {
         path: "^src/server/",
         pathNot: "^src/server/(mcp|inngest)/registry\\.ts$",
       },
-      to: { path: "^src/modules/" },
+      to: { path: "^src/features/" },
     },
     {
       name: "shared-is-domain-free",
       severity: "error",
       comment:
-        "lib, hooks and shared components must not depend on modules, server code or the database.",
+        "lib, hooks and shared components must not depend on features, server code or the database.",
       from: { path: "^src/(lib|hooks|components)/" },
-      to: { path: "^src/(modules|server|db|app)/" },
+      to: { path: "^src/(features|server|db|app)/" },
     },
     {
       name: "db-only-in-queries",
       severity: "error",
       comment:
-        "Drizzle and the schema are used only by a module's queries.ts (and src/db, src/server/db).",
+        "Drizzle and the schema are used only by a feature's queries.ts (and src/db, src/server/db).",
       from: {
         pathNot: [
-          "^src/modules/[^/]+/queries\\.ts$",
+          "^src/features/[^/]+/queries\\.ts$",
           "^src/db/",
           "^src/server/db/",
           "\\.test\\.ts$",
@@ -142,7 +142,7 @@ module.exports = {
         "The RLS-bypassing admin client is allowed only in Inngest jobs.",
       from: {
         pathNot: [
-          "^src/modules/[^/]+/jobs/",
+          "^src/features/[^/]+/jobs/",
           "^src/server/inngest/",
           "^src/server/db/",
         ],
@@ -176,7 +176,7 @@ module.exports = {
     },
     reporterOptions: {
       dot: {
-        collapsePattern: "^(node_modules/[^/]+|src/modules/[^/]+|src/[^/]+)",
+        collapsePattern: "^(node_modules/[^/]+|src/features/[^/]+|src/[^/]+)",
       },
     },
   },

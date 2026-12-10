@@ -1,6 +1,6 @@
 # Domain model · Open Finance
 
-The business rules every module must respect. Module layout and import rules are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+The business rules every feature must respect. Feature layout and import rules are in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Workspaces and members
 

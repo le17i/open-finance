@@ -1,3 +1,3 @@
-// VIOLATION server-no-modules
-import { listWorkspaces } from "../modules/workspaces/index";
+// VIOLATION server-no-features
+import { listWorkspaces } from "../features/workspaces/index";
 export const a = listWorkspaces;

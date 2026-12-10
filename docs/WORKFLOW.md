@@ -53,7 +53,7 @@ The audit always follows the plan the `staff` agent wrote in ADR section 5, plus
    - E2E (Playwright): critical flows from the spec, one happy path and one error path per story.
 4. **Forbidden:** skipping, `.only`/`.skip`, or deleting a test to make CI pass.
 5. Mock only external edges (Resend, LLM provider, clock). The database and RLS are tested for real.
-6. Minimum line coverage in `src/modules/**`: 90%. Coverage does not replace the AC → test mapping.
+6. Minimum line coverage in `src/features/**`: 90%. Coverage does not replace the AC → test mapping.
 
 ## Linters and checks that enforce the standard
 
@@ -65,7 +65,7 @@ Workflow checks on top of those:
 |---|---|
 | `drizzle-kit check` | schema and migrations are consistent |
 | `supabase db lint` | SQL and RLS issues |
-| `check:adr` script | every PR that creates `src/modules/<x>` references an `Accepted` ADR |
+| `check:adr` script | every PR that creates `src/features/<x>` references an `Accepted` ADR |
 | `check:ac-coverage` script | every `AC-n` in the ADR appears in some test name |
 | gitleaks / `pnpm audit` | secrets and vulnerable dependencies |
 | commitlint (`commitlint-config-gitmoji`) | commit messages (husky `commit-msg` hook) and PR titles (CI) follow `docs/COMMITS.md` |
@@ -80,13 +80,13 @@ Workflow checks on top of those:
 
 ## Folder conventions
 
-The code layout, module anatomy, module graph and naming rules are in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md); good practices in [`docs/CONVENTIONS.md`](CONVENTIONS.md); business rules in [`docs/DOMAIN.md`](DOMAIN.md). In short:
+The code layout, feature anatomy, feature graph and naming rules are in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md); good practices in [`docs/CONVENTIONS.md`](CONVENTIONS.md); business rules in [`docs/DOMAIN.md`](DOMAIN.md). In short:
 
 ```
 src/
-  app/              # Next.js routes (thin, compose modules' public doors)
-  modules/<m>/      # one business module: README, public doors, service, queries, actions, mcp, jobs, UI, tests
-  db/schema/        # Drizzle schemas, one file per module
+  app/              # Next.js routes (thin, compose features' public doors)
+  features/<f>/      # one business feature: README, public doors, service, queries, actions, mcp, jobs, UI, tests
+  db/schema/        # Drizzle schemas, one file per feature
   server/           # server-only infrastructure (db + withUserDb, auth/Ctx, inngest, mcp, resend)
   lib/              # pure shared utilities (money, dates, Result)
   components/ui/    # shadcn

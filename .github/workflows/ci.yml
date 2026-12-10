@@ -1,6 +1,6 @@
 name: CI
 
-# Code standards gate: lint, import graph, types, formatting, module checks,
+# Code standards gate: lint, import graph, types, formatting, feature checks,
 # architecture rule tests and build. See docs/ARCHITECTURE.md and docs/CONVENTIONS.md.
 
 on:
@@ -32,11 +32,11 @@ jobs:
       - run: pnpm lint:deps
       - run: pnpm typecheck
       - run: pnpm format:check
-      - run: pnpm check:modules
+      - run: pnpm check:features
       - run: pnpm test:architecture
       - run: pnpm build
 
-      - name: Render module graph
+      - name: Render feature graph
         if: always()
         run: |
           sudo apt-get install -y --no-install-recommends graphviz > /dev/null

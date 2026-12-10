@@ -13,9 +13,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "check:modules": "node scripts/check-modules.mjs",
+    "check:features": "node scripts/check-features.mjs",
     "test:architecture": "node --test 'tests/architecture/*.test.mjs'",
-    "check": "pnpm lint && pnpm lint:deps && pnpm typecheck && pnpm format:check && pnpm check:modules && pnpm test:architecture",
+    "check": "pnpm lint && pnpm lint:deps && pnpm typecheck && pnpm format:check && pnpm check:features && pnpm test:architecture",
     "prepare": "husky",
     "lint:commit": "commitlint --edit",
     "release": "semantic-release"

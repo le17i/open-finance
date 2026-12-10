@@ -10,7 +10,7 @@
 | Status | Draft · Accepted · Rejected · Superseded by ADR-XXXX · Deprecated |
 | Date | YYYY-MM-DD |
 | Spec | SPEC-XXX (<Linear link>) |
-| Module | `src/modules/<module>/` |
+| Feature | `src/features/<feature>/` |
 | Authors | @ (human) · agent: staff (consulted: backend / frontend / qa) |
 | Approved by | @ (human), YYYY-MM-DD |
 
@@ -34,13 +34,13 @@ What we will do, in affirmative sentences. E.g. "Bills will be modeled as `bills
 ## 4. Technical design
 
 ### 4.1 Data model (Drizzle + Supabase Postgres)
-- New or changed tables/columns (schema in `src/db/schema/<module>.ts`).
+- New or changed tables/columns (schema in `src/db/schema/<feature>.ts`).
 - Money: `bigint` in minor units (cents) + `currency` (ISO 4217). Never `float`.
 - RLS policies per table (select/insert/update/delete) and their predicate (`is_member(workspace_id)`, `can_see_wallet(wallet_id)` …; see `docs/ARCHITECTURE.md`).
 - Migration: file name and whether it is reversible.
 
 ### 4.2 Contracts (Zod)
-- Input/output schemas in `src/modules/<module>/schemas.ts`, shared by Server Actions, Route Handlers, MCP and Inngest.
+- Input/output schemas in `src/features/<feature>/schemas.ts`, shared by Server Actions, Route Handlers, MCP and Inngest.
 
 ### 4.3 Backend
 - Server Actions / Route Handlers (signature, authorization, errors).
@@ -117,7 +117,7 @@ Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
 
 - [ ] `qa` · red tests for AC-x, BR-y (see section 7)
 - [ ] `backend` · migration `<file>` with table `<t>` and RLS policies
-- [ ] `backend` · Zod schemas in `src/modules/<m>/schemas.ts`
+- [ ] `backend` · Zod schemas in `src/features/<f>/schemas.ts`
 - [ ] `backend` · Server Action `<name>` (auth, authorization, validation)
 - [ ] `mcp` · tool `<feature>_<verb>` (new / extend `<tool>`), catalog updated
 - [ ] `frontend` · route `<path>` with empty/loading/error/success states
@@ -142,7 +142,7 @@ Map **every** acceptance criterion and business rule from the spec to a test, gr
 
 | Phase | AC / BR | Level | Test file | Scenario | Status |
 |---|---|---|---|---|---|
-| 1 | AC-1 | unit | `src/modules/<m>/__tests__/<x>.test.ts` | | red / green |
+| 1 | AC-1 | unit | `src/features/<f>/__tests__/<x>.test.ts` | | red / green |
 | 1 | AC-1 | e2e | `e2e/<f>.spec.ts` | | |
 | 1 | BR-1 | unit | | | |
 | 1 | RLS | db | `supabase/tests/<f>.test.sql` | user B cannot read user A's data | |

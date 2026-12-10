@@ -34,8 +34,8 @@ Report as blocking if any item fails:
 - [ ] The PR body follows `.github/PULL_REQUEST_TEMPLATE.md` and its "Acceptance criteria" section maps every AC/BR to a test.
 - [ ] No new `.skip`, `.only` or `@ts-expect-error` in tests, and no deleted/weakened tests without justification in the ADR.
 - [ ] RLS tests exist for new tables.
-- [ ] Coverage of `src/modules/**` ≥ 90%.
-- [ ] `src/modules/<m>/README.md` exists and reflects current behavior (entry points, tables, environment variables, changelog).
+- [ ] Coverage of `src/features/**` ≥ 90%.
+- [ ] `src/features/<f>/README.md` exists and reflects current behavior (entry points, tables, environment variables, changelog).
 
 ## Expected output
 A table `AC/BR → file → status (red/green)` and the list of blockers, if any.

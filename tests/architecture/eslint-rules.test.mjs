@@ -13,20 +13,20 @@ const SERVER_ONLY = 'import "server-only";\n'
 const cases = [
   // Public doors
   {
-    name: "private file of another module",
-    filePath: "src/modules/budgets/service.ts",
-    code: `${SERVER_ONLY}import { x } from "@/modules/transactions/queries";\nexport const y = x;\n`,
+    name: "private file of another feature",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { x } from "@/features/transactions/queries";\nexport const y = x;\n`,
     expect: ["no-restricted-imports"],
   },
   {
-    name: "public door of another module",
-    filePath: "src/modules/budgets/service.ts",
-    code: `${SERVER_ONLY}import { x } from "@/modules/transactions/index";\nexport const y = x;\n`,
+    name: "public door of another feature",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { x } from "@/features/transactions/index";\nexport const y = x;\n`,
     expect: [],
   },
   {
-    name: "same-module relative import",
-    filePath: "src/modules/budgets/service.ts",
+    name: "same-feature relative import",
+    filePath: "src/features/budgets/service.ts",
     code: `${SERVER_ONLY}import { x } from "./queries";\nexport const y = x;\n`,
     expect: [],
   },
@@ -34,25 +34,25 @@ const cases = [
   // Database access
   {
     name: "drizzle in a service",
-    filePath: "src/modules/budgets/service.ts",
+    filePath: "src/features/budgets/service.ts",
     code: `${SERVER_ONLY}import { eq } from "drizzle-orm";\nexport const y = eq;\n`,
     expect: ["no-restricted-imports"],
   },
   {
     name: "drizzle in queries.ts",
-    filePath: "src/modules/budgets/queries.ts",
+    filePath: "src/features/budgets/queries.ts",
     code: `${SERVER_ONLY}import { eq } from "drizzle-orm";\nexport const y = eq;\n`,
     expect: [],
   },
   {
     name: "admin db in an action",
-    filePath: "src/modules/budgets/actions.ts",
+    filePath: "src/features/budgets/actions.ts",
     code: `"use server";\nimport { adminDb } from "@/server/db/admin";\nexport async function a() { return adminDb; }\n`,
     expect: ["no-restricted-imports"],
   },
   {
     name: "admin db in a job",
-    filePath: "src/modules/budgets/jobs/recalculate.ts",
+    filePath: "src/features/budgets/jobs/recalculate.ts",
     code: `import { adminDb } from "@/server/db/admin";\nexport const a = adminDb;\n`,
     expect: [],
   },
@@ -68,19 +68,19 @@ const cases = [
   // Server-only and Server Actions
   {
     name: "service without server-only",
-    filePath: "src/modules/budgets/service.ts",
+    filePath: "src/features/budgets/service.ts",
     code: `export const y = 1;\n`,
     expect: ["open-finance/require-server-only"],
   },
   {
     name: '"use server" outside actions.ts',
-    filePath: "src/modules/budgets/service.ts",
+    filePath: "src/features/budgets/service.ts",
     code: `${SERVER_ONLY}export async function a() {\n  "use server";\n  return 1;\n}\n`,
     expect: ["open-finance/use-server-location"],
   },
   {
     name: '"use server" in actions.ts',
-    filePath: "src/modules/budgets/actions.ts",
+    filePath: "src/features/budgets/actions.ts",
     code: `"use server";\nexport async function a() { return 1; }\n`,
     expect: [],
   },
@@ -94,7 +94,7 @@ const cases = [
   },
   {
     name: "kebab-case test file name",
-    filePath: "src/modules/budgets/rules.int.test.ts",
+    filePath: "src/features/budgets/rules.int.test.ts",
     code: `export const y = 1;\n`,
     expect: [],
   },

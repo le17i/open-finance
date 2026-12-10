@@ -1,6 +1,6 @@
-# <Module name>
+# <Feature name>
 
-> **How to use:** copy to `src/modules/<module>/README.md` when the feature folder is created.
+> **How to use:** copy to `src/features/<feature>/README.md` when the feature folder is created.
 > The README describes **what exists in the code today**. The spec and ADR explain why; this file explains how to use and maintain it. Update it in the same PR that changes behavior (the QA agent blocks the PR if it is out of date).
 
 | | |
@@ -17,7 +17,7 @@ One sentence from the user's point of view and a short list of capabilities.
 ## Structure
 
 ```
-src/modules/<module>/
+src/features/<feature>/
 ├── README.md
 ├── index.ts            # public (server): services and types
 ├── client.ts           # public (client): components and hooks
@@ -74,7 +74,7 @@ Dashboard: <link>
 ## How to test
 
 ```bash
-pnpm test src/modules/<module>      # unit + integration
+pnpm test src/features/<feature>      # unit + integration
 pnpm test:db                           # RLS (pgTAP)
 pnpm e2e e2e/<feature>.spec.ts         # Playwright
 ```
