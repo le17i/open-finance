@@ -1,26 +1,42 @@
 # Development workflow · Open Finance
 
-Every feature follows the same loop. Each step has an owner (human or agent), an input, an output and a gate that must pass before the next step.
+Every feature is driven by the **`staff` agent**, from an approved spec to an open pull request. The staff agent plans, delegates to the specialist agents and verifies; it does not skip gates.
 
 ```
-SPEC (Linear) ──► ADR (repo) ──► RED TESTS ──► GREEN IMPLEMENTATION ──► REFACTOR
-                                                                           │
-      ◄── back to the failing step ◄── PENTEST ◄── SECURITY ◄── QA REVIEW ◄┘
+SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted)
+                                                 │
+            ┌────────────── for each ADR phase ──┘
+            ▼
+      QA red tests ──► BACKEND ──► FRONTEND ──► phase to-dos checked
+            │                                        │
+            └──────────── next phase ◄───────────────┘
+                                                 │
+   ADR fully implemented? ──► project checks (lint, typecheck, tests)
+                                                 │
+            REVIEW + SECURITY audit ──► findings? ──► back to QA (red test first)
+                                                 │ no blocking findings
+                                                 ▼
+                                             OPEN PR ──► human merge
 ```
 
 | # | Step | Owner | Input | Output | Gate |
 |---|---|---|---|---|---|
 | 1 | Spec | Human (product), using `/write-spec` | idea | spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
-| 2 | ADR | `backend` + `frontend` | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Proposed` | `security` and `qa` review, human approval → `Accepted` |
-| 3 | Tests (red) | `qa` | accepted ADR, section 6 | failing tests, one per AC/BR | `pnpm test` fails **only** on the new tests, for the right reason |
-| 4 | Implementation (green) | `backend` / `frontend` | red tests | minimum code to pass | all tests green, lint and typecheck clean |
-| 5 | Refactor | implementer | green code | clean code + updated feature README | tests stay green |
-| 6 | QA review | `qa` | PR | AC → test coverage report | every AC covered, README up to date |
-| 7 | Security review | `security` | PR | report (critical/high/medium/low) | zero open critical or high |
-| 8 | Pentest | `pentest` | build running locally / on a preview | report of reproducible findings | zero open critical or high |
-| 9 | Merge | Human | PR with green gates | — | — |
+| 2 | ADR draft | `staff` (consults `backend`, `frontend`, `qa`, `security` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
+| 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
+| 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase | see 4a to 4c |
+| 4a | Tests (red) | `qa` | the phase's TDD plan | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
+| 4b | Backend | `backend` | red tests | data layer (schema, migrations, RLS), authentication and authorization, Server Actions, Inngest, Resend, MCP | backend tests green |
+| 4c | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
+| 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
+| 6 | Project checks | `staff` | finished code | output of `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
+| 7 | Audit | `reviewer` + `security` (in parallel) | full diff | code review report + security report | zero open blocking review findings, zero open Critical/High security findings |
+| 8 | Pull request | `staff` | green checks, clean audit | PR linking the spec and ADR, with the audit summaries | — |
+| 9 | Merge | Human | PR | — | — |
 
-Findings from steps 6 to 8 become new tests first (red) and only then get fixed. No fix without a test that proves it.
+Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it, then steps 5 to 7 run again. No fix without a test that proves it.
+
+**Pentest** (`pentest` agent) is not part of the per-feature loop. Run it on demand against localhost or a preview, for example before a release or after features that touch authentication, RLS or MCP.
 
 ## TDD rules (mandatory)
 
@@ -72,8 +88,12 @@ e2e/             # Playwright
 
 ## Running the loop with the agents
 
-In Claude Code, ask the main agent to drive a spec:
+Subagents cannot start other subagents, so the `staff` agent must run as the **main** agent, not as a subagent:
 
-> "Implement SPEC-012 following docs/WORKFLOW.md"
+```bash
+claude --agent staff
+```
 
-The main agent delegates each step to its owning subagent (`backend`, `frontend`, `qa`, `security`, `pentest`), stops at each gate that needs a human (ADR acceptance and merge), and repeats steps 3 to 8 until no critical or high findings remain.
+> "Implement SPEC-012"
+
+The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it runs every phase through `qa` → `backend` → `frontend`, checks the to-dos, runs the project checks, calls `reviewer` and `security`, loops on findings, and opens the PR. It stops again only for a decision the ADR does not cover, or for the merge.

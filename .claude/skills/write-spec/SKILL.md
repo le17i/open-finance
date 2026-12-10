@@ -107,7 +107,7 @@ Every checked surface must end up with at least one AC.
    - The file path (and Linear link if created).
    - A 3-line summary: problem, first-release scope, number of stories / ACs / BRs.
    - Remaining open questions and assumptions, if any.
-   - The next step from `docs/WORKFLOW.md`: once the status is `Ready for ADR`, the `backend` and `frontend` agents draft the ADR.
+   - The next step from `docs/WORKFLOW.md`: once the status is `Ready for ADR`, the `staff` agent drafts the ADR for human approval.
 
 ## Template structure (fallback if the file is missing)
 

@@ -13,7 +13,7 @@ Work is driven by specs and agents. Start with these:
 - [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md): product spec template. Use `/write-spec <idea>` in Claude Code to draft one.
 - [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md): ADR template.
 - [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md): README for each feature folder.
-- [`.claude/agents/`](.claude/agents): `backend`, `frontend`, `qa`, `security`, `pentest` subagents.
+- [`.claude/agents/`](.claude/agents): `staff` (feature lead) plus `qa`, `backend`, `frontend`, `reviewer`, `security` and `pentest` subagents.
 
 ## Getting started
 

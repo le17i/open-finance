@@ -1,17 +1,18 @@
 # ADR-NNNN · <Decision title>
 
-> **How to use:** create `docs/adr/NNNN-<slug>.md` (sequential, 4 digits) from a spec in `Ready for ADR` status.
-> The ADR turns the spec into technical decisions. No production code is written before the ADR is `Accepted`.
+> **How to use:** the `staff` agent creates `docs/adr/NNNN-<slug>.md` (sequential, 4 digits) from a spec in `Ready for ADR` status, with status `Draft`.
+> The ADR turns the spec into technical decisions, an implementation plan, a TDD plan and phases with to-dos. A human approves it (`Draft` → `Accepted`). No production code is written before the ADR is `Accepted`.
+> During implementation, the only edits allowed to an accepted ADR are checking to-dos and filling the test status column.
 > Accepted ADRs are immutable: to change a decision, write a new ADR and mark the old one `Superseded by ADR-XXXX`.
 
 | Field | Value |
 |---|---|
-| Status | Proposed · Accepted · Rejected · Superseded by ADR-XXXX · Deprecated |
+| Status | Draft · Accepted · Rejected · Superseded by ADR-XXXX · Deprecated |
 | Date | YYYY-MM-DD |
 | Spec | SPEC-XXX (<Linear link>) |
 | Feature | `src/features/<feature>/` |
-| Authors | @ (human) · agent(s): backend / frontend |
-| Required reviewers | security, qa |
+| Authors | @ (human) · agent: staff (consulted: backend / frontend / qa / security) |
+| Approved by | @ (human), YYYY-MM-DD |
 
 ---
 
@@ -70,33 +71,60 @@ sequenceDiagram
 - Data sent to third parties (LLM, Resend): which fields, minimization.
 - New secrets (environment variables).
 
-## 6. Test plan (TDD)
+## 6. Implementation plan
 
-Map **every** acceptance criterion from the spec. This table is written before any code, and the listed tests must exist and fail (red) before implementation.
+How the decision gets built, in order. Each phase is a vertical slice that ends with green tests and can be reviewed on its own. Owners: `qa` (red tests), `backend` (data layer, authentication and authorization, Server Actions, Inngest, Resend, MCP), `frontend` (UI, UX, forms, accessibility).
 
-| AC / BR | Level | Test file | Scenario |
-|---|---|---|---|
-| AC-1 | unit | `src/features/<f>/__tests__/<x>.test.ts` | |
-| AC-1 | e2e | `e2e/<f>.spec.ts` | |
-| BR-1 | unit | | |
-| RLS | db | `supabase/tests/<f>.test.sql` | user B cannot read user A's data |
+### Phase 1 · <name>
+Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
 
-## 7. Observability
+- [ ] `qa` · red tests for AC-x, BR-y (see section 7)
+- [ ] `backend` · migration `<file>` with table `<t>` and RLS policies
+- [ ] `backend` · Zod schemas in `src/features/<f>/schemas.ts`
+- [ ] `backend` · Server Action `<name>` (auth, authorization, validation)
+- [ ] `frontend` · route `<path>` with empty/loading/error/success states
+- [ ] `frontend` · form `<name>` (shared Zod schema, labels, keyboard, errors)
+- [ ] `staff` · phase tests green; feature README updated
+
+### Phase 2 · <name>
+Goal: … Covers: …
+
+- [ ] …
+
+### Final phase · Verification
+- [ ] `staff` · every to-do above checked; no deviation from this ADR
+- [ ] `staff` · `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e`, `check:*` green
+- [ ] `reviewer` · code review with no open blocking findings
+- [ ] `security` · audit with zero open Critical/High
+- [ ] `staff` · PR opened
+
+## 7. Test plan (TDD)
+
+Map **every** acceptance criterion and business rule from the spec to a test, grouped by phase. This table is written before any code, and each phase's tests must exist and fail (red) before that phase is implemented.
+
+| Phase | AC / BR | Level | Test file | Scenario | Status |
+|---|---|---|---|---|---|
+| 1 | AC-1 | unit | `src/features/<f>/__tests__/<x>.test.ts` | | red / green |
+| 1 | AC-1 | e2e | `e2e/<f>.spec.ts` | | |
+| 1 | BR-1 | unit | | | |
+| 1 | RLS | db | `supabase/tests/<f>.test.sql` | user B cannot read user A's data | |
+
+## 8. Observability
 
 Logs, metrics and alerts. Never log amounts, balances or personal data in plain text.
 
-## 8. Rollout and rollback
+## 9. Rollout and rollback
 
 - Feature flag? Staged migration (expand/contract)?
 - How to roll back.
 
-## 9. Consequences
+## 10. Consequences
 
 - **Positive:**
 - **Negative / debt taken on:**
 
-## 10. Work breakdown
+## 11. Work breakdown (optional)
 
-Linear issues derived from this ADR (one per testable vertical slice).
+Linear issues derived from this ADR, one per phase.
 
-- [ ] OF-___ ·
+- [ ] OF-___ · Phase 1
