@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft |
+| Status | Ready for ADR |
 | Owner | @le17i |
 | Linear | n/a |
 | ADR | <filled in once the ADR exists: `docs/adr/NNNN-<slug>.md`> |
@@ -256,4 +256,4 @@ Notes for the ADR (not product decisions):
 - [x] Every story has at least one acceptance criterion
 - [x] Edge cases listed
 - [x] Privacy section filled in
-- [ ] No blocking open questions (none block the ADR, but Leandro should confirm the three above)
+- [x] No blocking open questions (the three in section 13 are non-blocking and were reviewed)
