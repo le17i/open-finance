@@ -5,7 +5,7 @@
 | Status | Ready for ADR (amended 2026-12-10 after ADR review: workspace creation is a separate onboarding step; MCP signs in through OAuth) |
 | Owner | @le17i |
 | Linear | n/a |
-| ADR | `docs/adr/0001-auth-and-workspaces.md` (Draft) |
+| ADR | `docs/adr/0001-auth-and-workspaces.md` (Accepted) |
 | Area | Platform |
 | Priority | P0 |
 | Last updated | 2026-12-10 |

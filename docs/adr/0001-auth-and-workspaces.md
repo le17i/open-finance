@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft |
+| Status | Accepted |
 | Date | 2026-12-10 |
 | Spec | SPEC-001 (`docs/specs/SPEC-001-auth-and-workspaces.md`, amended 2026-12-10) |
 | Feature | `src/features/workspaces/` (L0), `src/features/authentication/` (L0, new), `src/features/onboarding/` (L6, new), plus `src/server/auth/` and `src/server/mcp/` |
 | Authors | @le17i (human) · agent: staff |
-| Approved by | pending |
+| Approved by | @le17i, 2026-12-10 |
 
 ---
 
