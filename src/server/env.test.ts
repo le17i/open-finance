@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest"
+import { parseEnv } from "./env"
+
+const valid = {
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key-value",
+  DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+}
+const names = Object.keys(valid) as (keyof typeof valid)[]
+const SECRET = "SECRET-s3cr3t-do-not-leak-9f8e7d"
+
+function message(source: Record<string, string | undefined>): string {
+  try {
+    parseEnv(source)
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e)
+  }
+  return ""
+}
+
+describe("parseEnv", () => {
+  it("Phase0: a valid environment parses into typed values", () => {
+    expect(parseEnv(valid)).toEqual(valid)
+  })
+
+  it("Phase0: extra variables are ignored", () => {
+    const parsed = parseEnv({ ...valid, PATH: "/bin", OTHER: "x" })
+    expect(parsed).toEqual(valid)
+    expect(parsed).not.toHaveProperty("PATH")
+  })
+
+  it.each(names)("Phase0: missing %s is rejected and named", (name) => {
+    const source: Record<string, string | undefined> = { ...valid }
+    delete source[name]
+    expect(() => parseEnv(source)).toThrow(name)
+  })
+
+  it.each(names)("Phase0: empty %s is rejected and named", (name) => {
+    expect(() => parseEnv({ ...valid, [name]: "" })).toThrow(name)
+  })
+
+  it.each([
+    ["NEXT_PUBLIC_SUPABASE_URL", `not a url ${SECRET}`],
+    ["DATABASE_URL", `https://example.com/${SECRET}`],
+    ["DATABASE_URL", `not-a-url-${SECRET}`],
+    ["NEXT_PUBLIC_SITE_URL", `no-scheme-${SECRET}`],
+  ])(
+    "Phase0: malformed %s is rejected, named, and its value is not leaked",
+    (name, bad) => {
+      const m = message({ ...valid, [name]: bad })
+      expect(m).toContain(name)
+      expect(m).not.toContain(SECRET)
+    }
+  )
+
+  it("Phase0: a bad anon key (whitespace only) never leaks the other values", () => {
+    const m = message({ ...valid, NEXT_PUBLIC_SUPABASE_ANON_KEY: "   " })
+    expect(m).toContain("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+    expect(m).not.toContain("postgres:postgres")
+  })
+
+  it("Phase0: all bad variables are listed in one error", () => {
+    const m = message({})
+    for (const name of names) expect(m).toContain(name)
+  })
+})

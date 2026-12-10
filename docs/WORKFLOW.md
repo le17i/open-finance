@@ -64,7 +64,7 @@ Workflow checks on top of those:
 
 | Tool | What it enforces |
 |---|---|
-| `drizzle-kit check` | schema and migrations are consistent |
+| schema drift test (`src/db/schema/*.int.test.ts`) | the Drizzle schema matches the database built from `supabase/migrations` (migrations are hand-written SQL, see ADR-0001) |
 | `supabase db lint` | SQL and RLS issues |
 | `check:adr` script | every PR that creates `src/features/<x>` references an `Accepted` ADR |
 | `check:ac-coverage` script | every `AC-n` in the ADR appears in some test name |
