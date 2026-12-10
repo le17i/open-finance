@@ -1,0 +1,24 @@
+name: Branch name
+
+# The PR head branch must follow docs/BRANCHES.md. Local pushes are checked by
+# the husky `pre-push` hook; this job catches pushes made with hooks disabled.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-name:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check head branch name
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: node scripts/check-branch-name.mjs "$HEAD_REF"
