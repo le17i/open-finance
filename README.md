@@ -15,7 +15,8 @@ Work is driven by specs and agents. Start with these:
 - [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md): README for each feature folder.
 - [`docs/COMMITS.md`](docs/COMMITS.md): gitmoji commit convention, commitlint and semantic-release.
 - [`docs/PULL_REQUESTS.md`](docs/PULL_REQUESTS.md) + [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): PR body and merge rules.
-- [`.claude/agents/`](.claude/agents): `staff` (feature lead) plus `qa`, `backend`, `frontend` and `auditor` (review, security, pentest) subagents.
+- [`.claude/agents/`](.claude/agents): `staff` (feature lead) plus `qa`, `backend`, `mcp`, `frontend` and `auditor` (review, security, pentest) subagents.
+- [`docs/mcp/TOOLS.md`](docs/mcp/TOOLS.md): catalog of MCP tools, used to decide new vs extended tools.
 
 ## Getting started
 

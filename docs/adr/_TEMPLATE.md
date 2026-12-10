@@ -46,13 +46,25 @@ What we will do, in affirmative sentences. E.g. "Bills will be modeled as `bills
 - Server Actions / Route Handlers (signature, authorization, errors).
 - Inngest functions (event or cron, idempotency, retries).
 - Resend emails (React Email template, trigger, opt-out).
-- MCP tools (name, schema, permission scope).
+- Service functions shared by Server Actions and MCP tools.
 
-### 4.4 Frontend
+### 4.4 MCP
+How an LLM uses this feature through the MCP server. Written by `staff` with the `mcp` agent, from the spec's goals (section 3), user stories, ACs and BRs, and the catalog in `docs/mcp/TOOLS.md`.
+
+| Spec goal / AC / BR | LLM intent | Tool | New or extend | Scope | Side effects | `confirm` | Notes |
+|---|---|---|---|---|---|---|---|
+| AC-1 | "what bills are due this week?" | `bills_list_upcoming` | new | read | none | no | paginated |
+| BR-2 | "mark the rent bill as paid" | `bills_mark_paid` | extend `bills_update` · new param `paidAt` | write | updates | yes | idempotent by bill id |
+
+- **Not exposed via MCP:** behaviors that stay web-only, and why.
+- **Contract changes to existing tools:** additive only; list them. A breaking change needs its own migration plan.
+- **Descriptions:** the draft description for each new tool (what, when to use, units, limits).
+
+### 4.5 Frontend
 - Routes (App Router), Server vs Client Components, shadcn components used.
 - States: empty, loading, error, success. Accessibility.
 
-### 4.5 Diagram (optional)
+### 4.6 Diagram (optional)
 ```mermaid
 sequenceDiagram
   participant U as User
@@ -98,7 +110,7 @@ Attacks to run against localhost or a preview, with the expected safe result.
 
 ## 6. Implementation plan
 
-How the decision gets built, in order. Each phase is a vertical slice that ends with green tests and can be reviewed on its own. Owners: `qa` (red tests), `backend` (data layer, authentication and authorization, Server Actions, Inngest, Resend, MCP), `frontend` (UI, UX, forms, accessibility).
+How the decision gets built, in order. Each phase is a vertical slice that ends with green tests and can be reviewed on its own. Owners: `qa` (red tests), `backend` (data layer, authentication and authorization, Server Actions, service functions, Inngest, Resend), `mcp` (MCP tools), `frontend` (UI, UX, forms, accessibility).
 
 ### Phase 1 · <name>
 Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
@@ -107,6 +119,7 @@ Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
 - [ ] `backend` · migration `<file>` with table `<t>` and RLS policies
 - [ ] `backend` · Zod schemas in `src/features/<f>/schemas.ts`
 - [ ] `backend` · Server Action `<name>` (auth, authorization, validation)
+- [ ] `mcp` · tool `<feature>_<verb>` (new / extend `<tool>`), catalog updated
 - [ ] `frontend` · route `<path>` with empty/loading/error/success states
 - [ ] `frontend` · form `<name>` (shared Zod schema, labels, keyboard, errors)
 - [ ] `staff` · phase tests green; feature README updated
@@ -120,7 +133,7 @@ Goal: … Covers: …
 - [ ] `staff` · every to-do above checked; no deviation from this ADR
 - [ ] `staff` · `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e`, `check:*` green
 - [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
-- [ ] `staff` · PR opened
+- [ ] `staff` · draft PR marked ready for review
 
 ## 7. Test plan (TDD)
 

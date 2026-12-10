@@ -3,11 +3,11 @@
 Every feature is driven by the **`staff` agent**, from an approved spec to an open pull request. The staff agent plans, delegates to the specialist agents and verifies; it does not skip gates.
 
 ```
-SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted)
+SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ──► DRAFT PR with the ADR
                                                  │
             ┌────────────── for each ADR phase ──┘
             ▼
-      QA red tests ──► BACKEND ──► FRONTEND ──► phase to-dos checked
+      QA red tests ──► BACKEND ──► MCP + FRONTEND ──► phase to-dos checked
             │                                        │
             └──────────── next phase ◄───────────────┘
                                                  │
@@ -16,22 +16,24 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted)
      AUDIT (review + security + pentest) ──► findings? ──► back to QA (red test first)
                                                  │ no blocking findings
                                                  ▼
-                                             OPEN PR ──► human merge
+                                      PR READY FOR REVIEW ──► human merge
 ```
 
 | # | Step | Owner | Input | Output | Gate |
 |---|---|---|---|---|---|
 | 1 | Spec | Human (product), using `/write-spec` | idea | spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
-| 2 | ADR draft | `staff` (consults `backend`, `frontend`, `qa` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, security and audit plan (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
+| 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `qa` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
 | 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
-| 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase | see 4a to 4c |
+| 3b | Draft PR | `staff` | accepted ADR | **draft** PR containing the ADR (`📝 docs(adr): ...` commit), body from the PR template; all implementation commits land on it | PR title passes commitlint |
+| 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase | see 4a to 4d |
 | 4a | Tests (red) | `qa` | the phase's TDD plan | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
-| 4b | Backend | `backend` | red tests | data layer (schema, migrations, RLS), authentication and authorization, Server Actions, Inngest, Resend, MCP | backend tests green |
-| 4c | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
+| 4b | Backend | `backend` | red tests | data layer (schema, migrations, RLS), authentication and authorization, Server Actions, service functions, Inngest, Resend | backend tests green |
+| 4c | MCP | `mcp` | red tests + backend services | MCP tools from ADR section 4.4 (new or extended), `docs/mcp/TOOLS.md` updated | MCP tests green |
+| 4d | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
 | 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
 | 6 | Project checks | `staff` | finished code | output of `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
 | 7 | Audit | `auditor` | ADR section 5, full diff, running build | one report: code review, security review, pentest | verdict **pass**: zero open Blocking, Critical or High findings |
-| 8 | Pull request | `staff` | green checks, clean audit | PR linking the spec and ADR, with the audit summaries | — |
+| 8 | Ready for review | `staff` | green checks, clean audit | draft PR body completed (template sections, AC → test mapping, audit report) and marked **ready for review** | — |
 | 9 | Merge | Human | PR (from `.github/PULL_REQUEST_TEMPLATE.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
 
 Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it, then steps 5 to 7 run again. No fix without a test that proves it.
@@ -71,7 +73,7 @@ The three `check:*` scripts still need to be written. They can be the first plat
 ## Commits, pull requests and releases
 
 - **Commits:** `<gitmoji> <type>(<scope>): <subject>`, full rules in [`docs/COMMITS.md`](COMMITS.md). Each workflow step commits with the matching gitmoji: ✅ `test` for red tests, ✨ `feat` / 🐛 `fix` for green code, ♻️ `refactor` for refactor, 📝 `docs` for specs/ADRs/READMEs.
-- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens the PR at step 8 and fills in every section; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
+- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens a draft PR with the ADR at step 3b and completes every section at step 8; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
 - **Releases:** squash merge to `main` → semantic-release reads the gitmoji of the squash commit (the PR title) → 💥 major, ✨ minor, 🐛 🚑️ 🔒️ ⚡️ patch, anything else no release.
 
 ## Folder conventions
@@ -106,4 +108,4 @@ claude --agent staff
 
 > "Implement SPEC-012"
 
-The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it runs every phase through `qa` → `backend` → `frontend`, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and opens the PR. It stops again only for a decision the ADR does not cover, or for the merge.
+The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it opens a draft PR with the ADR, runs every phase through `qa` → `backend` → `mcp` / `frontend`, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the PR ready for review. It stops again only for a decision the ADR does not cover, or for the merge.

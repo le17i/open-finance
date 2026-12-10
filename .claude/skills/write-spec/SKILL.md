@@ -68,7 +68,7 @@ Propose a list of edge cases and ask which matter and what should happen. Always
 **Round E · Surfaces** (§10)
 For each surface in scope, ask the one question that defines it:
 - Web app: where does it live in the navigation? Any must-have screen states?
-- MCP: which actions should an LLM be able to do (read only, or also write)? Must writes be confirmed?
+- MCP: which goals and behaviors should an LLM be able to do (read only, or also write)? Must writes be confirmed? The `staff` agent turns the answers into MCP tools in the ADR, so be concrete.
 - Emails: what triggers them, how often, can the user opt out?
 - Inngest jobs: what runs on a schedule, and when (user's local time)?
 - Agent reports: what questions should the report answer?
