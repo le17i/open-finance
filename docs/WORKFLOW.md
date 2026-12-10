@@ -33,7 +33,7 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ─
 | 4d | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
 | 4e | Observability | `observability` | green phase + ADR section 8 | logs, spans, metrics, error reporting, alerts and dashboards for the phase's surfaces | observability tests green, no PII in telemetry |
 | 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
-| 6 | Project checks | `staff` | finished code | output of `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
+| 6 | Project checks | `staff` | finished code | output of `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
 | 7 | Audit | `auditor` | ADR section 5, full diff, running build | one report: code review, security review, pentest | verdict **pass**: zero open Blocking, Critical or High findings |
 | 8 | Ready for review | `staff` | green checks, clean audit | draft PR body completed (template sections, AC → test mapping, audit report) and marked **ready for review** | — |
 | 9 | Merge | Human | PR (from `.github/PULL_REQUEST_TEMPLATE.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
@@ -57,21 +57,20 @@ The audit always follows the plan the `staff` agent wrote in ADR section 5, plus
 
 ## Linters and checks that enforce the standard
 
+The code rules and the tools that enforce them are listed in [`docs/ARCHITECTURE.md`, section 7](ARCHITECTURE.md#7-what-enforces-this). `pnpm check` runs them all; CI runs `pnpm check` plus `pnpm build` on every PR.
+
+Workflow checks on top of those:
+
 | Tool | What it enforces |
 |---|---|
-| `tsc --noEmit` (strict) | types |
-| ESLint (`eslint-plugin-boundaries`, `no-restricted-imports`, `check-file`) | modules import only lower modules' public doors; `drizzle-orm` only in `queries.ts`; admin db only in jobs; `"use server"` only in `actions.ts`; kebab-case files |
-| `dependency-cruiser` (CI) | no cycles, no upward or private imports; publishes the module graph SVG |
-| Prettier | formatting |
 | `drizzle-kit check` | schema and migrations are consistent |
 | `supabase db lint` | SQL and RLS issues |
 | `check:adr` script | every PR that creates `src/modules/<x>` references an `Accepted` ADR |
-| `check:readme` script | every folder in `src/modules/*` has a README.md |
 | `check:ac-coverage` script | every `AC-n` in the ADR appears in some test name |
 | gitleaks / `pnpm audit` | secrets and vulnerable dependencies |
 | commitlint (`commitlint-config-gitmoji`) | commit messages (husky `commit-msg` hook) and PR titles (CI) follow `docs/COMMITS.md` |
 
-The three `check:*` scripts still need to be written. They can be the first platform feature to go through this workflow.
+`check:adr` and `check:ac-coverage` still need to be written. They can be the first platform feature to go through this workflow.
 
 ## Commits, pull requests and releases
 
@@ -81,7 +80,7 @@ The three `check:*` scripts still need to be written. They can be the first plat
 
 ## Folder conventions
 
-The code layout, module anatomy, module graph, tenancy and naming rules are in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) (decided in ADR-0001). In short:
+The code layout, module anatomy, module graph and naming rules are in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md); good practices in [`docs/CONVENTIONS.md`](CONVENTIONS.md); business rules in [`docs/DOMAIN.md`](DOMAIN.md). In short:
 
 ```
 src/
@@ -95,7 +94,7 @@ supabase/
   migrations/
   tests/            # pgTAP
 e2e/                # Playwright
-docs/               # specs, adr, mcp, templates, ARCHITECTURE.md
+docs/               # ARCHITECTURE, CONVENTIONS, DOMAIN, specs, adr, mcp, templates
 .claude/agents/     # specialist agents
 .github/            # PR template, workflows
 ```

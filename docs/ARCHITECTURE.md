@@ -1,6 +1,8 @@
 # Architecture · Open Finance
 
-This is the living reference for how the code is organized. The decisions behind it are in [ADR-0001](adr/0001-architecture-modules-and-tenancy.md). If this guide and an accepted ADR disagree, the ADR wins, and this guide is fixed in the same PR.
+How the code is organized and which rules keep it that way. Coding practices are in [`CONVENTIONS.md`](CONVENTIONS.md); the business model (tenancy, wallets, transactions, money rules) is in [`DOMAIN.md`](DOMAIN.md).
+
+Most rules in this file are enforced by tools (section 7). If you need to break one, change this document and the tool config in the same PR, and say why in the PR.
 
 ## 1. Top-level layout
 
@@ -15,18 +17,21 @@ src/
   server/               # server-only infrastructure, no business rules
     env.ts              # Zod-validated environment
     db/                 # Drizzle client, withUserDb, admin client
-    auth/               # session → Ctx (user, workspace, member, role)
+    auth/               # session → Ctx
     supabase/           # Supabase clients (server, browser)
-    inngest/            # client + registry (imports modules' jobs.ts)
-    mcp/                # server + registry (imports modules' mcp.ts)
+    inngest/            # client + registry.ts (imports each module's jobs.ts)
+    mcp/                # server + registry.ts (imports each module's mcp.ts)
     resend/             # client
-  components/ui/        # shadcn components (generated, not edited by hand)
-  components/           # shared, domain-free UI (layout, shell, empty states)
+  components/ui/        # shadcn components (generated; do not edit by hand)
+  components/           # shared, domain-free UI (app shell, empty states)
   hooks/                # shared, domain-free client hooks
-  lib/                  # pure, client-safe utilities: money, dates, Result, errors, ids
+  lib/                  # pure, client-safe utilities: money, dates, Result, errors
 supabase/migrations/    supabase/tests/ (pgTAP)
 e2e/                    # Playwright
-docs/                   # specs, ADRs, templates, this guide
+tests/architecture/     # tests that prove the lint and graph rules work
+eslint/                 # local ESLint rules
+scripts/                # module levels, check scripts
+docs/
 ```
 
 `public/`, `.env*` and config files stay at the root.
@@ -35,15 +40,15 @@ docs/                   # specs, ADRs, templates, this guide
 
 ```
 src/modules/<module>/
-  README.md
-  index.ts        # PUBLIC (server): services and types other modules and routes may use
-  client.ts       # PUBLIC (client): components and hooks routes may render
-  mcp.ts          # PUBLIC (registry only): MCP tool definitions
-  jobs.ts         # PUBLIC (registry only): Inngest functions
+  README.md       # from docs/templates/MODULE_README.md
+  index.ts        # PUBLIC (server): services and types for routes and other modules
+  client.ts       # PUBLIC (client): components and hooks for routes
   events.ts       # PUBLIC: Zod schemas of the events this module emits
+  mcp.ts          # PUBLIC to the MCP registry only: tool definitions
+  jobs.ts         # PUBLIC to the Inngest registry only: functions
   schemas.ts      # Zod contracts; types come from z.infer
   rules.ts        # pure business rules (no I/O)
-  service.ts      # use cases: fn(ctx, input) → Result
+  service.ts      # use cases: (ctx, input) → Result
   queries.ts      # Drizzle reads/writes on this module's own tables
   actions.ts      # "use server": auth → parse → service → Result
   components/     # UI
@@ -52,89 +57,95 @@ src/modules/<module>/
   jobs/           # Inngest function implementations
 ```
 
-Files that a module does not need are left out. Tests live next to the file they test: `rules.test.ts` (unit), `service.int.test.ts` (integration against local Supabase).
+Leave out files the module does not need. Tests sit next to the file they test (see `CONVENTIONS.md`).
 
 ### Layers inside a module
 
 ```
 actions.ts ─┐
-mcp/      ──┼──► service.ts ──► queries.ts ──► db (withUserDb)
+mcp/      ──┼──► service.ts ──► queries.ts ──► db (withUserDb, RLS on)
 jobs/     ──┘        │
                      └──► rules.ts (pure)
-components/ ──► actions.ts (mutations) · props from the route (reads)
+components/ ──► actions.ts (mutations) · data arrives as props from the route
 ```
 
-- **Entry points** (`actions.ts`, `mcp/`, `jobs/`) are adapters: authenticate, build `Ctx`, parse with Zod, call one service, map the `Result`. No business logic.
-- **Services** hold all business logic. Signature: `(ctx: Ctx, input: T) => Promise<Result<U>>`. They never read the session or cookies themselves.
-- **Queries** are the only files that import `drizzle-orm` or `@/db/schema`. They touch only this module's tables.
-- **Rules** are pure and synchronous: money math, period calculation, recurrence expansion.
+- **Entry points** (`actions.ts`, `mcp/`, `jobs/`) are adapters. They authenticate, build `Ctx`, parse input with Zod, call one service and map the `Result`. They hold no business logic.
+- **Services** hold all business logic: `(ctx: Ctx, input: T) => Promise<Result<U>>`. They never read cookies or the session themselves, so Server Actions, MCP tools and jobs share the same code.
+- **Queries** are the only files that import `drizzle-orm` or `@/db/*`, and they touch only their module's tables.
+- **Rules** are pure and synchronous: money math, period calculation, recurrence expansion. They are the cheapest code to test, so push logic here.
 
 ## 3. Module graph
 
-Modules form a directed acyclic graph. A module may import the **public doors** (`index.ts`, `events.ts`) of modules on a **lower level** only. Same-level and upward imports are forbidden.
+Modules form a directed acyclic graph with levels. A module may import the **public doors** (`index`, `client`, `events`) of modules on a **lower level** only. Same-level and upward imports fail the build.
 
-```
-L0  workspaces        (workspaces, members, roles, invitations)
-L1  wallets           (bank accounts, credit cards, investments; scope)
-L2  transactions      (income/outcome, due dates, recurrences, counterpart links)
-L3  statements · budgets · goals
-L4  reports
-L5  notifications     (emails, reminders)
-```
+| Level | Module | Owns |
+|---|---|---|
+| L0 | `workspaces` | workspaces, members, roles, invitations |
+| L1 | `wallets` | bank accounts, credit cards, investments, scope |
+| L2 | `transactions` | income/outcome, due dates, recurrences, counterpart links |
+| L3 | `statements` · `budgets` · `goals` | card/investment statements, budgets, goals |
+| L4 | `reports` | report queries and AI reports |
+| L5 | `notifications` | emails and reminders |
 
-The dashboard is not a module: it is a route that composes the public doors of several modules.
+The levels live in [`scripts/module-levels.cjs`](../scripts/module-levels.cjs). The dashboard is not a module: it is a route that composes several modules' public doors.
 
-To add a module, add it to this table, to `.dependency-cruiser.cjs` and to the boundaries config, in the PR that creates it (its ADR states its level).
+### Rules that keep the graph clean
 
-### How to avoid a tangled graph
+1. **One public door per audience.** Anything not exported from `index`, `client` or `events` is private, so `budgets/queries.ts` can never be imported from `transactions/*`. `mcp.ts` and `jobs.ts` are imported only by the registries in `src/server`.
+2. **Dependencies point down.** A lower module never imports a higher one, not even for types.
+3. **Upward communication uses events.** `transactions` emits `transactions/transaction.created`; `budgets` handles it in its `jobs/`. The emitter does not know who listens.
+4. **Each module owns its tables.** Other modules read them through the owner's service, never its queries. Foreign keys point down the graph. The single exception is `reports`, which may run read-only queries across modules (documented in its README).
+5. **Routes compose.** A page that shows budgets next to transactions imports both public doors; the modules don't import each other for UI.
+6. **Shared code has no domain.** `lib/`, `hooks/` and `components/` know nothing about modules, the server or the database.
+7. **No cycles,** even inside a module.
+8. **Adding a module** means adding its level to `scripts/module-levels.cjs` and to the table above, plus a README, in the PR that creates the folder. `pnpm check:modules` fails otherwise.
 
-1. **One public door per audience.** Everything not exported from `index.ts`, `client.ts`, `mcp.ts`, `jobs.ts` or `events.ts` is private. `budgets/queries.ts` can never be imported from `transactions/*`.
-2. **Dependencies point down only.** If a lower module needs to react to a higher one, it does not import it: the higher module listens to the lower module's event instead.
-3. **Upward communication is by events.** `transactions` emits `transactions/created`; `budgets` handles it in `jobs/`. The emitter does not know who listens.
-4. **Each module owns its tables.** Other modules read them through the owner's service, never through queries. Foreign keys point down the graph only. The single exception is `reports`, which may have read-only queries across modules (documented in its README).
-5. **Routes compose.** A page that shows budgets next to transactions imports both modules' public doors; the modules do not import each other for UI.
-6. **Shared code has no domain.** `lib/` is for money, dates, `Result` and errors. A type that belongs to a module lives in that module and is exported from its door.
-7. **CI renders and guards the graph.** dependency-cruiser fails on cycles, upward imports and private-file imports, and publishes the module graph as an SVG artifact on every PR.
+## 4. Data access
 
-## 4. Tenancy, scope and data access
+- **`Ctx`** = `{ userId, workspaceId, memberId, role, db }`, built once per request by `src/server/auth` after checking the membership. Services receive it. The caller's ids never come from input.
+- **RLS is always on for user requests.** `withUserDb(claims, fn)` opens a transaction, runs `set local role authenticated` and sets `request.jwt.claims`, then hands `fn` a Drizzle client. Postgres RLS policies apply even though we use Drizzle. Services also filter by `ctx.workspaceId` (defense in depth).
+- **The admin client** (`src/server/db/admin.ts`) bypasses RLS. It may be imported only from `src/modules/*/jobs/` and `src/server/inngest/`.
+- Policies use `security definer` SQL helpers: `is_member(workspace_id)`, `has_role(workspace_id, roles)`, `can_see_wallet(wallet_id)`. See `DOMAIN.md` for who can see what.
 
-- **Workspace is the tenant.** Every user-data table has `workspace_id`. A user can belong to many workspaces; the active one is chosen in the UI and re-verified on every request.
-- **Roles** per membership: `owner`, `admin`, `viewer`.
-- **Scope** is a property of the wallet: `individual` (only the owning member sees it and its transactions) or `family` (every member of the workspace sees it). Transactions inherit the wallet's scope.
-- **Ctx** = `{ userId, workspaceId, memberId, role, db }`, built once per request by `server/auth`. Services receive it; they never take ids of the caller from input.
-- **RLS is always on for user requests.** `withUserDb(claims, fn)` opens a transaction, runs `set local role authenticated` and sets `request.jwt.claims`, then gives `fn` a Drizzle handle. Policies use SQL helpers (`is_member`, `has_role`, `can_see_wallet`). Services also filter by `ctx.workspaceId` (defense in depth).
-- **The admin client** (bypasses RLS) lives in `server/db/admin.ts` and may be imported only from `modules/*/jobs/**` and `server/inngest/**`.
+## 5. Entry points
 
-## 5. Money and reporting rules
-
-- Amounts are `bigint` minor units + ISO 4217 currency. Transactions store a positive amount and a `type` (`income` or `outcome`).
-- **Cash in hand comes from bank accounts only.** Card and investment transactions never change cash.
-- **Internal movements** are bank transactions with a counterpart link: paying a card invoice (outcome, linked to the card wallet and statement), investing (outcome, linked to the investment wallet), redeeming (income, linked to the investment wallet).
-- **Spending** (budgets, reports) = outcomes on bank and card wallets, **excluding** internal movements. A card purchase counts on its purchase date.
-- **Investment balance** = contributions − redemptions + the investment wallet's own transactions (e.g. yield).
-- **Report context:** `me` = my individual wallets + family wallets; `family` = family wallets only.
+- **Server Actions:** only in `src/modules/<m>/actions.ts`. Return `Result`, never throw internal errors to the client.
+- **Route Handlers:** only for `api/mcp`, `api/inngest` and webhooks.
+- **MCP:** one endpoint, `src/app/api/mcp/route.ts`. `src/server/mcp/registry.ts` collects each module's `mcp.ts`. Tokens are bound to one user and one workspace. Tool design rules are in `.claude/agents/mcp.md` and the catalog in `docs/mcp/TOOLS.md`.
+- **Inngest:** `src/app/api/inngest/route.ts` serves `src/server/inngest/registry.ts`, which collects each module's `jobs.ts`. Event payloads are Zod schemas in the emitting module's `events.ts`.
+- **Proxy (`src/proxy.ts`):** only refreshes the session and redirects anonymous users. No data access.
 
 ## 6. Naming
 
 | Thing | Convention | Example |
 |---|---|---|
-| Files and folders | kebab-case | `card-statement.tsx` |
+| Files and folders | kebab-case (Next.js route folders may use `[id]`, `(group)`, `_private`, `@slot`) | `wallet-card.tsx` |
 | Components | PascalCase | `WalletCard` |
+| Functions, variables | camelCase | `closeStatement` |
 | Services | verb + noun | `createWallet(ctx, input)` |
 | Server Actions | service name + `Action` | `createWalletAction` |
+| Zod schemas | camelCase + `Schema`; type is PascalCase | `createWalletSchema` → `CreateWallet` |
 | MCP tools | `<module>_<verb>[_<object>]` | `transactions_list_upcoming` |
-| Inngest events | `<module>/<noun>.<past-verb>` | `transactions/transaction.created` |
-| Tables | snake_case plural | `wallet_members` |
-| Result | `{ ok: true, data } \| { ok: false, error: { code, message } }` | `code: 'wallet_not_found'` |
+| Inngest events | `<module>/<entity>.<past-verb>` | `transactions/transaction.created` |
+| Tables, columns | snake_case, tables plural | `workspace_members.created_at` |
+| Error codes | snake_case, `<entity>_<problem>` | `wallet_not_found` |
 
 ## 7. What enforces this
 
-| Rule | Tool |
-|---|---|
-| Public doors only, levels respected, no cycles | `eslint-plugin-boundaries`, `dependency-cruiser` (CI) |
-| `drizzle-orm` / `@/db/schema` only in `queries.ts` and `src/db` | ESLint `no-restricted-imports` |
-| Admin db only in jobs | ESLint `no-restricted-imports` |
-| Server code never reaches the client | `server-only` in `server/**`, `service.ts`, `queries.ts`; `client-only` where needed |
-| `"use server"` only in `actions.ts` | custom ESLint rule |
-| Every module has a README | `check:readme` |
-| File names | `eslint-plugin-check-file` (kebab-case) |
+| Rule | Tool | Command |
+|---|---|---|
+| Module levels, public doors, no cycles, layer direction, db and admin client location, no dev deps in `src` | dependency-cruiser (`.dependency-cruiser.cjs`) | `pnpm lint:deps` |
+| Private module imports, Drizzle only in `queries.ts`, admin client only in jobs, shared code stays client-safe (fast editor feedback) | ESLint `no-restricted-imports` | `pnpm lint` |
+| `import "server-only"` in `src/server/**`, `service.ts`, `queries.ts`, `index.ts` | local rule `open-finance/require-server-only` | `pnpm lint` |
+| `"use server"` only in `actions.ts` | local rule `open-finance/use-server-location` | `pnpm lint` |
+| kebab-case files and folders | `eslint-plugin-check-file` | `pnpm lint` |
+| No `any`, type-only imports, no unused vars, no `console.log` | typescript-eslint, ESLint core | `pnpm lint` |
+| Types | `tsc --noEmit` (strict) | `pnpm typecheck` |
+| Formatting | Prettier + Tailwind class sorting | `pnpm format:check` |
+| Every module has a README and a level | `scripts/check-modules.mjs` | `pnpm check:modules` |
+| The rules above actually fire | `tests/architecture/*.test.mjs` | `pnpm test:architecture` |
+| Module graph picture | dependency-cruiser + Graphviz | `pnpm lint:graph` (SVG uploaded by CI) |
+
+`pnpm check` runs everything except the build. CI (`.github/workflows/ci.yml`) runs it plus `pnpm build` on every PR.
+
+When you change a rule, add or update a case in `tests/architecture/` so the test proves the rule still fires.

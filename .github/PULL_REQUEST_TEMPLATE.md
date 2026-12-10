@@ -44,7 +44,7 @@ See docs/PULL_REQUESTS.md for guidance on each section.
 - [ ] Linked ADR is `Accepted`; no deviation from it
 - [ ] Test commits come before implementation commits (TDD)
 - [ ] Every AC/BR has a test with its id in the test name
-- [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass locally
+- [ ] `pnpm check` and `pnpm test` pass locally
 - [ ] Feature README updated
 - [ ] New user data is protected by RLS, with pgTAP tests (positive and negative)
 - [ ] All external input is validated with Zod

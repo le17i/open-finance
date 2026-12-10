@@ -14,7 +14,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 - Every folder in `src/modules/*` has a `README.md` (template in `docs/templates/MODULE_README.md`), updated in the same PR.
 - **Commits and PR titles** follow `docs/COMMITS.md`: `<gitmoji> <type>(<scope>): <subject>`, e.g. `✨ feat(accounts): add statement closing`. The gitmoji decides the semantic-release version bump (💥 major, ✨ minor, 🐛/🚑️/🔒️/⚡️ patch). Checked by commitlint (husky hook + CI). Never use `--no-verify`.
 - **Pull requests** use `.github/PULL_REQUEST_TEMPLATE.md` (description, files changed, decisions, acceptance criteria, risks, checklist); see `docs/PULL_REQUESTS.md`. PRs are squash-merged. When opening a PR through the API, copy the template into the body.
-- **Architecture:** follow `docs/ARCHITECTURE.md` (ADR-0001): code in `src/modules/<module>/`, import only lower modules' public doors, business logic in `service.ts`, Drizzle only in `queries.ts`, user queries under RLS via `withUserDb`.
+- **Architecture:** follow `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md` and `docs/DOMAIN.md`: code in `src/modules/<module>/`, import only lower modules' public doors, business logic in `service.ts`, Drizzle only in `queries.ts`, user queries under RLS via `withUserDb`.
 - Money in minor units (integer cents) + currency code. Never `float`. Cash in hand comes from bank account wallets only.
 - All external input validated with Zod. All user data protected by RLS and filtered by the session's workspace (`ctx`), never by ids from input.
 
@@ -34,6 +34,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 
 ## Commands
 ```bash
-pnpm dev | pnpm test | pnpm test:db | pnpm e2e | pnpm lint | pnpm typecheck
+pnpm dev | pnpm test | pnpm test:db | pnpm e2e
+pnpm check            # lint, lint:deps, typecheck, format:check, check:modules, test:architecture
 echo "<message>" | pnpm exec commitlint   # check a commit message / PR title
 ```

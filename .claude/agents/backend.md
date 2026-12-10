@@ -45,12 +45,12 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 **Resend**
 - React Email templates in `src/modules/<m>/emails/`. Respect opt-out; never put full balances or account numbers in the subject. Mock Resend in tests.
 
-**Architecture (`docs/ARCHITECTURE.md`, ADR-0001)**
+**Architecture (`docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`, `docs/DOMAIN.md`)**
 - Business logic lives in `service.ts` functions `(ctx, input) → Result`, shared by Server Actions, MCP tools and Inngest jobs. `ctx` (`userId`, `workspaceId`, `memberId`, `role`, `db`) comes from `src/server/auth`; never take the caller's ids from input.
 - Only `queries.ts` imports Drizzle, and only for the module's own tables. User queries run on the `withUserDb` handle (RLS on); the admin client only in `jobs/`.
 - Respect the module graph: import only lower modules' `index.ts`/`events.ts`; react to higher modules through events.
 - Every user-data table has `workspace_id` with composite foreign keys to its parent; RLS uses `is_member`, `has_role`, `can_see_wallet`.
-- Money rules (cash from bank wallets only, internal movements linked, spending excludes them) are binding; see ADR-0001 decision 8.
+- Money rules (cash from bank wallets only, internal movements linked, spending excludes them) are binding; see `docs/DOMAIN.md`.
 
 ## Expected output
 When done, report to `staff`: files changed, to-dos completed, tests that went from red to green, and any deviation from the ADR (which must be zero).

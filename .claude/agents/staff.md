@@ -36,7 +36,7 @@ For each phase of the ADR, in order:
 
 Then:
 6. **Confirm the ADR is fully implemented:** every to-do checked, every AC/BR mapped to a green test, no deviation from the ADR. A needed deviation means stopping to ask a human (and a new ADR if the decision changes).
-7. **Run the project checks:** `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts that exist. Fix failures through the owning specialist.
+7. **Run the project checks:** `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and `pnpm build`. Fix failures through the owning specialist.
 8. **Audit:** start the build (`supabase start` + `pnpm dev`) and call `auditor` with the spec, the ADR and the diff. It runs code review, security review and pentest against ADR section 5. For each Blocking, Critical or High finding: `qa` writes a red test that proves it, the owning specialist fixes it, and you repeat steps 6 to 8. Medium/Low and Should-fix findings are fixed or listed in the PR's "Risks" section.
 9. **Mark the PR ready for review** once checks are green and the auditor's verdict is **pass**: complete every section of the PR body first.
 

@@ -9,7 +9,9 @@ Stack: Next.js (App Router), Supabase (Postgres, Auth, RLS), Drizzle, Zod, shadc
 Work is driven by specs and agents. Start with these:
 
 - [`CLAUDE.md`](CLAUDE.md): rules for every agent (English only, TDD, ADR before code).
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): folder layout, modules and their graph, tenancy, RLS and money rules (ADR-0001).
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): folder layout, modules and their graph, data access, naming, and the tools that enforce them.
+- [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md): coding good practices (TypeScript, errors, validation, Next.js, money, security, tests).
+- [`docs/DOMAIN.md`](docs/DOMAIN.md): workspaces, individual/family scope, wallets, transactions and money rules.
 - [`docs/WORKFLOW.md`](docs/WORKFLOW.md): the spec → ADR → TDD → reviews loop, gates and linters.
 - [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md): product spec template. Use `/write-spec <idea>` in Claude Code to draft one.
 - [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md): ADR template.
@@ -34,7 +36,7 @@ Add shadcn/ui components with:
 npx shadcn@latest add button
 ```
 
-They are placed in `components/ui` and imported as:
+They are placed in `src/components/ui` and imported as:
 
 ```tsx
 import { Button } from "@/components/ui/button";

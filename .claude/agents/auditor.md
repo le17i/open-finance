@@ -45,7 +45,7 @@ Then apply the baseline checklists below to everything the diff touches, even wh
 **Supabase / database**
 - RLS enabled on every new table; policies for all 4 commands; no `using (true)` policy on user data.
 - `security definer` only with `set search_path = ''` and an internal `auth.uid()` check.
-- `service_role` never on the client nor in code that handles user input (the admin client is allowed only in `jobs/` and `src/server/inngest`, per ADR-0001).
+- `service_role` never on the client nor in code that handles user input (the admin client is allowed only in `jobs/` and `src/server/inngest`, per `docs/ARCHITECTURE.md`).
 - Drizzle with a role that bypasses RLS: confirm every access filters by the session `userId`, never by input.
 - Run `supabase db lint` and, when available, the security advisors.
 

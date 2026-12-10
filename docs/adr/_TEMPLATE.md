@@ -132,7 +132,7 @@ Goal: … Covers: …
 
 ### Final phase · Verification
 - [ ] `staff` · every to-do above checked; no deviation from this ADR
-- [ ] `staff` · `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e`, `check:*` green
+- [ ] `staff` · `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e`, `pnpm build` green
 - [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
 - [ ] `staff` · draft PR marked ready for review
 
