@@ -108,11 +108,13 @@ Every checked surface must end up with at least one AC.
 
 **`repo` mode**
 1. Save to `docs/specs/SPEC-XXX-<kebab-slug>.md`.
-2. Create the branch `feat/<feature>` from `main` (kebab-case, `docs/BRANCHES.md`; never `claude/*`), commit the spec as `📝 docs(spec): add SPEC-XXX <feature>`, push, and open a **draft PR** against `main`. Title: the final feature's title per `docs/COMMITS.md` (e.g. `✨ feat(workspaces): add auth and workspaces`). Body: `.github/PULL_REQUEST_TEMPLATE.md` with the spec link, `ADR: pending`, the ACs as unchecked boxes and the open questions. The repository is public: no session, thread or project ids or links, no emails or personal data. The `staff` agent continues on this same branch and PR.
+2. Create the branch `feat/spec-NNN-<slug>` from `main` (id in lower case plus a kebab-case slug, `docs/BRANCHES.md`; never `claude/*`), commit the spec as `📝 docs(spec): add SPEC-XXX <feature>`, push, and open a **draft PR** against `main`. Title: the final feature's title per `docs/COMMITS.md` (e.g. `✨ feat(workspaces): add auth and workspaces`). Body: `.github/PULL_REQUEST_TEMPLATE.md` with the spec link, `ADR: pending`, the ACs as unchecked boxes and the open questions. The repository is public: no session, thread or project ids or links, no emails or personal data. The `staff` agent continues on this same branch and PR.
 
 **`linear` mode**
 1. Do not create `docs/specs/` files or a branch. Ask before creating anything in Linear, then create the Project (or parent Issue) with the spec as its description, and set it to `Ready for ADR` if the §14 checklist passes.
 2. Tell the user to start the feature with `staff <id>` (for example `staff LIN-123`).
+
+Never start `staff` yourself: the user approves the spec first.
 
 **Both modes**
 - Reply with:
