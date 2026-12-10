@@ -1,31 +1,43 @@
 # Design system · Open Finance
 
-Every screen is built with **shadcn/ui** on Tailwind, themed by one shared preset. Designs (`docs/designs/`) and the `frontend` agent use this system and nothing else.
+Open Finance's design system works at the **app level**. Unit components (button, input, select, dialog, ...) are shadcn/ui and are not redesigned here. What this system defines is how screens and flows are put together: the app shell and a small set of **patterns** that every feature reuses.
 
 | | |
 |---|---|
-| Library | shadcn/ui, components in `src/components/ui` (`components.json`) |
-| Preset | `b1f1zSuUrQ` ([preview](https://ui.shadcn.com/create?template=react-router&preset=b1f1zSuUrQ)) |
-| Framework | Next.js App Router (the preview link uses the `react-router` template only to render the preset; the project is not React Router) |
-| Theme | CSS variables in `src/app/globals.css`, light and dark |
-| Icons | `lucide`, as configured in `components.json` |
+| Components | shadcn/ui, installed in `src/components/ui` (`components.json`), added with `pnpm dlx shadcn@latest add <component>` |
+| Theme | the CSS variables in [`src/app/globals.css`](../src/app/globals.css), light and dark (shadcn preset `b1f1zSuUrQ`). This file is the only source of colors and radius |
+| Fonts | Inter (`--font-sans`, body), Roboto (`--font-heading`, headings and amounts), Geist Mono (`--font-mono`), loaded in `src/app/layout.tsx` |
+| Layout | Tailwind utilities (flex, grid, gap, spacing, breakpoints) for everything that is not a component |
+| Icons | lucide |
+| Patterns | [`docs/design-system/patterns/`](design-system/patterns/) |
 
 ## Rules
 
-1. The preset is the source of truth for style, base color, theme, radius, font and icon library. Never hand-pick colors, radii or fonts in a feature; use the theme tokens (`bg-background`, `text-muted-foreground`, `border`, ...).
-2. Use an existing shadcn component first. Add a new one with `pnpm dlx shadcn@latest add <component>` so it matches the preset. A custom component is allowed only when no shadcn component or composition fits, and the design must say why.
-3. Every design maps each element to a shadcn component (or a composition of them). See `docs/designs/_TEMPLATE.md`.
-4. Light and dark mode must both work; no hard-coded colors.
-5. Money is right-aligned with `tabular-nums` and formatted only at the edge (`docs/CONVENTIONS.md`).
+1. **shadcn first.** Use a shadcn component or a composition of them. A custom component is allowed only when no composition fits, and the design must say why.
+2. **Theme tokens only.** Colors, radius and fonts come from `globals.css` through Tailwind classes (`bg-background`, `text-muted-foreground`, `border`, `rounded-lg`, `font-heading`, `chart-1`...). No hex values, arbitrary colors, custom radii or new fonts in features. A theme change is a change to `globals.css`, in its own `chore/` PR.
+3. **Tailwind for layout.** Page structure, alignment, spacing and responsive behavior are Tailwind utilities on plain elements. No CSS files or inline styles in features.
+4. **Patterns before screens.** A screen is built from the patterns below. A new recurring need becomes a new pattern here (in its own PR), not a one-off screen.
+5. **Both themes and all widths.** Every screen works in light and dark, and from 360px wide.
+6. **Money and dates** follow `docs/CONVENTIONS.md`: amounts in minor units, formatted only at the edge, right-aligned with `tabular-nums`.
+7. **Accessibility:** WCAG 2.2 AA. Every pattern lists its keyboard and screen-reader rules.
 
-## Applying or changing the preset
+## Patterns
 
-The preset id is stored here so the setup is reproducible. Apply it to the Next.js app with the shadcn CLI, not by copying the react-router template:
+| Pattern | Use for |
+|---|---|
+| [App shell](design-system/patterns/app-shell.md) | sidebar with the features, top bar, content frame |
+| [Sign-in](design-system/patterns/sign-in.md) | Google sign-in, first-run redirect |
+| [Onboarding and wizards](design-system/patterns/wizard.md) | multi-step guided tasks, first run |
+| [Empty states](design-system/patterns/empty-state.md) | first use, no results, not available; with loading and error |
+| [Modals](design-system/patterns/modal.md) | short forms, confirmations, side details |
+| [Floating information](design-system/patterns/floating-info.md) | tooltips, hover cards, popovers, explanations of totals |
+| [Forms](design-system/patterns/forms.md) | fields, money and date inputs, validation |
+| [Tables](design-system/patterns/data-table.md) | lists with filters, sorting, row details |
+| [Charts](design-system/patterns/charts.md) | KPIs, trends, breakdowns, budgets |
+| [Settings](design-system/patterns/settings.md) | profile, workspace, members, notifications, appearance |
 
-```bash
-pnpm dlx shadcn@latest init --preset b1f1zSuUrQ
-```
+## Claude Design
 
-Review the diff of `components.json`, `src/app/globals.css` and `src/components/ui/*` before committing: the CLI must not change `aliases`, `rsc` or the CSS entry file. Changing the preset is a design-system change: open it as its own `chore/` PR so a human reviews the visual diff.
+The same system is published as a private **Design System** artifact in Claude Design (tokens from `globals.css` and these patterns), so design canvases made by `/write-design` use it. The repository is the source of truth: when `globals.css` or a pattern changes, the artifact is updated from the repository, never the other way round. Its link is kept out of this public repository.
 
-> **Status:** the preset has not been verified against the current `components.json` (`style: base-nova`, `baseColor: zinc`). The first design or the first UI phase must run the command above in a PR of its own and record the result here.
+The v0 of the app (sign-in, onboarding, app shell with every known feature, empty states, forms, tables, charts and settings) is a clickable prototype in Claude Design, exported under [`docs/designs/v0-app-shell/`](designs/v0-app-shell/).

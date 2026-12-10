@@ -44,14 +44,14 @@ flowchart TD
 
 ## Designs
 
-A feature with UI can have a design, produced by `/write-design <id>` that the human calls manually once the spec is written (`docs/WORKFLOW.md`, step 1b). It follows the spec's mode and uses the same id (SPEC-012 has DES-012).
+A feature with UI can have a design, produced by `/write-design <id>` that the human calls manually once the spec is written (`docs/WORKFLOW.md`, step 1b). It is a prototype in Claude Design (private to its owner) plus a handoff that agents implement. It follows the spec's mode and uses the same number (SPEC-012 has DES-012).
 
-| `specSource` | Design lives in | `/write-design` does | `staff` reads it from |
+| `specSource` | Handoff lives in | `/write-design` does | `staff` reads it from |
 |---|---|---|---|
-| `repo` | `docs/designs/SPEC-NNN-<slug>.md` on `feat/<id>-<slug>` | commits it on the spec's branch (`📝 docs(design): add DES-NNN <feature>`) and adds `Design: <path>` to the draft PR body; no new branch or PR | the file on the feature branch |
-| `linear` | a Linear document titled `DES-NNN: <feature>`, attached to the issue | creates the document and links it to the issue; no branch, no repo file | the issue's attachments (`fetch-spec` includes linked documents) |
+| `repo` | `docs/designs/SPEC-NNN-<slug>/` (`handoff.md`, `mock-data.json`, `prototype/`) on `feat/<id>-<slug>` | commits it on the spec's branch (`📝 docs(design): add DES-NNN <feature>`) and adds `Design: <path>` to the draft PR body; no new branch or PR | the folder on the feature branch |
+| `linear` | a Linear document titled `DES-NNN: <feature>`, attached to the issue with `mock-data.json` | creates the document and links it to the issue; no branch, no repo file | the issue's attachments (`fetch-spec` includes linked documents) |
 
-`staff` never creates a design. If the spec has a web UI and no design exists, it reports that and continues. In `linear` mode, only the Linear id goes into the repo, as for the spec.
+The prototype's link never goes into the repository (it is public); in `linear` mode it may go in the Linear document. `staff` never creates a design. If the spec has a web UI and no design exists, it reports that and continues. In `linear` mode, only the Linear id goes into the repo, as for the spec.
 
 ## Repo mode
 

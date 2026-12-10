@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wallets · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root of-app {{themeClass}}">
+<div class="of-shell-side"><dc-import name="Sidebar" active="wallets" dark="{{ dark }}" hint-size="248px,900px"></dc-import></div>
+<main class="of-main">
+<header class="of-topbar">
+<h1 class="of-h" style="font-size: 22px; line-height: 28px; flex: 1">Wallets</h1>
+<button class="of-btn" type="button" onClick="{{ openAdd }}"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add wallet</button>
+</header>
+<div class="of-content">
+<section class="of-kpis" aria-label="Totals">
+<div class="of-card" style="gap: 6px"><span class="of-muted">Money in hand</span><b class="of-h" style="font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums">{{handTotal}}</b><span class="of-muted" style="font-size: 12px">{{bankCount}} bank accounts</span></div>
+<div class="of-card" style="gap: 6px"><span class="of-muted">Open card invoices</span><b class="of-h" style="font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums">R$ 1,315.25</b><span class="of-muted" style="font-size: 12px">Itaú Visa closes Dec 08</span></div>
+<div class="of-card" style="gap: 6px"><span class="of-muted">Invested</span><b class="of-h" style="font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums">R$ 25,300.00</b><span class="of-muted" style="font-size: 12px">1 investment</span></div>
+</section>
+<div class="of-card" style="padding: 8px 16px 16px">
+<div class="of-tablebox"><table class="of-table">
+<thead><tr><th>Wallet</th><th>Kind</th><th>Who can see it</th><th class="of-num">Balance</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+<tbody>
+<sc-for list="{{ wallets }}" as="w" hint-placeholder-count="4">
+<tr>
+<td><b style="font-weight: 500">{{w.name}}</b><br><span class="of-muted" style="font-size: 12px">{{w.detail}}</span></td>
+<td><span class="of-badge">{{w.kind}}</span></td>
+<td>{{w.scope}}</td>
+<td class="of-num">{{w.balance}}</td>
+<td style="width: 48px"><button class="of-btn ghost icon sm" type="button" aria-label="Actions for {{w.name}}"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></button></td>
+</tr>
+</sc-for>
+</tbody>
+</table></div>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}">
+<div class="of-overlay">
+<form class="of-card" role="dialog" aria-modal="true" aria-labelledby="add-title" style="width: 100%; max-width: 520px; box-shadow: 0 16px 40px rgba(0,0,0,.25)" onSubmit="{{ submit }}">
+<div><h2 id="add-title" class="of-h" style="font-size: 18px; line-height: 28px">Add wallet</h2><p class="of-muted" style="margin: 0">A bank account, credit card or investment.</p></div>
+<fieldset class="of-field" style="border: 0; padding: 0; margin: 0"><legend class="of-label" style="margin-bottom: 8px">Kind</legend>
+<div class="of-row" style="gap: 8px; align-items: stretch">
+<sc-for list="{{ kinds }}" as="k" hint-placeholder-count="3"><label class="{{k.cls}}" style="flex: 1 1 130px"><input type="radio" name="kind" checked="{{k.on}}" onChange="{{k.pick}}"><span><b style="font-weight: 500">{{k.label}}</b></span></label></sc-for>
+</div></fieldset>
+<div class="of-field"><label class="of-label" for="wname">Name</label><input id="wname" class="of-input" placeholder="{{namePh}}" value="{{name}}" onInput="{{ setName }}" aria-invalid="{{nameInvalid}}" aria-describedby="wname-err">
+<sc-if value="{{ showNameErr }}" hint-placeholder-val="{{ false }}"><span id="wname-err" class="of-error">Enter a name for the wallet.</span></sc-if></div>
+<sc-if value="{{ isCard }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div class="of-field"><label class="of-label" for="close">Statement closes on day</label><select id="close" class="of-input"><option>8</option><option>15</option><option>25</option></select></div>
+<div class="of-field"><label class="of-label" for="due">Invoice due on day</label><select id="due" class="of-input"><option>15</option><option>22</option><option>5</option></select></div>
+</div>
+</sc-if>
+<sc-if value="{{ notCard }}" hint-placeholder-val="{{ true }}">
+<div class="of-field"><label class="of-label" for="obal">Opening balance</label>
+<div style="display: flex"><span class="of-input" style="width: auto; display: flex; align-items: center; border-right: 0; border-radius: var(--radius-md) 0 0 var(--radius-md); color: var(--muted-foreground)">BRL</span><input id="obal" class="of-input of-num" inputmode="decimal" placeholder="0.00" style="border-radius: 0 var(--radius-md) var(--radius-md) 0"></div></div>
+</sc-if>
+<div class="of-field"><label class="of-label" for="scope">Who can see it?</label><select id="scope" class="of-input"><option>Only me (individual)</option><option>Every member (family)</option></select></div>
+<div class="of-row" style="justify-content: flex-end"><button class="of-btn outline" type="button" onClick="{{ closeAdd }}">Cancel</button><button class="of-btn" type="submit">Add wallet</button></div>
+</form>
+</div>
+</sc-if>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div class="of-toast of-pop of-row" role="status" style="gap: 12px"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{toastText}}<button class="of-btn ghost sm" type="button" onClick="{{ hideToast }}">Dismiss</button></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { add: false, kind: 'bank', name: '', tried: false, toast: '', wallets: [
+{ name: 'Nubank checking', detail: 'Nubank', kind: 'Bank account', scope: 'Only me', balance: 'R$ 8,230.00' },
+{ name: 'Itaú savings', detail: 'Itaú', kind: 'Bank account', scope: 'Only me', balance: 'R$ 4,250.00' },
+{ name: 'Itaú Visa', detail: 'Closes day 8 · due day 15', kind: 'Credit card', scope: 'Only me', balance: '−R$ 1,315.25' },
+{ name: 'Tesouro Selic', detail: 'Treasury bonds', kind: 'Investment', scope: 'Family', balance: 'R$ 25,300.00' }
+] };
+}
+renderVals() {
+const s = this.state;
+const kinds = [['bank', 'Bank account'], ['card', 'Credit card'], ['investment', 'Investment']];
+const label = Object.fromEntries(kinds);
+return {
+themeClass: this.props.dark ? 'dark' : '', dark: !!this.props.dark,
+wallets: s.wallets,
+handTotal: 'R$ 12,480.00', bankCount: s.wallets.filter((w) => w.kind === 'Bank account').length,
+addOpen: s.add, openAdd: () => this.setState({ add: true, name: '', tried: false, kind: 'bank' }), closeAdd: () => this.setState({ add: false }),
+kinds: kinds.map(([k, l]) => ({ label: l, on: s.kind === k, cls: s.kind === k ? 'of-choice on' : 'of-choice', pick: () => this.setState({ kind: k }) })),
+isCard: s.kind === 'card', notCard: s.kind !== 'card',
+namePh: s.kind === 'card' ? 'Itaú Visa' : s.kind === 'investment' ? 'Tesouro Selic' : 'Nubank checking',
+name: s.name, setName: (e) => this.setState({ name: e.target.value }),
+showNameErr: s.tried && !s.name.trim(), nameInvalid: s.tried && !s.name.trim() ? 'true' : 'false',
+submit: (e) => {
+e.preventDefault();
+if (!s.name.trim()) { this.setState({ tried: true }); return; }
+const w = { name: s.name.trim(), detail: 'Added just now', kind: label[s.kind], scope: 'Only me', balance: s.kind === 'card' ? 'R$ 0.00' : 'R$ 0.00' };
+this.setState({ add: false, toast: '“' + w.name + '” added', wallets: s.wallets.concat([w]) });
+},
+toast: !!s.toast, toastText: s.toast, hideToast: () => this.setState({ toast: '' })
+};
+}
+}
+</script>
+</body>
+</html>

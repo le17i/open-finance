@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root {{themeClass}}" style="background: var(--muted); display: flex; align-items: center; justify-content: center; padding: 48px 16px; min-height: 900px">
+<main style="width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px">
+<div class="of-card" style="align-items: center; text-align: center; padding: 40px 32px; gap: 20px">
+<div style="width: 48px; height: 48px; border-radius: var(--radius-xl); background: var(--primary); color: var(--primary-foreground); display: grid; place-items: center">
+<svg class="of-icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 class="of-h" style="font-size: 24px; line-height: 32px">Welcome to Open Finance</h1>
+<p class="of-muted" style="margin: 0">Wallets, bills, budgets and reports for you or your family. Sign in to continue.</p>
+</div>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="width: 100%; text-align: left; border: 1px solid var(--destructive); color: var(--destructive); border-radius: var(--radius-lg); padding: 12px; font-size: 13px">Sign-in was cancelled or failed. Try again.</div>
+</sc-if>
+<sc-if value="{{ isPending }}" hint-placeholder-val="{{ false }}">
+<span class="of-btn outline" aria-disabled="true" style="width: 100%; opacity: .6">Redirecting to Google…</span>
+</sc-if>
+<sc-if value="{{ isIdle }}" hint-placeholder-val="{{ true }}">
+<a class="of-btn outline" href="Onboarding.dc.html" style="width: 100%; min-height: 44px">
+<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"></path><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23z"></path><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 9.9l3.7-2.8z"></path><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z"></path></svg>
+Continue with Google
+</a>
+</sc-if>
+<p class="of-muted" style="margin: 0; font-size: 12px; line-height: 16px">By continuing you accept the <a href="#terms" style="text-decoration: underline">Terms</a> and the <a href="#privacy" style="text-decoration: underline">Privacy Policy</a>.</p>
+</div>
+<p class="of-muted" style="margin: 0; text-align: center; font-size: 12px">First time here? Signing in creates your workspace.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"state":{"editor":"enum","options":["idle","pending","error"],"default":"idle"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const s = this.props.state ?? 'idle';
+return { themeClass: this.props.dark ? 'dark' : '', isPending: s === 'pending', isError: s === 'error', isIdle: s !== 'pending' };
+}
+}
+</script>
+</body>
+</html>

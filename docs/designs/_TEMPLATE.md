@@ -1,26 +1,26 @@
-# DES-XXX · <Feature name>
+# DES-XXX · <Feature name> · Handoff
 
-> **How to use:** `/write-design <SPEC-id>` fills this template from a spec in `Ready for ADR` that has a web UI. `.claude/workflow.json` decides where it lives (`docs/SPEC_SOURCES.md`): `docs/designs/SPEC-NNN-<slug>.md` on the spec's `feat/<feature>` branch and draft PR (`repo`), or a document attached to the Linear issue (`linear`). `DES-XXX` is the spec's number, so SPEC-012 has DES-012.
-> A design is about **what the user sees and does**: screens, flows, states, components and accessibility. No tables, endpoints or business rules; those come from the spec and the ADR. Use only shadcn components with the project preset (`docs/DESIGN_SYSTEM.md`). Diagrams are Mermaid (`docs/DIAGRAMS.md`). Fictional data only.
-> The `staff` agent reads this design when it writes ADR section 4.5, and the `frontend` agent implements it. The design never overrides the spec: a conflict goes to the human.
+> **How to use:** `/write-design <SPEC-id>` produces two things for a spec with a web UI: a **prototype** in Claude Design (a canvas with one artboard per screen, full navigation and mock data, built on the Open Finance design system) and this **handoff**, the specification that agents implement. In `repo` mode the handoff lives in `docs/designs/SPEC-NNN-<slug>/handoff.md` on the spec's `feat/<feature>` branch, next to `mock-data.json` and `prototype/` (the exported artboard sources). In `linear` mode it is a Linear document attached to the issue (`docs/SPEC_SOURCES.md`). `DES-XXX` uses the spec's number.
+> The handoff is self-sufficient: an agent must be able to implement every screen from it and the files beside it, without opening the prototype. It describes UI only: screens, flows, states, components, forms, copy and accessibility. Business rules come from the spec, technical decisions from the ADR. Everything follows `docs/DESIGN_SYSTEM.md` and its patterns. Mock data is fictional.
+> The repository is public: never put the prototype's link, session ids or personal data here. Refer to the prototype by its title.
 
 | Field | Value |
 |---|---|
 | Status | Draft · In review · Approved · Superseded |
-| Spec | SPEC-XXX (<Linear link>) |
-| Owner | @ |
-| Design system | shadcn preset `b1f1zSuUrQ` |
+| Spec | SPEC-XXX |
+| Prototype | Claude Design canvas "DES-XXX · <Feature name>" (private; ask the owner for access) |
+| Design system | `docs/DESIGN_SYSTEM.md`, theme `src/app/globals.css` |
 | Last updated | YYYY-MM-DD |
 
 ---
 
 ## 1. Scope
 
-Which stories (US-n) and acceptance criteria (AC-n) of the spec have UI, and which parts of the spec are not designed here (MCP, emails, jobs).
+The stories (US-n) and acceptance criteria (AC-n) with UI, and what is not designed here (MCP, emails, jobs).
 
-## 2. Navigation and routes
+## 2. Navigation map
 
-Where the feature lives in the app navigation, and its screens as URLs (for example `/accounts`, `/accounts/[id]`).
+Where the feature sits in the app shell (sidebar group and item) and every route it adds.
 
 ```mermaid
 flowchart LR
@@ -29,72 +29,65 @@ flowchart LR
 
 ## 3. Screens
 
-One subsection per screen. Describe layout in words and, where it helps, a simple structure list (header, filters, table, side panel). Responsive behavior: what changes on mobile.
+One subsection per screen (one artboard in the prototype).
 
-### 3.1 <Screen name>
+### 3.1 <Screen name> · `<route>`
 
-- **Purpose and stories:** US-n, AC-n.
-- **Layout:**
-- **Content and actions:**
-- **Mobile:**
+| | |
+|---|---|
+| Artboard | `prototype/<File>.dc.html` |
+| Stories and ACs | US-n, AC-n |
+| Patterns | app shell, tables, modals, ... (`docs/design-system/patterns/`) |
+| Layout | Tailwind structure: grid or flex, gaps, max width, what stacks at mobile width |
+| Components | shadcn components, in reading order |
+| Data | the fields shown and their source in `mock-data.json` |
+| Interactions | what each control does; links to other screens |
+| States | empty, loading, error, success, others (see section 5) |
+| Copy | title, button labels, messages, exactly as in the prototype |
 
 ## 4. Flows
 
-Mermaid `flowchart` (screens and decisions) or `stateDiagram-v2` (UI states of one screen, such as a form) for each main flow. Every AC that has UI must be visible in a flow.
-
-```mermaid
-flowchart TD
-  A[Start] --> B[End]
-```
+A Mermaid `flowchart` for each main flow, and a `stateDiagram-v2` for any screen or form with more than two UI states. Every AC with UI is visible in a flow.
 
 ## 5. States
 
-For every screen and every data-driven part, define each state. Write "n/a" with a reason instead of leaving a blank.
-
-| Screen or part | Empty | Loading | Error | Success or done | Other (partial, offline, no permission) |
+| Screen or region | Empty | Loading | Error | Success | Other |
 |---|---|---|---|---|---|
 | | | | | | |
 
-## 6. Components
+## 6. Components to add
 
-Map every element to shadcn. Mark any custom element and justify it.
-
-| Element | shadcn component(s) | Variant or notes |
-|---|---|---|
-| | | |
-
-New shadcn components to add (`pnpm dlx shadcn@latest add ...`):
+shadcn components the feature needs that are not in `src/components/ui` yet (`pnpm dlx shadcn@latest add ...`). Custom components, with the reason.
 
 ## 7. Forms
 
-For each form: fields, label, type, required, help or error text, default, validation message and when it shows (on blur, on submit). The rules come from the spec's business rules; the same Zod schema will validate it.
+| Form | Field | Control | Required | Validation and message | Default |
+|---|---|---|---|---|---|
+| | | | | | |
 
-| Form | Field | Control | Required | Validation and message |
-|---|---|---|---|---|
-| | | | | |
+## 8. Money, dates and copy rules
 
-## 8. Money, dates and copy
-
-- How amounts are shown (currency, sign, color only as a secondary cue), negative and zero values.
-- How dates and due dates are shown and picked.
-- Copy: titles, button labels, empty-state and error messages. Plain language, no internal terms.
+Formats, signs, empty values, date display, tone.
 
 ## 9. Accessibility
 
-- Keyboard order and focus (dialogs, menus, forms, after submit).
-- Labels, errors announced to screen readers, and status that does not rely on color alone.
-- Contrast in light and dark, touch target size, reduced motion.
+Keyboard order, focus after each action, labels, live regions, contrast notes.
 
-## 10. Open questions (optional)
+## 10. Mock data
 
-Decisions the design could not make alone.
+What `mock-data.json` contains and which screen uses which part. Amounts in minor units.
 
-## 11. Design checklist
+## 11. Assumptions and open questions
 
-- [ ] Every AC with UI appears in a flow (section 4) and has its states (section 5).
-- [ ] Every element maps to a shadcn component (section 6); custom ones are justified.
-- [ ] Every form has fields, validation and messages (section 7).
-- [ ] Empty, loading and error states exist for every data-driven part.
-- [ ] Accessibility section filled for each screen.
-- [ ] Mobile behavior described for each screen.
-- [ ] No technical or business decision that belongs in the spec or the ADR.
+Every choice the user did not confirm, marked `(assumed)`, and every question for the spec or the ADR.
+
+## 12. Handoff checklist
+
+- [ ] Every screen of the prototype has a section in 3, with its artboard file.
+- [ ] Every AC with UI appears in a flow (4) and in a state row (5).
+- [ ] Every element maps to a shadcn component or a Tailwind layout; custom ones are justified.
+- [ ] Every form has fields, validation and messages (7).
+- [ ] Empty, loading and error exist for every data-driven region.
+- [ ] Mobile behavior described for every screen.
+- [ ] `mock-data.json` uses minor units and fictional data only.
+- [ ] No prototype link, session id or personal data in the repository.

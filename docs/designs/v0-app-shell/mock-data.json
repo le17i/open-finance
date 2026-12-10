@@ -1,0 +1,34 @@
+{
+  "$comment": "Fictional data used by the v0 prototype. Amounts are integer minor units (cents) with an ISO 4217 currency, as in docs/DOMAIN.md. Reuse it for UI fixtures and E2E seeds.",
+  "user": { "name": "Ana Souza", "email": "ana.souza@example.com", "role": "owner" },
+  "workspace": { "name": "Ana's finances", "currency": "BRL", "defaultContext": "me" },
+  "wallets": [
+    { "id": "w1", "name": "Nubank checking", "institution": "Nubank", "kind": "bank_account", "scope": "individual", "balance": 823000, "currency": "BRL" },
+    { "id": "w2", "name": "Itaú savings", "institution": "Itaú", "kind": "bank_account", "scope": "individual", "balance": 425000, "currency": "BRL" },
+    { "id": "w3", "name": "Itaú Visa", "institution": "Itaú", "kind": "credit_card", "scope": "individual", "closingDay": 8, "dueDay": 15, "openInvoice": 131525, "currency": "BRL" },
+    { "id": "w4", "name": "Tesouro Selic", "institution": "Treasury bonds", "kind": "investment", "scope": "family", "balance": 2530000, "yieldThisMonth": 41280, "currency": "BRL" }
+  ],
+  "transactions": [
+    { "date": "2026-12-05", "description": "Rent", "category": "Housing", "walletId": "w1", "type": "outcome", "amount": 240000, "status": "paid", "recurrence": "monthly" },
+    { "date": "2026-12-04", "description": "Supermarket", "category": "Groceries", "walletId": "w3", "type": "outcome", "amount": 41235, "status": "paid" },
+    { "date": "2026-12-03", "description": "Uber", "category": "Transport", "walletId": "w3", "type": "outcome", "amount": 3890, "status": "paid" },
+    { "date": "2026-12-03", "description": "Fuel", "category": "Transport", "walletId": "w3", "type": "outcome", "amount": 19000, "status": "paid" },
+    { "date": "2026-12-02", "description": "Pharmacy", "category": "Health", "walletId": "w1", "type": "outcome", "amount": 5000, "status": "paid" },
+    { "date": "2026-12-01", "description": "Salary", "category": "Income", "walletId": "w1", "type": "income", "amount": 980000, "status": "received", "recurrence": "monthly" },
+    { "date": "2026-12-01", "description": "Streaming", "category": "Leisure", "walletId": "w3", "type": "outcome", "amount": 6015, "status": "paid", "recurrence": "monthly" },
+    { "date": "2026-12-01", "description": "Cinema", "category": "Leisure", "walletId": "w3", "type": "outcome", "amount": 6400, "status": "paid" },
+    { "date": "2026-12-01", "description": "Savings transfer", "category": "Internal movement", "walletId": "w2", "type": "income", "amount": 50000, "status": "received", "recurrence": "monthly", "internal": true }
+  ],
+  "dashboard": {
+    "me": {
+      "moneyInHand": 1248000, "spentThisMonth": 321540, "incomeThisMonth": 980000, "invested": 2530000,
+      "months": [["2026-07", 980000, 610000], ["2026-08", 980000, 742000], ["2026-09", 1040000, 688000], ["2026-10", 980000, 815000], ["2026-11", 980000, 696000], ["2026-12", 980000, 321540]],
+      "spendingByCategory": [["Housing", 240000], ["Groceries", 41235], ["Transport", 22890], ["Leisure", 12415], ["Health", 5000]]
+    },
+    "family": {
+      "moneyInHand": 2194000, "spentThisMonth": 587010, "incomeThisMonth": 1630000, "invested": 2530000,
+      "extraWallet": { "name": "Family account (Bradesco)", "kind": "bank_account", "scope": "family", "balance": 946000 }
+    }
+  },
+  "notifications": { "billReminders": true, "weeklyReport": false, "budgetAlerts": true }
+}

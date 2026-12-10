@@ -91,7 +91,7 @@ Every feature goes through the same loop, led by the `staff` agent:
 | ✍️ | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Coding good practices: TypeScript, errors, validation, Next.js, money, security, tests |
 | 🏦 | [`docs/DOMAIN.md`](docs/DOMAIN.md) | Workspaces, individual/family scope, wallets, transactions and money rules |
 | 🔁 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | The full loop, gates and linters |
-| 🎨 | [`docs/designs/_TEMPLATE.md`](docs/designs/_TEMPLATE.md) | UI design template (draft one with `/write-design <id>`, after the spec); system in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) |
+| 🎨 | [`docs/designs/_TEMPLATE.md`](docs/designs/_TEMPLATE.md) | Design handoff template (`/write-design <id>` builds the Claude Design prototype and the handoff, after the spec); v0 app shell in [`docs/designs/v0-app-shell/`](docs/designs/v0-app-shell/); system in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) |
 | 📝 | [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md) | Product spec template (draft one with `/write-spec <idea>`) |
 | 🏛️ | [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md) | ADR template |
 | 📁 | [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md) | README for each feature folder |

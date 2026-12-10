@@ -10,7 +10,7 @@
 | Status | Draft · Accepted · Rejected · Superseded by ADR-XXXX · Deprecated |
 | Date | YYYY-MM-DD |
 | Spec | SPEC-XXX (<Linear link>) |
-| Design | DES-XXX (`docs/designs/SPEC-XXX-<slug>.md` or Linear id), or none |
+| Design | DES-XXX (`docs/designs/SPEC-XXX-<slug>/handoff.md` or Linear id), or none |
 | Feature | `src/features/<feature>/` |
 | Authors | @ (human) · agent: staff (consulted: backend / frontend / qa) |
 | Approved by | @ (human), YYYY-MM-DD |

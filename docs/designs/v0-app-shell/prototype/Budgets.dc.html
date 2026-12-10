@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Budgets · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="min-height: 800px">
+<dc-import name="EmptyPage" active="budgets" page-title="Budgets" empty-title="No budgets yet" desc="Set a monthly limit per category and see how much is left before the month ends." action-label="Create budget" action-href="#create-budget" icon-d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" view="{{ view }}" dark="{{ dark }}" hint-size="100%,800px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["empty","loading","error"],"default":"empty"},"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return { view: this.props.view ?? 'empty', dark: !!this.props.dark }; }
+}
+</script>
+</body>
+</html>

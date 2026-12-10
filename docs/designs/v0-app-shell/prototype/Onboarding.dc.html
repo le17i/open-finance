@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root {{themeClass}}" style="background: var(--muted); display: flex; justify-content: center; padding: 64px 16px; min-height: 900px">
+<main class="of-card" style="width: 100%; max-width: 560px; height: max-content; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="of-row" style="justify-content: space-between">
+<span class="of-muted" aria-live="polite">Step {{stepNo}} of 3</span>
+<ol class="of-row" style="list-style: none; margin: 0; padding: 0; gap: 16px; font-size: 13px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+<li class="{{s.cls}}" aria-current="{{s.current}}" style="{{s.style}}">{{s.label}}</li>
+</sc-for>
+</ol>
+</div>
+<div class="of-track"><div class="of-fill" style="width: {{progress}}"></div></div>
+</div>
+
+<sc-if value="{{ isStep1 }}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 class="of-h" style="font-size: 22px; line-height: 28px">Your workspace is ready</h1>
+<p class="of-muted" style="margin: 6px 0 0">Pick the currency you use most. Each wallet can still have its own.</p></div>
+<fieldset class="of-field" style="border: 0; padding: 0; margin: 0">
+<legend class="of-label" style="margin-bottom: 8px">Default currency</legend>
+<div class="of-row" style="gap: 12px; align-items: stretch">
+<sc-for list="{{ currencies }}" as="c" hint-placeholder-count="3">
+<label class="{{c.cls}}"><input type="radio" name="currency" checked="{{c.on}}" onChange="{{c.pick}}"><span><b>{{c.code}}</b><br><span class="of-muted" style="font-size: 13px">{{c.name}}</span></span></label>
+</sc-for>
+</div>
+</fieldset>
+</section>
+</sc-if>
+
+<sc-if value="{{ isStep2 }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 class="of-h" style="font-size: 22px; line-height: 28px">Add your first bank account</h1>
+<p class="of-muted" style="margin: 6px 0 0">Money in hand comes from bank accounts. You can add cards and investments later.</p></div>
+<div class="of-field"><label class="of-label" for="acc">Account name</label><input id="acc" class="of-input" value="Nubank checking"></div>
+<div class="of-field"><label class="of-label" for="inst">Institution</label><input id="inst" class="of-input" value="Nubank"></div>
+<div class="of-field"><label class="of-label" for="bal">Opening balance</label>
+<div style="display: flex"><span class="of-input" style="width: auto; display: flex; align-items: center; border-right: 0; border-radius: var(--radius-md) 0 0 var(--radius-md); color: var(--muted-foreground)">{{currency}}</span><input id="bal" class="of-input of-num" inputmode="decimal" value="4,250.00" style="border-radius: 0 var(--radius-md) var(--radius-md) 0"></div>
+<span class="of-muted" style="font-size: 12px">The balance today. Past transactions can be added later.</span></div>
+<div class="of-field"><span class="of-label">Who can see it?</span>
+<div class="of-row" style="gap: 12px; align-items: stretch">
+<label class="of-choice on"><input type="radio" name="scope" checked><span><b>Only me</b><br><span class="of-muted" style="font-size: 13px">Individual</span></span></label>
+<label class="of-choice"><input type="radio" name="scope"><span><b>Family</b><br><span class="of-muted" style="font-size: 13px">Every member</span></span></label>
+</div></div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isStep3 }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 16px">
+<div><h1 class="of-h" style="font-size: 22px; line-height: 28px">All set</h1>
+<p class="of-muted" style="margin: 6px 0 0">Here is what we created. You can change it in Settings.</p></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 160px 1fr; gap: 10px 16px">
+<dt class="of-muted">Workspace</dt><dd style="margin: 0">Ana's finances</dd>
+<dt class="of-muted">Currency</dt><dd style="margin: 0">{{currency}}</dd>
+<dt class="of-muted">First wallet</dt><dd style="margin: 0">{{walletSummary}}</dd>
+</dl>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span class="of-label">What's next</span>
+<a href="Wallets.dc.html" class="of-row" style="text-decoration: underline">Add a credit card</a>
+<a href="Bills.dc.html" class="of-row" style="text-decoration: underline">Track your first bill</a>
+<a href="Budgets.dc.html" class="of-row" style="text-decoration: underline">Set a monthly budget</a>
+</div>
+</section>
+</sc-if>
+
+<div class="of-row" style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: 16px">
+<sc-if value="{{ showBack }}" hint-placeholder-val="{{ false }}"><button class="of-btn ghost" type="button" onClick="{{ back }}">Back</button></sc-if>
+<sc-if value="{{ isStep1 }}" hint-placeholder-val="{{ true }}"><span></span></sc-if>
+<div class="of-row">
+<sc-if value="{{ isStep2 }}" hint-placeholder-val="{{ false }}"><button class="of-btn ghost" type="button" style="text-decoration: underline" onClick="{{ skip }}">Skip for now</button></sc-if>
+<sc-if value="{{ notLast }}" hint-placeholder-val="{{ true }}"><button class="of-btn" type="button" onClick="{{ next }}">Continue</button></sc-if>
+<sc-if value="{{ isStep3 }}" hint-placeholder-val="{{ false }}"><a class="of-btn" href="Dashboard.dc.html">Go to dashboard</a></sc-if>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { step: 1, currency: 'BRL', skipped: false }; }
+renderVals() {
+const st = this.state.step;
+const labels = ['Currency', 'First account', 'Done'];
+const list = [['BRL', 'Brazilian real'], ['USD', 'US dollar'], ['EUR', 'Euro']];
+return {
+themeClass: this.props.dark ? 'dark' : '',
+stepNo: st, progress: Math.round(st / 3 * 100) + '%',
+steps: labels.map((l, i) => ({ label: l, current: i + 1 === st ? 'step' : 'false', cls: i + 1 === st ? '' : 'of-muted', style: i + 1 === st ? 'font-weight: 600' : '' })),
+currencies: list.map(([code, name]) => ({ code, name, on: this.state.currency === code, cls: this.state.currency === code ? 'of-choice on' : 'of-choice', pick: () => this.setState({ currency: code }) })),
+currency: this.state.currency,
+walletSummary: this.state.skipped ? 'Skipped. Add one from Wallets.' : 'Nubank checking · only me · ' + this.state.currency + ' 4,250.00',
+isStep1: st === 1, isStep2: st === 2, isStep3: st === 3, notLast: st < 3, showBack: st > 1,
+next: () => this.setState({ step: Math.min(3, st + 1), skipped: st === 2 ? false : this.state.skipped }),
+back: () => this.setState({ step: Math.max(1, st - 1) }),
+skip: () => this.setState({ step: 3, skipped: true })
+};
+}
+}
+</script>
+</body>
+</html>

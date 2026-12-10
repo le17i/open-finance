@@ -14,7 +14,7 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 - **Audit findings:** fix the ones assigned to you once `qa` has a red test for each.
 
 ## The design
-When the ADR links a design (`docs/designs/<id>-*.md`, or a `DES-` document in Linear), it is your UI spec: screens, flows, states, shadcn components, forms, copy and accessibility. Read it before the red tests and implement what it says; do not invent screens, copy or components. If it is wrong or incomplete, or conflicts with the spec or ADR, stop and tell `staff` instead of deviating. When no design exists, follow the ADR and the spec's states. Keep the feature README in step with the screens and states you implement.
+When the ADR links a design, its handoff (`docs/designs/<id>-*/handoff.md`, or a `DES-` document in Linear) is your UI spec: screens, routes, patterns, states, shadcn components, forms, exact copy and accessibility. `mock-data.json` beside it is your fixture data and `prototype/*.dc.html` shows the intended layout and interactions: read them for reference, never copy their markup or `of.css` (they are a static rendition; the app uses real shadcn components and Tailwind). Implement what the handoff says; do not invent screens, copy or components. If it is wrong or incomplete, or conflicts with the spec or ADR, stop and tell `staff` instead of deviating. Without a design, follow the ADR, `docs/DESIGN_SYSTEM.md` and the v0 app shell (`docs/designs/v0-app-shell/`). Keep the feature README in step with the screens and states you implement.
 
 ## Non-negotiable rules
 - **TDD:** no red test, no code. Do not change tests to make them pass.
@@ -29,7 +29,7 @@ When the ADR links a design (`docs/designs/<id>-*.md`, or a `DES-` document in L
 - Routes in `src/app` are thin: they import UI only from a feature's `client.ts` and data from its `index.ts`. Never import another feature's private files (see `docs/ARCHITECTURE.md`).
 
 **shadcn/ui + Tailwind**
-- Follow `docs/DESIGN_SYSTEM.md` (shadcn preset `b1f1zSuUrQ`). Add components with `pnpm dlx shadcn@latest add`, never by copying code. Use shadcn components (`components/ui`) before creating new ones; variants with `cva`. No loose CSS; theme color tokens (dark mode support).
+- Follow `docs/DESIGN_SYSTEM.md` and its patterns: theme only from `src/app/globals.css`, Tailwind for layout, no custom colors, radii or fonts. Add components with `pnpm dlx shadcn@latest add`, never by copying code. Use shadcn components (`components/ui`) before creating new ones; variants with `cva`. No loose CSS; theme color tokens (dark mode support).
 - Financial tables with `Table`/`DataTable`, numbers right-aligned with `tabular-nums`.
 - Dashboard charts with shadcn's `Chart` (Recharts).
 
