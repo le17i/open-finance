@@ -1,40 +1,118 @@
-# Open Finance
+<div align="center">
 
-Open-source personal finance SaaS: dashboard, bank accounts and credit cards, bills, budgets and goals, AI-generated reports, email reports and payment reminders, and an MCP server to manage everything from an LLM.
+# 💸 Open Finance
 
-Stack: Next.js (App Router), Supabase (Postgres, Auth, RLS), Drizzle, Zod, shadcn/ui + Tailwind, Resend (React Email), Inngest.
+**Open-source personal finance SaaS, built by humans and AI agents, spec first.**
 
-## Development process
+[![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![gitmoji](https://img.shields.io/badge/gitmoji-%20😜%20😍-FFDD67.svg)](https://gitmoji.dev)
+[![semantic-release](https://img.shields.io/badge/semantic--release-gitmoji-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
 
-Work is driven by specs and agents. Start with these:
+🚧 _Early stage: the development process is in place, features are coming spec by spec._
 
-- [`CLAUDE.md`](CLAUDE.md): rules for every agent (English only, TDD, ADR before code).
-- [`docs/WORKFLOW.md`](docs/WORKFLOW.md): the spec → ADR → TDD → reviews loop, gates and linters.
-- [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md): product spec template. Use `/write-spec <idea>` in Claude Code to draft one.
-- [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md): ADR template.
-- [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md): README for each feature folder.
-- [`docs/COMMITS.md`](docs/COMMITS.md): gitmoji commit convention, commitlint and semantic-release.
-- [`docs/PULL_REQUESTS.md`](docs/PULL_REQUESTS.md) + [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): PR body and merge rules.
-- [`.claude/agents/`](.claude/agents): `staff` (feature lead) plus `qa`, `backend`, `mcp`, `frontend`, `observability` and `auditor` (review, security, pentest) subagents.
-- [`docs/mcp/TOOLS.md`](docs/mcp/TOOLS.md): catalog of MCP tools, used to decide new vs extended tools.
+</div>
 
-## Getting started
+---
+
+## ✨ Features
+
+| | Feature | What it does |
+|---|---|---|
+| 📊 | **Dashboard** | Balances, cash flow and upcoming bills at a glance |
+| 🏦 | **Accounts & credit cards** | Bank accounts, cards, statements and transactions |
+| 🧾 | **Bills** | Bills to pay, due dates and payment tracking |
+| 🎯 | **Budgets & goals** | Monthly budgets per category and savings goals |
+| 🤖 | **AI reports** | Agent-generated reports about your finances |
+| 📬 | **Emails** | Report digests and payment reminders |
+| 🔌 | **MCP server** | Manage everything from your favorite LLM |
+
+## 🧱 Tech stack
+
+| Layer | Tools |
+|---|---|
+| ⚛️ App | Next.js (App Router), React Server Components |
+| 🗄️ Data | Supabase (Postgres, Auth, RLS), Drizzle ORM |
+| ✅ Validation | Zod |
+| 🎨 UI | shadcn/ui + Tailwind CSS |
+| ✉️ Email | Resend + React Email |
+| ⏱️ Background jobs | Inngest |
+| 🔌 LLM access | MCP server (`@modelcontextprotocol/sdk`) |
+
+## 🚀 Getting started
 
 ```bash
-pnpm install
-pnpm dev
+pnpm install   # also installs the git hooks (husky)
+pnpm dev       # http://localhost:3000
 ```
 
-## UI components
-
-Add shadcn/ui components with:
-
-```bash
-npx shadcn@latest add button
-```
-
-They are placed in `components/ui` and imported as:
+Add shadcn/ui components with `npx shadcn@latest add button`. They land in `components/ui`:
 
 ```tsx
 import { Button } from "@/components/ui/button";
 ```
+
+## 🔁 How we build
+
+Every feature goes through the same loop, led by the `staff` agent:
+
+```
+📝 Spec ─► 🏛️ ADR ─► 👍 human approval ─► 🔴 red tests ─► 🟢 implementation ─► 🔍 audit ─► 🚢 PR ─► ✅ merge
+```
+
+- 🧪 **Always TDD.** No production code without a failing test first.
+- 🏛️ **ADR before code.** Nothing is built without an `Accepted` ADR.
+- 🔒 **Secure by default.** Zod on every input, RLS on every table.
+- 💰 **Money in cents.** Integer minor units + currency code, never floats.
+- 🇬🇧 **English only** for code, docs, commits and PRs.
+
+### 🤖 Agents
+
+| Agent | Role |
+|---|---|
+| 🧑‍✈️ `staff` | Feature lead: writes the ADR, plans phases, delegates and verifies |
+| 🧪 `qa` | Red tests from the ADR, AC → test coverage |
+| ⚙️ `backend` | Schema, migrations, RLS, Server Actions, Inngest, Resend |
+| 🔌 `mcp` | MCP tools for LLMs |
+| 🎨 `frontend` | UI, UX, forms and accessibility |
+| 📈 `observability` | Logs, traces, metrics, alerts and dashboards |
+| 🛡️ `auditor` | Code review, security review and pentest in one pass |
+
+## 📚 Docs
+
+| | Doc | About |
+|---|---|---|
+| 📜 | [`CLAUDE.md`](CLAUDE.md) | Rules every agent follows |
+| 🔁 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | The full loop, gates and linters |
+| 📝 | [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md) | Product spec template (draft one with `/write-spec <idea>`) |
+| 🏛️ | [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md) | ADR template |
+| 📁 | [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md) | README for each feature folder |
+| 🔌 | [`docs/mcp/TOOLS.md`](docs/mcp/TOOLS.md) | Catalog of MCP tools |
+| 💬 | [`docs/COMMITS.md`](docs/COMMITS.md) | Gitmoji commits, commitlint and semantic-release |
+| 🔀 | [`docs/PULL_REQUESTS.md`](docs/PULL_REQUESTS.md) | PR template and merge rules |
+| 🤖 | [`.claude/agents/`](.claude/agents) | Agent definitions |
+
+## 💬 Commits & releases
+
+Commits and PR titles follow `<gitmoji> <type>(<scope>): <subject>`, checked by commitlint:
+
+```
+✨ feat(accounts): add credit card statement closing
+```
+
+The gitmoji picks the next version: 💥 major · ✨ minor · 🐛 🚑️ 🔒️ ⚡️ patch. PRs are squash-merged and semantic-release tags the release. See [`docs/COMMITS.md`](docs/COMMITS.md).
+
+## 🤝 Contributing
+
+1. 📝 Start from a spec (`/write-spec <idea>`).
+2. 🏛️ Get the ADR accepted.
+3. 🔴🟢 Red tests first, then make them green.
+4. 🔀 Open a PR with the [template](.github/PULL_REQUEST_TEMPLATE.md) and a gitmoji title.
+
+<div align="center">
+
+Made with 💚 and a lot of 🤖
+
+</div>
