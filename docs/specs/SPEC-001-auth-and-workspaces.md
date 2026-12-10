@@ -5,7 +5,7 @@
 | Status | Ready for ADR |
 | Owner | @le17i |
 | Linear | n/a |
-| ADR | <filled in once the ADR exists: `docs/adr/NNNN-<slug>.md`> |
+| ADR | `docs/adr/0001-auth-and-workspaces.md` (Draft) |
 | Area | Platform |
 | Priority | P0 |
 | Last updated | 2026-12-10 |
