@@ -1,0 +1,183 @@
+/**
+ * Import graph rules for Open Finance. See docs/ARCHITECTURE.md.
+ *
+ * ESLint gives quick feedback per file; this config checks the whole graph:
+ * module levels, public doors, cycles and layer direction.
+ *
+ * To add a module: add it to scripts/module-levels.cjs (and to the table in
+ * docs/ARCHITECTURE.md) in the PR that creates it.
+ */
+
+const MODULE_LEVELS = require("./scripts/module-levels.cjs")
+
+const PUBLIC_DOORS = "(index|client|events)\\.(ts|tsx)$"
+const REGISTRY_DOORS = "(mcp|jobs)\\.ts$"
+const any = (names) => `(${names.join("|")})`
+
+/** One rule per module: no imports of modules on the same or a higher level. */
+const levelRules = Object.entries(MODULE_LEVELS).flatMap(([name, level]) => {
+  const notLower = Object.entries(MODULE_LEVELS)
+    .filter(([other, otherLevel]) => other !== name && otherLevel >= level)
+    .map(([other]) => other)
+  if (notLower.length === 0) return []
+  return [
+    {
+      name: `module-level-${name}`,
+      severity: "error",
+      comment: `${name} (L${level}) may only import modules on a lower level. Talk upward with events (docs/ARCHITECTURE.md, section 3).`,
+      from: { path: `^src/modules/${name}/` },
+      to: { path: `^src/modules/${any(notLower)}/` },
+    },
+  ]
+})
+
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: "no-circular",
+      severity: "error",
+      comment:
+        "Circular imports make modules impossible to reason about in isolation.",
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: "unknown-module",
+      severity: "error",
+      comment:
+        "Every folder in src/modules needs a level in .dependency-cruiser.cjs.",
+      from: {
+        path: `^src/modules/(?!${any(Object.keys(MODULE_LEVELS))}/)[^/]+/`,
+      },
+      to: {},
+    },
+    ...levelRules,
+    {
+      name: "module-private-from-module",
+      severity: "error",
+      comment:
+        "Another module is reachable only through its public doors: index, client, events.",
+      from: { path: "^src/modules/([^/]+)/" },
+      to: {
+        path: "^src/modules/[^/]+/",
+        pathNot: ["^src/modules/$1/", `^src/modules/[^/]+/${PUBLIC_DOORS}`],
+      },
+    },
+    {
+      name: "module-private-from-outside",
+      severity: "error",
+      comment:
+        "Routes and infrastructure reach a module only through index, client or events.",
+      from: {
+        pathNot: ["^src/modules/", "^src/server/(mcp|inngest)/registry\\.ts$"],
+      },
+      to: {
+        path: "^src/modules/",
+        pathNot: `^src/modules/[^/]+/${PUBLIC_DOORS}`,
+      },
+    },
+    {
+      name: "registry-doors",
+      severity: "error",
+      comment:
+        "The MCP and Inngest registries import only a module's mcp.ts or jobs.ts.",
+      from: { path: "^src/server/(mcp|inngest)/registry\\.ts$" },
+      to: {
+        path: "^src/modules/",
+        pathNot: `^src/modules/[^/]+/${REGISTRY_DOORS}`,
+      },
+    },
+    {
+      name: "no-app-imports",
+      severity: "error",
+      comment: "Nothing imports from routes; routes are the top of the graph.",
+      from: { pathNot: "^src/app/" },
+      to: { path: "^src/app/" },
+    },
+    {
+      name: "server-no-modules",
+      severity: "error",
+      comment:
+        "Infrastructure holds no business rules and does not depend on modules (registries excepted).",
+      from: {
+        path: "^src/server/",
+        pathNot: "^src/server/(mcp|inngest)/registry\\.ts$",
+      },
+      to: { path: "^src/modules/" },
+    },
+    {
+      name: "shared-is-domain-free",
+      severity: "error",
+      comment:
+        "lib, hooks and shared components must not depend on modules, server code or the database.",
+      from: { path: "^src/(lib|hooks|components)/" },
+      to: { path: "^src/(modules|server|db|app)/" },
+    },
+    {
+      name: "db-only-in-queries",
+      severity: "error",
+      comment:
+        "Drizzle and the schema are used only by a module's queries.ts (and src/db, src/server/db).",
+      from: {
+        pathNot: [
+          "^src/modules/[^/]+/queries\\.ts$",
+          "^src/db/",
+          "^src/server/db/",
+          "\\.test\\.ts$",
+        ],
+      },
+      to: {
+        path: [
+          "^src/db/",
+          "^src/server/db/client\\.ts$",
+          "node_modules/drizzle-orm/",
+        ],
+      },
+    },
+    {
+      name: "admin-db-only-in-jobs",
+      severity: "error",
+      comment:
+        "The RLS-bypassing admin client is allowed only in Inngest jobs.",
+      from: {
+        pathNot: [
+          "^src/modules/[^/]+/jobs/",
+          "^src/server/inngest/",
+          "^src/server/db/",
+        ],
+      },
+      to: { path: "^src/server/db/admin\\.ts$" },
+    },
+    {
+      name: "not-to-test",
+      severity: "error",
+      comment: "Production code never imports test files.",
+      from: { pathNot: "\\.test\\.tsx?$" },
+      to: { path: "\\.test\\.tsx?$" },
+    },
+    {
+      name: "not-to-dev-dep",
+      severity: "error",
+      comment: "Production code must not depend on devDependencies.",
+      from: { path: "^src/", pathNot: "\\.test\\.tsx?$" },
+      to: { dependencyTypes: ["npm-dev"], dependencyTypesNot: ["type-only"] },
+    },
+  ],
+  options: {
+    doNotFollow: { path: ["node_modules"] },
+    exclude: { path: ["^tests/architecture/fixtures/", "\\.next/"] },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: "tsconfig.json" },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "require", "node", "default", "types"],
+      mainFields: ["module", "main", "types", "typings"],
+    },
+    reporterOptions: {
+      dot: {
+        collapsePattern: "^(node_modules/[^/]+|src/modules/[^/]+|src/[^/]+)",
+      },
+    },
+  },
+}
