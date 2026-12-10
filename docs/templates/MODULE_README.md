@@ -61,6 +61,16 @@ Remove the lines that don't apply. See `docs/ARCHITECTURE.md` for the rules.
 | Name | Required | Purpose |
 |---|---|---|
 
+## Observability
+
+| Signal | Name | Where to see it |
+|---|---|---|
+| Span | `<feature>.<action>` | |
+| Metric | | |
+| Alert | | runbook: |
+
+Dashboard: <link>
+
 ## How to test
 
 ```bash

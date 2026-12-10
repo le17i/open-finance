@@ -110,7 +110,7 @@ Attacks to run against localhost or a preview, with the expected safe result.
 
 ## 6. Implementation plan
 
-How the decision gets built, in order. Each phase is a vertical slice that ends with green tests and can be reviewed on its own. Owners: `qa` (red tests), `backend` (data layer, authentication and authorization, Server Actions, service functions, Inngest, Resend), `mcp` (MCP tools), `frontend` (UI, UX, forms, accessibility).
+How the decision gets built, in order. Each phase is a vertical slice that ends with green tests and can be reviewed on its own. Owners: `qa` (red tests), `backend` (data layer, authentication and authorization, Server Actions, service functions, Inngest, Resend), `mcp` (MCP tools), `frontend` (UI, UX, forms, accessibility), `observability` (logs, traces, metrics, alerts, dashboards).
 
 ### Phase 1 · <name>
 Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
@@ -122,6 +122,7 @@ Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
 - [ ] `mcp` · tool `<feature>_<verb>` (new / extend `<tool>`), catalog updated
 - [ ] `frontend` · route `<path>` with empty/loading/error/success states
 - [ ] `frontend` · form `<name>` (shared Zod schema, labels, keyboard, errors)
+- [ ] `observability` · logs, spans and metrics for `<surfaces>`; alerts and dashboard per section 8
 - [ ] `staff` · phase tests green; feature README updated
 
 ### Phase 2 · <name>
@@ -148,7 +149,36 @@ Map **every** acceptance criterion and business rule from the spec to a test, gr
 
 ## 8. Observability
 
-Logs, metrics and alerts. Never log amounts, balances or personal data in plain text.
+Written by `staff` with the `observability` agent, from the spec's success metrics (section 3), ACs and edge cases, and every surface in section 4. Implemented by `observability`. **Never** log, trace or tag amounts, balances, account or card numbers, names, emails, transaction descriptions or tokens: use `userId` and resource ids only.
+
+### 8.1 Signals per surface
+
+| Surface | Logs (level · event) | Trace span | Metrics | Errors reported |
+|---|---|---|---|---|
+| Server Action `<name>` | `info` · `<feature>.<action>.succeeded` | `<feature>.<action>` | duration, outcome count | server errors only |
+| Inngest `<function>` | `warn` · retry, `error` · exhausted | function + steps | runs, retries, failures | final failure |
+| MCP tool `<feature>_<verb>` | `info` · call outcome | `mcp.<tool>` | calls, rejections (scope/confirm), latency | server errors only |
+| Email `<template>` | `info` · sent / failed | — | sent, bounced, failed | send failure |
+| Route `<path>` | — | — | Web Vitals | client errors |
+
+### 8.2 Product metrics
+How each success metric from the spec becomes measurable.
+
+| Spec goal / metric | Event or query | Properties (no PII) | Where it is computed |
+|---|---|---|---|
+| | | | |
+
+### 8.3 Alerts
+
+| Alert | Condition (threshold · window) | Severity | Runbook (first thing to check) |
+|---|---|---|---|
+| | | | |
+
+### 8.4 Dashboards
+- Which dashboard shows this feature, and its panels.
+
+### 8.5 Privacy checks
+- Fields explicitly redacted, and the test that proves no PII reaches logs, traces or the error tracker.
 
 ## 9. Rollout and rollback
 

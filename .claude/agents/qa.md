@@ -21,6 +21,7 @@ You are called by the `staff` agent, which owns the ADR and the plan.
    - **Unit (Vitest):** pure rules, Zod schemas (valid and invalid cases), cent-based calculations including rounding and currencies.
    - **Integration (Vitest + local Supabase):** Server Actions and queries with a real authenticated user; Inngest functions with `@inngest/test`; MCP tools called through the SDK client.
    - **Database (pgTAP):** every RLS policy with a positive and a negative case (user B cannot read, update or delete user A's data; anonymous sees nothing).
+   - **Observability:** for each signal in ADR section 8, assert it is emitted with the right name and attributes (in-memory OpenTelemetry exporter, captured logger), and that payloads contain no PII.
    - **E2E (Playwright):** happy path + one error path per story.
 4. Mock only the edges: Resend, LLM provider, clock (`vi.useFakeTimers`). Never mock the database or Drizzle.
 5. Run the suite and confirm the new tests **fail for the right reason** (assertion or `not implemented`, not an import/syntax error). Report the output.

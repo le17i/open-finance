@@ -30,7 +30,11 @@ Then apply the baseline checklists below to everything the diff touches, even wh
 - Zod schemas shared between form, Server Action, MCP and Inngest, not duplicated.
 - Server Components by default; `"use client"` only where needed.
 - Naming, dead code, duplication, needless complexity, comments that explain why.
-- Feature README updated (entry points, tables, environment variables, changelog).
+- Feature README updated (entry points, tables, environment variables, observability, changelog).
+
+**Observability (ADR section 8)**
+- Every signal, alert and dashboard in section 8 exists and matches the ADR.
+- No amounts, balances, account numbers, names, emails, descriptions or tokens in logs, span attributes, metric labels or error reports. Grep the diff for logger and span calls and check their payloads.
 
 **Tests**
 - Tests test behavior, not implementation; mocks only at the edges (Resend, LLM, clock).
