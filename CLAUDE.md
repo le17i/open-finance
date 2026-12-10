@@ -12,6 +12,8 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 - **Always TDD.** No production code without a failing test first. Never skip, delete or weaken tests to make them pass.
 - No new feature without an `Accepted` ADR in `docs/adr/`. Accepted ADRs are never edited; write a new one that supersedes it.
 - Every folder in `src/features/*` has a `README.md` (template in `docs/templates/FEATURE_README.md`), updated in the same PR.
+- **Commits and PR titles** follow `docs/COMMITS.md`: `<gitmoji> <type>(<scope>): <subject>`, e.g. `✨ feat(accounts): add statement closing`. The gitmoji decides the semantic-release version bump (💥 major, ✨ minor, 🐛/🚑️/🔒️/⚡️ patch). Checked by commitlint (husky hook + CI). Never use `--no-verify`.
+- **Pull requests** use `.github/PULL_REQUEST_TEMPLATE.md` (description, files changed, decisions, acceptance criteria, risks, checklist); see `docs/PULL_REQUESTS.md`. PRs are squash-merged. When opening a PR through the API, copy the template into the body.
 - Money in minor units (integer cents) + currency code. Never `float`.
 - All external input validated with Zod. All user data protected by RLS and filtered by the session user.
 
@@ -30,4 +32,5 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 ## Commands
 ```bash
 pnpm dev | pnpm test | pnpm test:db | pnpm e2e | pnpm lint | pnpm typecheck
+echo "<message>" | pnpm exec commitlint   # check a commit message / PR title
 ```
