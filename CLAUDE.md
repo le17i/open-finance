@@ -8,7 +8,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 - **The project language is English.** Code, identifiers, comments, docs, specs, ADRs, READMEs, commit messages, PR titles/descriptions and Linear issues are all written in English.
 
 ## Rules
-- Follow `docs/WORKFLOW.md`. The `staff` agent drives each feature: spec → Draft ADR (MCP tools, audit plan, implementation plan, TDD, phases with to-dos) → human approval → draft PR with the ADR → per phase: qa red tests → backend → mcp + frontend → ADR fully implemented → project checks → auditor (review + security + pentest, per ADR section 5) → PR ready for review.
+- Follow `docs/WORKFLOW.md`. The `staff` agent drives each feature: spec → Draft ADR (MCP tools, audit plan, observability, implementation plan, TDD, phases with to-dos) → human approval → draft PR with the ADR → per phase: qa red tests → backend → mcp + frontend → observability → ADR fully implemented → project checks → auditor (review + security + pentest, per ADR section 5) → PR ready for review.
 - **Always TDD.** No production code without a failing test first. Never skip, delete or weaken tests to make them pass.
 - No new feature without an `Accepted` ADR in `docs/adr/`. Accepted ADRs are never edited; write a new one that supersedes it.
 - Every folder in `src/features/*` has a `README.md` (template in `docs/templates/FEATURE_README.md`), updated in the same PR.
@@ -25,6 +25,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 | `backend` | data layer, RLS, authentication and authorization, Server Actions, service functions, Inngest, Resend |
 | `mcp` | MCP tool design (new vs extend, from the spec's goals) and implementation; keeps `docs/mcp/TOOLS.md` current |
 | `frontend` | UI, UX, forms, accessibility |
+| `observability` | logs, traces, metrics, error reporting, alerts and dashboards per ADR section 8; no PII in telemetry |
 | `auditor` | code review, security review and pentest (localhost/previews only) against the audit plan in ADR section 5 |
 
 ## Skills

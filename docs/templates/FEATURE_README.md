@@ -53,6 +53,16 @@ Remove the lines that don't apply.
 | Name | Required | Purpose |
 |---|---|---|
 
+## Observability
+
+| Signal | Name | Where to see it |
+|---|---|---|
+| Span | `<feature>.<action>` | |
+| Metric | | |
+| Alert | | runbook: |
+
+Dashboard: <link>
+
 ## How to test
 
 ```bash

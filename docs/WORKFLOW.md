@@ -4,33 +4,34 @@ Every feature is driven by the **`staff` agent**, from an approved spec to an op
 
 ```
 SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ──► DRAFT PR with the ADR
-                                                                       │
-            ┌────────────────────────── for each ADR phase ────────────┘
-            ▼
-      QA red tests ──► BACKEND ──► MCP + FRONTEND ──► phase to-dos checked
-            ▲                                                │
-            └──────────────── next phase ◄───────────────────┘
-                                                             │ all phases done
-                                                             ▼
-                 ADR fully implemented ──► project checks (lint, typecheck, tests)
-                                                             │
-     findings? back to QA (red test first) ◄── AUDIT (review + security + pentest)
-                                                             │ verdict: pass
-                                                             ▼
-                                          PR READY FOR REVIEW ──► human merge
+                                                                   │
+  ┌──────────────────────────────────────────── for each ADR phase ┘
+  ▼
+  QA red tests ──► BACKEND ──► MCP + FRONTEND ──► OBSERVABILITY ──► to-dos checked
+  ▲                                                                       │
+  └───────────────────────────────────────────────────────── next phase ◄ ┤
+                                                                          │ all phases done
+                                                                          ▼
+                                               ADR fully implemented ──► project checks (lint, typecheck, tests)
+                                                                          │
+                              findings? back to QA (red test first) ◄── AUDIT (review + security + pentest)
+                                                                          │ verdict: pass
+                                                                          ▼
+                                                                      PR READY FOR REVIEW ──► human merge
 ```
 
 | # | Step | Owner | Input | Output | Gate |
 |---|---|---|---|---|---|
 | 1 | Spec | Human (product), using `/write-spec` | idea | spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
-| 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `qa` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
+| 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `observability`, `qa` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan, observability (signals, product metrics, alerts, dashboards) (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
 | 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
 | 3b | Draft PR | `staff` | accepted ADR | **draft** PR containing the ADR (`📝 docs(adr): ...` commit), body from the PR template; all implementation commits land on it | PR title passes commitlint |
-| 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase | see 4a to 4d |
+| 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase | see 4a to 4e |
 | 4a | Tests (red) | `qa` | the phase's TDD plan | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
 | 4b | Backend | `backend` | red tests | data layer (schema, migrations, RLS), authentication and authorization, Server Actions, service functions, Inngest, Resend | backend tests green |
 | 4c | MCP | `mcp` | red tests + backend services | MCP tools from ADR section 4.4 (new or extended), `docs/mcp/TOOLS.md` updated | MCP tests green |
 | 4d | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
+| 4e | Observability | `observability` | green phase + ADR section 8 | logs, spans, metrics, error reporting, alerts and dashboards for the phase's surfaces | observability tests green, no PII in telemetry |
 | 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
 | 6 | Project checks | `staff` | finished code | output of `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
 | 7 | Audit | `auditor` | ADR section 5, full diff, running build | one report: code review, security review, pentest | verdict **pass**: zero open Blocking, Critical or High findings |
@@ -109,4 +110,4 @@ claude --agent staff
 
 > "Implement SPEC-012"
 
-The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it opens a draft PR with the ADR, runs every phase through `qa` → `backend` → `mcp` / `frontend`, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the PR ready for review. It stops again only for a decision the ADR does not cover, or for the merge.
+The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it opens a draft PR with the ADR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the PR ready for review. It stops again only for a decision the ADR does not cover, or for the merge.
