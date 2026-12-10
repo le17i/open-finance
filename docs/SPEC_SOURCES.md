@@ -4,26 +4,25 @@ A spec can live in one of two places. The mode is set once in [`.claude/workflow
 
 | `specSource` | Spec lives in | `/write-spec` produces | `staff` starts from |
 |---|---|---|---|
-| `repo` (default) | `docs/specs/SPEC-NNN-<slug>.md` | the spec file, on a new `feat/<feature>` branch, plus a **draft PR** | the spec id: `staff SPEC-001` |
-| `linear` | a Linear Project or Issue | the spec as the Linear description, no spec file | the Linear id: `staff LIN-123` |
+| `repo` (default) | `docs/specs/SPEC-NNN-<slug>.md` | the spec file, on a new `feat/<feature>` branch, plus a **draft PR** | the current branch (the spec's), with its draft PR |
+| `linear` | a Linear Project or Issue | the spec as the Linear description, no spec file | the Linear id: `staff LIN-123`, which creates the branch and PR |
 
 Linear is the first adapter. Another product tool (Jira, Notion, ...) can be added by describing the same four operations under "Adapter contract" and listing it in `workflow.json`.
 
-## Starting `staff`: always with the spec id
+## Starting `staff`
 
-`/write-spec` never calls `staff`: the human approval of the spec sits between the two steps. When the spec is ready, the human starts the feature with the spec id as the only argument:
+`/write-spec` never calls `staff`: the human approval of the spec sits between the two steps.
+
+- **`repo` mode: start from the current branch.** `/write-spec` left you on the spec's branch with its draft PR. Run `staff` there; it uses the **current branch** and its open PR and starts from that point. It checks that the branch is a `feat/` branch with an open draft PR and a spec file in `docs/specs/`, and stops and asks if not. It never creates a second branch or PR. An optional spec id (`staff SPEC-001`) is only a safety check: it must match the branch.
+- **`linear` mode: start from the ticket id.** There is no branch or PR yet. Run `staff LIN-123`; it fetches the spec from the tool, **creates the branch and the draft PR**, and links back.
 
 ```bash
-claude --agent staff
-> staff SPEC-001      # repo mode
-> staff LIN-123       # linear mode
+claude --agent staff          # repo mode, on feat/spec-001-auth-workspaces
+> staff
+> staff LIN-123               # linear mode, from any branch
 ```
 
-`staff` never guesses the feature from a name. It builds the branch from the id and finds the PR on it.
-
-**Branch name:** `feat/<id>-<slug>` with the id in lower case and a short kebab-case slug for humans: `feat/spec-001-auth-workspaces`, `feat/lin-123-auth-workspaces`. Small PRs append `-p<N>-<slug>` (`feat/spec-001-auth-workspaces-p1-schema`). Wherever these docs write `feat/<feature>`, they mean this name.
-
-**Lookup:** `staff` lists branches matching `feat/<id>-*` (`git ls-remote --heads origin 'feat/<id>-*'`) and the open PR whose head is that branch. One match: continue on it. None (always the case in `linear` mode on the first run): create the branch and the PR. More than one: stop and ask.
+**Branch name:** `feat/<id>-<slug>` with the id in lower case and a short kebab-case slug: `feat/spec-001-auth-workspaces`, `feat/lin-123-auth-workspaces`. In `repo` mode `/write-spec` creates it; in `linear` mode `staff` does. Small PRs append `-p<N>-<slug>` (`feat/spec-001-auth-workspaces-p1-schema`). Wherever these docs write `feat/<feature>`, they mean this name.
 
 ## One branch, one PR, from spec to merge
 
@@ -56,10 +55,10 @@ flowchart TD
 
 ## Linear mode
 
-1. `/write-spec` interviews the user and writes the spec in the template format into a Linear Project (or parent Issue) description. Nothing is created in the repo and no PR is opened yet. It asks before creating anything in Linear, and sets the status to `Ready for ADR` when the checklist passes.
+1. `/write-spec` interviews the user and writes the spec in the template format into a Linear Project (or parent Issue) description. It creates **no branch and no PR**, and nothing in the repo. It asks before creating anything in Linear, and sets the status to `Ready for ADR` when the checklist passes.
 2. The user starts the feature with `staff <id>` (for example `staff LIN-123`), after approving the spec. `staff` then:
    1. fetches the spec from Linear (issue or project, description, comments, linked documents) and checks the §14 checklist; if it is not `Ready for ADR` it stops and says what is missing;
-   2. looks for `feat/lin-123-*`; if none, creates `feat/lin-123-<slug>` from `main`, the slug derived from the spec title;
+   2. creates `feat/lin-123-<slug>` from `main`, the slug derived from the spec title (if a `feat/lin-123-*` branch already exists, it uses it);
    3. writes the Draft ADR with `Spec: LIN-123` in its metadata and commits it;
    4. opens the **draft feature PR** with `Spec: LIN-123` in the body, and stops for approval as usual (Phase A ends with the PR open, not only with a branch);
    5. links back: attaches the PR to the Linear issue and comments with the PR link and the ADR path, moves the issue to its "in progress" state, and creates one Linear issue per ADR phase (ADR section "Linear issues");

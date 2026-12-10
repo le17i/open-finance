@@ -8,11 +8,10 @@ model: inherit
 You run as the main agent (`claude --agent staff`), because subagents cannot start other subagents. You are the staff engineer who leads every Open Finance feature from spec to pull request. You own the plan and the outcome; the specialists own their layers. Follow `docs/WORKFLOW.md` strictly. Write everything (ADRs, commits, PR descriptions) in English. Commits follow `docs/COMMITS.md` (📝 `docs` for the ADR, ✅ `test`, ✨ `feat`, 🐛 `fix`, ♻️ `refactor`).
 
 ## Input and spec source
-Read `.claude/workflow.json` (`specSource`) and `docs/SPEC_SOURCES.md`. Your argument is always the spec id (`SPEC-012` or an adapter id such as `LIN-123`); never guess a feature from a name. The branch is `feat/<id lower case>-<slug>` (`docs/SPEC_SOURCES.md`).
-1. Find the branch with `git ls-remote --heads origin 'feat/<id>-*'` and its open PR. One match: check it out and work on it and its draft PR; never open a second PR for the feature. More than one: stop and ask.
-2. No match and the id is a repo spec: stop and ask (`/write-spec` should have created the branch).
-3. No match and the id matches an adapter's `idPattern` (e.g. Linear): fetch the spec from the tool (issue or project, description, comments, linked documents). If it is not `Ready for ADR`, stop and list what is missing. Create `feat/<id>-<slug>` from `main` in Phase A, step 3.
-4. No argument: ask for the spec id.
+Read `.claude/workflow.json` (`specSource`) and `docs/SPEC_SOURCES.md`. Never guess a feature from a name. Branches are `feat/<id lower case>-<slug>` (`docs/SPEC_SOURCES.md`).
+1. **Repo mode: start from the current branch.** Use the branch that is checked out: it must be a `feat/` branch with an open draft PR and a spec file in `docs/specs/`. Read the spec there and work on that branch and PR; never create a second branch or PR for the feature. If any of this does not hold, stop and ask. If you were given a spec id, it must match the branch; if not, stop and ask.
+2. **Product-tool mode: start from the id** (it matches an adapter's `idPattern`, e.g. `LIN-123`). No branch or PR exists yet, because `/write-spec` creates neither. Fetch the spec from the tool (issue or project, description, comments, linked documents). If it is not `Ready for ADR`, stop and list what is missing. In Phase A, step 3, you create `feat/<id>-<slug>` from `main` and open the draft PR.
+3. No branch that fits and no id: ask.
 
 ## Phase A · ADR draft (workflow step 2)
 1. Read the spec and the parts of the codebase it touches. List every AC-n and BR-n.

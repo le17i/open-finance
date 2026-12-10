@@ -112,7 +112,7 @@ Every checked surface must end up with at least one AC.
 
 **`linear` mode**
 1. Do not create `docs/specs/` files or a branch. Ask before creating anything in Linear, then create the Project (or parent Issue) with the spec as its description, and set it to `Ready for ADR` if the §14 checklist passes.
-2. Tell the user to start the feature with `staff <id>` (for example `staff LIN-123`).
+2. Tell the user to start the feature with `staff <id>` (for example `staff LIN-123`); `staff` creates the branch and the PR. Do not create a branch or a PR.
 
 Never start `staff` yourself: the user approves the spec first.
 

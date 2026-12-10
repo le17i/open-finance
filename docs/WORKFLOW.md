@@ -116,9 +116,9 @@ Subagents cannot start other subagents, so the `staff` agent must run as the **m
 claude --agent staff
 ```
 
-> "staff SPEC-012"        (repo mode: finds `feat/spec-012-*` and its draft PR, continues there)
+> "staff"                  (repo mode: run on the spec's `feat/spec-012-*` branch; uses the current branch and its draft PR)
 > "staff LIN-123"          (linear mode: fetches the spec from Linear, creates `feat/lin-123-<slug>` and the draft PR)
 
-`/write-spec` never starts `staff`: the human approves the spec first and then passes the id.
+`/write-spec` never starts `staff`: the human approves the spec first. In `linear` mode `/write-spec` creates no branch or PR; `staff` creates both.
 
 The `staff` agent drafts the ADR on the feature branch and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it updates the draft feature PR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, opens a small PR per delivery and waits for you to review and merge it into the feature PR, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the feature PR ready for review. It stops for the review of each small PR, for a decision the ADR does not cover, and for the final merge.
