@@ -8,7 +8,7 @@ const TYPES = ["feat", "fix", "refactor", "chore", "tests"]
 const KEBAB = "[a-z0-9]+(?:-[a-z0-9]+)*"
 const WORK = new RegExp(`^(?:${TYPES.join("|")})/${KEBAB}$`)
 // Not human work branches: the default branch and branches created by tooling.
-const EXEMPT = /^(?:main|(?:dependabot|renovate|claude)\/.+)$/
+const EXEMPT = /^(?:main|(?:dependabot|renovate)\/.+)$/
 
 /**
  * Validates a branch name.

@@ -14,7 +14,6 @@ const valid = [
   "main",
   "dependabot/npm_and_yarn/next-16.5.0",
   "renovate/drizzle-orm-0.x",
-  "claude/project-thread-abc123",
 ]
 
 const invalid = [
@@ -29,6 +28,10 @@ const invalid = [
   ["feat/x-", "trailing hyphen"],
   ["feat/x--y", "double hyphen"],
   ["my-branch", "no type"],
+  [
+    "claude/project-thread-abc123",
+    "agent session branches follow the convention too",
+  ],
 ]
 
 for (const name of valid) {

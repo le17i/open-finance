@@ -15,7 +15,7 @@ Branches are named `<type>/<kebab-case-name>`, following the semantic-release ty
 - Lower case letters, digits and single hyphens only; no leading or trailing hyphen.
 - One slash only. Do not nest (`feat/x/y`): Git cannot hold `feat/x` and `feat/x/y` together.
 - Small PRs of a feature (see [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md#delivering-a-complex-feature-in-small-prs)) are `feat/<feature>-p<N>-<slug>`: the feature name, the ADR phase number, then what the delivery contains. It is still a valid `feat/<name>`.
-- Allowed without the pattern: `main`, and branches created by tools: `dependabot/*`, `renovate/*` and `claude/*`.
+- Allowed without the pattern: `main`, and branches created by tools: `dependabot/*` and `renovate/*`. AI agent sessions follow the convention like everyone else; they must not use `claude/*` or other tool-generated names.
 
 ## How it is enforced
 
