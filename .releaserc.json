@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/semantic-release.json",
+  "branches": ["main"],
+  "tagFormat": "v${version}",
+  "plugins": [
+    [
+      "semantic-release-gitmoji",
+      {
+        "releaseRules": {
+          "major": [":boom:"],
+          "minor": [":sparkles:"],
+          "patch": [":bug:", ":ambulance:", ":lock:", ":zap:"]
+        }
+      }
+    ],
+    "@semantic-release/github"
+  ]
+}

@@ -29,6 +29,8 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 Report as blocking if any item fails:
 - [ ] Every AC-n and BR-n in the ADR appears in at least one test name.
 - [ ] Test commits come before implementation commits.
+- [ ] Commits and PR title follow `docs/COMMITS.md` (red tests committed as `✅ test(<feature>): ...`).
+- [ ] The PR body follows `.github/PULL_REQUEST_TEMPLATE.md` and its "Acceptance criteria" section maps every AC/BR to a test.
 - [ ] No new `.skip`, `.only` or `@ts-expect-error` in tests, and no deleted/weakened tests without justification in the ADR.
 - [ ] RLS tests exist for new tables.
 - [ ] Coverage of `src/features/**` ≥ 90%.

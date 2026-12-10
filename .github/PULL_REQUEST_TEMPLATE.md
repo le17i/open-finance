@@ -1,0 +1,53 @@
+<!--
+PR title = the squash commit on main, so it must follow docs/COMMITS.md:
+  <gitmoji> <type>(<scope>): <subject>     e.g. ✨ feat(accounts): add credit card statement closing
+Keep every section. Write "None" instead of deleting a section that does not apply.
+See docs/PULL_REQUESTS.md for guidance on each section.
+-->
+
+## Description
+
+<!-- 1 to 3 sentences: what this PR does and why. Link the spec and ADR. -->
+
+- Spec:
+- ADR:
+
+## Files changed
+
+<!-- Group by area; one line per file or folder, saying what changed. -->
+
+| Area | Files | Change |
+|---|---|---|
+|  |  |  |
+
+## Decisions made
+
+<!-- Choices taken while implementing that a reviewer should know about: alternatives considered, deviations from the ADR (should be none), assumptions. -->
+
+-
+
+## Acceptance criteria
+
+<!-- Copy each AC/BR from the ADR and point to the test that proves it. -->
+
+- [ ] AC-1: … — `path/to/test.ts`
+
+## Risks
+
+<!-- What could break, data/migration impact, security or privacy impact, rollback plan. -->
+
+-
+
+## Checklist
+
+- [ ] PR title and commits follow `docs/COMMITS.md` (gitmoji + type)
+- [ ] Linked ADR is `Accepted`; no deviation from it
+- [ ] Test commits come before implementation commits (TDD)
+- [ ] Every AC/BR has a test with its id in the test name
+- [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass locally
+- [ ] Feature README updated
+- [ ] New user data is protected by RLS, with pgTAP tests (positive and negative)
+- [ ] All external input is validated with Zod
+- [ ] Money handled in integer minor units + currency code
+- [ ] No secrets, tokens or real personal data in code, fixtures or logs
+- [ ] `qa`, `reviewer` and `security` gates passed (link reports); `pentest` report linked if one was run

@@ -32,7 +32,7 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted)
 | 6 | Project checks | `staff` | finished code | output of `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
 | 7 | Audit | `reviewer` + `security` (in parallel) | full diff | code review report + security report | zero open blocking review findings, zero open Critical/High security findings |
 | 8 | Pull request | `staff` | green checks, clean audit | PR linking the spec and ADR, with the audit summaries | — |
-| 9 | Merge | Human | PR | — | — |
+| 9 | Merge | Human | PR (from `.github/PULL_REQUEST_TEMPLATE.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
 
 Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it, then steps 5 to 7 run again. No fix without a test that proves it.
 
@@ -40,7 +40,7 @@ Findings from step 7 go back to step 4: `qa` writes a red test that proves the f
 
 ## TDD rules (mandatory)
 
-1. **No production code without a failing test first.** The PR history must show the test commit before the implementation commit (`test(<feature>): ...` → `feat(<feature>): ...`).
+1. **No production code without a failing test first.** The PR history must show the test commit before the implementation commit (`✅ test(<feature>): ...` → `✨ feat(<feature>): ...`, see `docs/COMMITS.md`).
 2. **One test per acceptance criterion and per business rule**, traceable by id in the test name: `it('AC-2: shows the closed credit card statement', ...)`.
 3. **Pyramid:**
    - Unit (Vitest): pure business rules, Zod schemas, money calculations.
@@ -64,8 +64,15 @@ Findings from step 7 go back to step 4: `qa` writes a red test that proves the f
 | `check:readme` script | every folder in `src/features/*` has a README.md |
 | `check:ac-coverage` script | every `AC-n` in the ADR appears in some test name |
 | gitleaks / `pnpm audit` | secrets and vulnerable dependencies |
+| commitlint (`commitlint-config-gitmoji`) | commit messages (husky `commit-msg` hook) and PR titles (CI) follow `docs/COMMITS.md` |
 
 The three `check:*` scripts still need to be written. They can be the first platform feature to go through this workflow.
+
+## Commits, pull requests and releases
+
+- **Commits:** `<gitmoji> <type>(<scope>): <subject>`, full rules in [`docs/COMMITS.md`](COMMITS.md). Each workflow step commits with the matching gitmoji: ✅ `test` for red tests, ✨ `feat` / 🐛 `fix` for green code, ♻️ `refactor` for refactor, 📝 `docs` for specs/ADRs/READMEs.
+- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens the PR at step 8 and fills in every section; `qa`, `reviewer` and `security` reports are linked in the checklist (and `pentest` reports when one was run).
+- **Releases:** squash merge to `main` → semantic-release reads the gitmoji of the squash commit (the PR title) → 💥 major, ✨ minor, 🐛 🚑️ 🔒️ ⚡️ patch, anything else no release.
 
 ## Folder conventions
 
@@ -84,6 +91,9 @@ supabase/
   tests/         # pgTAP
 e2e/             # Playwright
 .claude/agents/  # specialist agents
+.github/
+  PULL_REQUEST_TEMPLATE.md
+  workflows/     # commitlint (PR title), release (semantic-release)
 ```
 
 ## Running the loop with the agents

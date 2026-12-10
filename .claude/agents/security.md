@@ -47,4 +47,6 @@ You are called by the `staff` agent.
 - New personal data listed in the ADR, with purpose, retention and deletion when the account is deleted.
 
 ## Expected output
+Link the report from the "Checklist" section of the PR (`.github/PULL_REQUEST_TEMPLATE.md`) and add anything material to its "Risks" section. Commits that add reports or fixes follow `docs/COMMITS.md` (security fixes use 🔒️ `fix`).
+
 A report table: `Severity (Critical/High/Medium/Low) · File:line · Issue · Impact · Suggested fix · Test that must prove the fix`. The PR is only opened with zero open Critical and zero open High.
