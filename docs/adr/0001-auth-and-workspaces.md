@@ -5,7 +5,7 @@
 | Status | Draft |
 | Date | 2026-12-10 |
 | Spec | SPEC-001 (`docs/specs/SPEC-001-auth-and-workspaces.md`, amended 2026-12-10) |
-| Feature | `src/features/workspaces/` (L0), plus `src/server/auth/` and `src/server/mcp/` |
+| Feature | `src/features/workspaces/` (L0), `src/features/authentication/` (L0, new), `src/features/onboarding/` (L6, new), plus `src/server/auth/` and `src/server/mcp/` |
 | Authors | @le17i (human) · agent: staff |
 | Approved by | pending |
 
@@ -13,39 +13,41 @@
 
 ## 1. Context
 
-SPEC-001 is the base every other feature builds on: sign up and sign in with Google through Supabase Auth, a workspace the user creates in an onboarding step (they become its `owner`), and a trusted `Ctx` (`userId`, `workspaceId`, `memberId`, `role`) on every web and MCP request. LLM clients such as Claude and ChatGPT sign the user in to the MCP server through a third-party OAuth flow. The feature is backend only: the onboarding screen, the OAuth consent screen and the sign-in page are designed and built separately, and this ADR provides what they call (tables, functions, Server Actions, routes). Supabase Auth owns identity (BR-2); this feature owns only `workspaces` and `workspace_members`.
+SPEC-001 is the base every other feature builds on: sign up and sign in with Google through Supabase Auth, a workspace the user creates in an onboarding step (they become its `owner`), and a trusted `Ctx` (`userId`, `workspaceId`, `memberId`, `role`) on every web and MCP request. LLM clients such as Claude and ChatGPT sign the user in to the MCP server through a third-party OAuth flow. The feature is backend only: the onboarding screen, the OAuth consent screen and the sign-in page are designed and built separately, and this ADR provides what they call (tables, functions, Server Actions, routes). Supabase Auth owns identity (BR-2). The work is split across three features: `authentication` (sign in, sign out, OAuth consent; room to grow into password reset and similar), `workspaces` (tenancy, roles, permissions, `Ctx`) and `onboarding` (the first-run flow, which hosts workspace creation). `workspaces` owns the two tables.
 
-The repository is a greenfield scaffold. It has Next.js 16, the lint and dependency rules, and the docs, but **no** Supabase project, Drizzle, Zod, Vitest, MCP SDK or `src/server/*`. This ADR therefore starts with a platform foundation phase. `docs/ARCHITECTURE.md` already fixes the shape this ADR follows: `Ctx` built in `src/server/auth`, `withUserDb` with RLS always on, services shared by Server Actions and MCP, and `workspaces` at level L0.
+The repository is a greenfield scaffold. It has Next.js 16, the lint and dependency rules, and the docs, but **no** Supabase project, Drizzle, Zod, Vitest, MCP SDK or `src/server/*`. This ADR therefore starts with a platform foundation phase. `docs/ARCHITECTURE.md` already fixes the shape this ADR follows: `withUserDb` with RLS always on, services shared by Server Actions and MCP, and `workspaces` at level L0. One detail of it changes: it says `Ctx` is built in `src/server/auth`, but `src/server` may not import features, so `src/server/auth` resolves the session and `workspaces` builds `Ctx` (decision 4).
 
-**Changes since the first draft (product owner review).** (1) Sign-in no longer creates a workspace; creation is a separate, explicit step. The spec's AC-1, AC-2, AC-6, AC-12 and metric A were amended to match. (2) MCP authentication is a third-party OAuth 2.1 flow, with Supabase Auth as the authorization server, following [Give your Supabase app its own MCP server](https://supabase.com/blog/give-your-supabase-app-its-own-mcp-server). This replaces the earlier "bearer token, issuance out of scope" decision.
+**Changes since the first draft (product owner review).** (0) Sign-in and sign-out live in a new `authentication` feature, and workspace creation lives in a new `onboarding` feature (below). (1) Sign-in no longer creates a workspace; creation is a separate, explicit step. The spec's AC-1, AC-2, AC-6, AC-12 and metric A were amended to match. (2) MCP authentication is a third-party OAuth 2.1 flow, with Supabase Auth as the authorization server, following [Give your Supabase app its own MCP server](https://supabase.com/blog/give-your-supabase-app-its-own-mcp-server). This replaces the earlier "bearer token, issuance out of scope" decision.
 
 Spec items covered: AC-1 to AC-18, BR-1 to BR-8.
 
 ## 2. Decision
 
 1. **Identity is the Supabase Auth user id** (BR-2). We keep no profile or credential table. Name and email are read from Supabase Auth when needed and never copied (AC-2).
-2. **Sign-in creates a user and nothing else.** A Server Action starts Google OAuth with PKCE; `GET /auth/callback` exchanges the code for a session and redirects: to the requested page if the user has a workspace, to `/onboarding` if not (AC-5, AC-6). No workspace is ever created by sign-in.
-3. **Workspace creation is an explicit step** of the onboarding screen: `createWorkspaceAction` → `createWorkspace` service → SQL function `public.create_workspace(p_name)`. The function runs in one transaction under a per-user advisory lock; if the user already has a membership it returns that workspace (`created = false`), otherwise it inserts the workspace and an `owner` membership. That gives all-or-nothing (AC-1), safe retries (AC-3) and one workspace under concurrent tabs (AC-4). The ADR provides the function, the service, the action and its Zod schema; the screen is built separately.
-4. **Two request contexts.** `getSession()` returns `{ userId, db }` for a valid session and is enough for `createWorkspaceAction`, sign-out and the consent actions. `getCtx()` adds the membership and returns the full `Ctx`; it returns `no_membership` for a user with no workspace (AC-12). Every feature entry point uses `getCtx()`.
+2. **Sign-in creates a user and nothing else.** It lives in the `authentication` feature. A Server Action starts Google OAuth with PKCE; `GET /auth/callback` exchanges the code for a session, then asks `onboarding` for the user's next step and redirects: to the requested page if onboarding is done, to `/onboarding` if not (AC-5, AC-6). No workspace is ever created by sign-in.
+3. **Workspace creation is an explicit step** of the `onboarding` feature: `createWorkspaceAction` (onboarding) → `createWorkspace` service (workspaces, which owns the tables) → SQL function `public.create_workspace(p_name)`. The function runs in one transaction under a per-user advisory lock; if the user already has a membership it returns that workspace (`created = false`), otherwise it inserts the workspace and an `owner` membership. That gives all-or-nothing (AC-1), safe retries (AC-3) and one workspace under concurrent tabs (AC-4). The ADR provides the function, the service, the action and its Zod schema; the screen is built separately.
+4. **Two request contexts, in two places.** `getSession()` (`src/server/auth`, infrastructure with no feature imports) returns `{ userId, displayName?, clientId?, db }` for a valid session and is enough for `createWorkspaceAction`, sign-out and the consent actions. `getCtx(session)` (the `workspaces` public door, because `workspaces` owns the membership) adds the membership and returns the full `Ctx`, or `no_membership` for a user with no workspace (AC-12). Every other feature entry point calls both. This replaces `docs/ARCHITECTURE.md`'s "Ctx built in `src/server/auth`", which would break the `server-no-features` rule; the document is amended in Phase 3.
 5. **Two tables:** `workspaces` and `workspace_members`. The model allows many memberships per user and per workspace (BR-3), but only one is created now. RLS is on for both, and authenticated users can only `select`. All writes go through the definer function.
 6. **The role is read from the database on every request** (BR-5), never from the JWT, from `user_metadata` (BR-7) or from input. Sessions are validated with `supabase.auth.getUser()`, which asks the Auth server, so a signed-out or tampered token fails.
 7. **Three distinct errors:** `unauthenticated` (401), `no_membership` (403, AC-12) and `forbidden` (403, the role lacks a permission, AC-13 and AC-18). Callers branch on `code`.
 8. **Permissions live in one file**, `src/features/workspaces/rules.ts` (BR-4): a `role → permissions` map, `can(role, permission)` and `requirePermission(ctx, permission)`. Other features import them through the public door.
-9. **MCP uses Supabase Auth as an OAuth 2.1 authorization server.** The MCP route is a protected resource: an unauthenticated request gets `401` with a `WWW-Authenticate` header that points to its protected-resource metadata (RFC 9728), and the LLM client discovers Supabase Auth, registers itself (dynamic client registration), sends the user to **our consent page** and receives a token. Each MCP call validates that token with `getUser()`, requires that it is an OAuth client token (not a web session token), and builds the same `Ctx` as the web (AC-16 to AC-18). The consent page is a screen built separately; this ADR provides its backend.
+9. **MCP uses Supabase Auth as an OAuth 2.1 authorization server.** The MCP route is a protected resource: an unauthenticated request gets `401` with a `WWW-Authenticate` header that points to its protected-resource metadata (RFC 9728), and the LLM client discovers Supabase Auth, registers itself (dynamic client registration), sends the user to **our consent page** and receives a token. Each MCP call validates that token with `getUser()` in `getSession`, requires that it is an OAuth client token (not a web session token), and builds the same `Ctx` as the web through `getCtx` (AC-16 to AC-18). The consent page is a screen built separately; this ADR provides its backend.
 10. **The MCP route stays in Next.js** (`src/app/api/mcp/route.ts`), not in a Supabase Edge Function as in the blog example, so tools share the same services, Drizzle and `withUserDb` as the web (`docs/ARCHITECTURE.md`). We reproduce the blog's behavior (metadata, `401` challenge, user-scoped access) rather than its runtime.
-11. **One new MCP tool, `workspaces_get_context`** (read): the workspace, role and permissions the caller acts with. It proves AC-16 end to end before any other feature has a tool.
+11. **Feature split.** `authentication` (L0) owns sign-in, sign-out, the callback logic and OAuth consent. `workspaces` (L0) owns tenancy, roles, permissions, membership and `Ctx`. `onboarding` (L6, above every feature it may later orchestrate) owns the first-run flow: `getNextStep` and `createWorkspaceAction`. The routes `src/app/auth/callback` and `src/app/api/mcp` compose these public doors; features at the same level never import each other.
+12. **One new MCP tool, `workspaces_get_context`** (read): the workspace, role and permissions the caller acts with. It proves AC-16 end to end before any other feature has a tool.
 
 ```mermaid
 flowchart LR
   G[Google] --> SA[Supabase Auth<br/>auth.users]
   SA -->|code exchange| CB["/auth/callback"]
-  CB -->|has workspace| APP[app]
-  CB -->|no workspace| ONB["/onboarding (separate screen)"]
-  ONB --> CW["createWorkspaceAction"]
-  CW --> SVC[createWorkspace]
+  CB -->|onboarding done| APP[app]
+  CB -->|next step: workspace| ONB["/onboarding (separate screen)"]
+  ONB --> CW["onboarding: createWorkspaceAction"]
+  CW --> SVC["workspaces: createWorkspace"]
   SVC --> PF["create_workspace()<br/>one transaction + advisory lock"]
   PF --> T[(workspaces<br/>workspace_members)]
-  REQ[web request or MCP call] --> GC["getCtx(): getUser + membership lookup"]
+  REQ[web request or MCP call] --> GS["server/auth getSession(): getUser"]
+  GS --> GC["workspaces getCtx(session): membership lookup"]
   GC --> T
   GC --> CTX[Ctx: userId, workspaceId, memberId, role]
   CTX --> FS[feature services]
@@ -60,6 +62,14 @@ flowchart LR
 | A (chosen) · explicit onboarding step, idempotent SQL function | The user chooses the name; fits the product design with an onboarding screen; atomic and testable | A user can sit in a "no workspace" state, so every entry point must handle `no_membership` | — |
 | B · automatically on sign-in (first draft) | Zero extra steps | Contradicts the product design; no say over the name | Rejected by the product owner |
 | C · trigger on `auth.users` | Created with the user | Same objection as B; we do not own the `auth` schema; opaque failures | — |
+
+**Where the code lives**
+
+| Option | Pros | Cons | Why not |
+|---|---|---|---|
+| A (chosen) · `authentication` (L0), `workspaces` (L0), `onboarding` (L6); `getSession` in `src/server/auth`, `getCtx` in `workspaces` | Follows the product's split; room for password reset and invites later; passes the `server-no-features` and level rules; each feature owns its tables | Three READMEs and two new levels; routes compose the doors | — |
+| B · everything in `workspaces`, `getCtx` in `src/server/auth` (first draft) | One feature | Mixes identity and tenancy; `src/server/auth` importing `workspaces` breaks `server-no-features` | Violates the dependency rules |
+| C · `onboarding` owns the workspace tables | Creation fully in one place | Breaks "each feature owns its tables" (rule 4); `workspaces` could not stay L0 | — |
 
 **How MCP clients authenticate**
 
@@ -136,40 +146,48 @@ erDiagram
 
 `src/features/workspaces/schemas.ts`:
 - `roleSchema` (`owner | admin | viewer`) and `permissionSchema` (a literal union of the permission names in 4.3).
-- `createWorkspaceSchema`: `name`, trimmed, 1 to 80 characters. The onboarding form and `createWorkspaceAction` use this same schema. The workspace id and the user are never inputs.
+- `createWorkspaceSchema`: `name`, trimmed, 1 to 80 characters, strict (no extra keys). Exported through the public door so the onboarding form and `createWorkspaceAction` share it. The workspace id and the user are never inputs.
 - `workspaceContextSchema` (`workspaceId`, `workspaceName`, `memberId`, `role`, `permissions[]`): the output of the MCP tool.
-- `callbackQuerySchema`: `code?`, `error?`, `next?`. `next` must be a relative path that starts with a single `/` (T-6).
 
-`src/features/workspaces/rules.ts` also has `defaultWorkspaceName(displayName?)`: `"<displayName>'s workspace"` or `"My workspace"`, trimmed to 80 characters. The onboarding screen uses it to prefill the field (AC-2); the screen reads the display name from Supabase Auth through `getSession()`.
+`src/features/workspaces/rules.ts` also has `defaultWorkspaceName(displayName?)`: `"<displayName>'s workspace"` or `"My workspace"`, trimmed to 80 characters. The onboarding screen uses it to prefill the field (AC-2) with the display name from `getSession()`.
+
+`src/features/authentication/schemas.ts`:
+- `callbackQuerySchema`: `code?`, `error?`, `next?`. `next` must be a relative path that starts with a single `/` (T-6).
+- `authorizationIdSchema` and `consentDecisionSchema` (`approve | deny`) for the consent actions.
+
+`src/features/onboarding/schemas.ts`: `onboardingStepSchema` (`"workspace" | "done"`), the output of `getNextStep`.
 
 `src/lib/result.ts` adds `Result<T>` and the error helpers from `docs/CONVENTIONS.md`.
 
 ### 4.3 Backend
 
-**Server infrastructure (`src/server`, all `import "server-only"`)**
+**Server infrastructure (`src/server`, all `import "server-only"`; none of it imports a feature, per the `server-no-features` rule)**
 - `env.ts`: the only reader of `process.env`, validated with Zod: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DATABASE_URL`, `NEXT_PUBLIC_SITE_URL`. No service role key is needed by this feature. Google's client id and secret are Supabase configuration, not app environment.
 - `db/`: the Drizzle client and `withUserDb(claims, fn)` (one transaction, `set local role authenticated`, `set_config('request.jwt.claims', ..., true)`). Claims are built from the **verified** user (`sub`, `role: "authenticated"`), not from the raw token. The admin client is not created in this feature.
 - `supabase/`: the cookie-based server client (`@supabase/ssr`) and a token-based client for MCP.
-- `auth/`: `getSession(source)` and `getCtx(source)`, where `source` is the cookie session or a bearer token.
+- `auth/`: `getSession(source)`, where `source` is the cookie session or a bearer token.
 
-| Function | Returns | Errors |
-|---|---|---|
-| `getSession(source)` | `{ userId, displayName?, db }` after `getUser()` | `unauthenticated` |
-| `getCtx(source)` | `Ctx`, after `getSession` plus a membership lookup | `unauthenticated`, `no_membership` |
+| Function | Where | Returns | Errors |
+|---|---|---|---|
+| `getSession(source)` | `src/server/auth` | `{ userId, displayName?, clientId?, db }` after `getUser()`; for a bearer token it also requires the OAuth client claim (see 4.4) and sets `clientId`; a plain web session token is `unauthenticated` there | `unauthenticated` |
+| `getCtx(session)` | `workspaces` public door | `Ctx`: the session plus the membership lookup | `no_membership` |
 
-Membership selection while a user has several: oldest `created_at`, one rule in one place, replaced when workspace switching is specified. For a bearer token, `getSession` also requires the OAuth client claim (see 4.4); a plain web session token is `unauthenticated` there.
+Membership selection while a user has several: oldest `created_at`, one rule in one place, replaced when workspace switching is specified.
 
-**Service functions (`src/features/workspaces/service.ts`)**
+**Service functions**
 
-| Function | Behavior | Errors |
-|---|---|---|
-| `createWorkspace(session, input)` | validates through the schema, calls `create_workspace` in `withUserDb`, returns `{ workspaceId, created }`; calling it again returns the existing workspace | `invalid_input`, `workspace_creation_failed` |
-| `getMembership(session)` | the user's membership (id, workspace id, role) or `null`; used by the callback and by `getCtx` | none |
-| `getWorkspaceContext(ctx)` | the context for the MCP tool and for future routes | none |
+| Function | Feature | Behavior | Errors |
+|---|---|---|---|
+| `createWorkspace(session, input)` | `workspaces` | validates through the schema, calls `create_workspace` in `withUserDb`, returns `{ workspaceId, created }`; calling it again returns the existing workspace | `invalid_input`, `workspace_creation_failed` |
+| `getMembership(session)` | `workspaces` | the user's membership (id, workspace id, role) or `null`; used by `getCtx` and `getNextStep` | none |
+| `getCtx(session)` | `workspaces` | membership lookup, then `Ctx` | `no_membership` |
+| `getWorkspaceContext(ctx)` | `workspaces` | the context for the MCP tool and for future routes | none |
+| `getNextStep(session)` | `onboarding` | `"workspace"` while `getMembership` is `null`, otherwise `"done"`; the one place that decides where a signed-in user goes | none |
+| `completeSignIn(deps, query)` | `authentication` | given the Supabase client in `deps`, exchanges the code for a session and maps cancel and provider failures to stable codes; validates `next` | `auth_cancelled`, `auth_unavailable` |
 
-`session` is `{ userId, db }` and is the only input a service accepts before a membership exists.
+`session` is `{ userId, displayName?, db }` and is the only input a service accepts before a membership exists. Services never read cookies; the entry point builds the Supabase client and the session and passes them in.
 
-**Permissions (`rules.ts`, BR-4)** (`owner` can do everything; `admin` and `viewer` follow `docs/DOMAIN.md`). Creating a workspace needs only a valid session, so it is not a role permission.
+**Permissions (`workspaces/rules.ts`, BR-4)** (`owner` can do everything; `admin` and `viewer` follow `docs/DOMAIN.md`). Creating a workspace needs only a valid session, so it is not a role permission.
 
 | Permission | owner | admin | viewer |
 |---|---|---|---|
@@ -177,23 +195,28 @@ Membership selection while a user has several: oldest `created_at`, one rule in 
 | `family_data:write`, `members:manage` (not owners) | yes | yes | no |
 | `workspace:manage`, `owners:grant`, `billing:manage`, `workspace:delete` | yes | no | no |
 
-**Entry points** (all in `src/features/workspaces/actions.ts` unless said otherwise; the feature owns authentication and the base of tenancy, and `"use server"` may only live in `actions.ts`)
-- `signInWithGoogleAction()`: `signInWithOAuth({ provider: "google", options: { redirectTo } })`, then redirect to the returned URL. No input.
-- `signOutAction()`: `supabase.auth.signOut({ scope: "local" })`, ending only this session (AC-9). Needs only `getSession`.
-- `createWorkspaceAction(formData)`: `getSession` → parse with `createWorkspaceSchema` → `createWorkspace` → `Result`. The onboarding screen calls it.
-- `getConsentRequestAction(authorizationId)` and `decideConsentAction(authorizationId, decision)`: the backend of the OAuth consent screen. They call the Supabase OAuth server to read the pending authorization (client name, redirect URI, requested scopes), to approve it or to deny it. They need `getSession` only, and `authorizationId` is validated with Zod. The exact Supabase calls are confirmed against the [OAuth server getting-started guide](https://supabase.com/docs/guides/auth/oauth-server/getting-started) in Phase 4, before the tests are written.
-- `GET /auth/callback` (`src/app/auth/callback/route.ts`, thin). It parses the query with Zod, then branches:
+**Entry points** (`"use server"` may only live in a feature's `actions.ts`)
+
+| Action | Feature | Behavior |
+|---|---|---|
+| `signInWithGoogleAction()` | `authentication` | `signInWithOAuth({ provider: "google", options: { redirectTo } })`, then redirect to the returned URL. No input |
+| `signOutAction()` | `authentication` | `supabase.auth.signOut({ scope: "local" })`, ending only this session (AC-9); needs only `getSession` |
+| `getConsentRequestAction(authorizationId)` | `authentication` | reads the pending authorization from the Supabase OAuth server (client name, redirect URI, requested scopes) for the signed-in user; `getSession` only |
+| `decideConsentAction(authorizationId, decision)` | `authentication` | approves or denies it; a POST from the consent screen, never a GET; `getSession` only. The exact Supabase calls are confirmed against the [OAuth server getting-started guide](https://supabase.com/docs/guides/auth/oauth-server/getting-started) in the Phase 4 spike |
+| `createWorkspaceAction(formData)` | `onboarding` | `getSession` → parse with `createWorkspaceSchema` → `workspaces.createWorkspace` → `Result`; the onboarding screen calls it |
+
+- `GET /auth/callback` (`src/app/auth/callback/route.ts`, thin; a route may compose several features' public doors). It builds the Supabase client, calls `authentication.completeSignIn`, then `getSession` and `onboarding.getNextStep`:
 
 | Case | Result |
 |---|---|
 | `error` present (user cancelled, AC-7) | redirect to `/?auth_error=access_denied`; nothing created |
 | code exchange fails (Google or Supabase down, AC-8) | redirect to `/?auth_error=auth_unavailable`; nothing created |
-| exchange ok, membership found | redirect to the validated `next`, or `/` |
-| exchange ok, no membership (AC-6) | redirect to `/onboarding`; nothing created |
+| exchange ok, next step `done` | redirect to the validated `next`, or `/` |
+| exchange ok, next step `workspace` (AC-6) | redirect to `/onboarding`; nothing created |
 
 - `src/proxy.ts`: refreshes the Supabase session cookie and redirects anonymous users on protected paths, keeping the validated return path (so `/oauth/consent?authorization_id=...` survives the sign-in). It does no data access (`docs/ARCHITECTURE.md` section 5). Real authorization is in `getSession` and `getCtx`.
-- **Amendment to `docs/ARCHITECTURE.md` section 5:** Route Handlers are allowed for `/auth/callback` and for the MCP discovery endpoint (below), besides `api/mcp`, `api/inngest` and webhooks. Edited in the phase that adds each route, with its architecture test.
-- **Route contract for the separate screens:** `/onboarding` (create the workspace), `/oauth/consent` (the Supabase OAuth server's `authorization_url_path`) and the sign-in page that calls `signInWithGoogleAction`. Their design and build are a separate spec; this ADR fixes only their paths and the actions they call.
+- **Amendments to `docs/ARCHITECTURE.md`**, each in the phase that needs it, with its enforcing test or check: (1) section 3, two new rows: `authentication` at L0 and `onboarding` at L6 (also in `scripts/feature-levels.cjs`); (2) sections 1 and 4: `src/server/auth` resolves the session and `workspaces` builds `Ctx` through `getCtx(session)`, because `src/server` may not import features; (3) section 5: Route Handlers are allowed for `/auth/callback` and the MCP discovery endpoint, besides `api/mcp`, `api/inngest` and webhooks.
+- **Route contract for the separate screens:** `/onboarding` (calls `createWorkspaceAction`), `/oauth/consent` (the Supabase OAuth server's `authorization_url_path`; calls the consent actions) and a sign-in page that calls `signInWithGoogleAction`. Their design and build are a separate spec; this ADR fixes their paths and the actions they call.
 
 ```mermaid
 sequenceDiagram
@@ -202,6 +225,7 @@ sequenceDiagram
   participant G as Google
   participant S as Supabase Auth
   participant C as /auth/callback
+  participant O as onboarding.getNextStep
   participant DB as Postgres (RLS)
   U->>A: click sign in
   A->>S: signInWithOAuth (PKCE)
@@ -210,21 +234,22 @@ sequenceDiagram
   S-->>C: redirect with code
   C->>S: exchangeCodeForSession
   S-->>C: session cookie
-  C->>DB: membership of the user
-  alt has workspace
+  C->>O: next step for this session
+  O->>DB: membership of the user
+  alt step done
     C-->>U: redirect to the app
-  else none
+  else step workspace
     C-->>U: redirect to /onboarding (nothing created)
   end
-  U->>S: onboarding submits the name (createWorkspaceAction)
-  S->>DB: create_workspace (lock, find or create)
+  U->>DB: onboarding submits the name (createWorkspaceAction, workspaces.createWorkspace)
+  DB->>DB: create_workspace (lock, find or create)
   DB-->>U: workspace id, created
 ```
 
 ```mermaid
 sequenceDiagram
   participant R as Request (web or MCP)
-  participant X as getCtx
+  participant X as getSession, then getCtx
   participant S as Supabase Auth
   participant DB as Postgres (RLS)
   R->>X: cookie session or bearer token
@@ -279,6 +304,7 @@ sequenceDiagram
 
 - **Discovery:** `GET /api/mcp/oauth-protected-resource` returns `{ resource, authorization_servers: [<supabase>/auth/v1], bearer_methods_supported: ["header"] }`. The same document is also served at the RFC 9728 well-known path if the target clients probe it; verified against Claude and ChatGPT in Phase 4.
 - **Validation per call:** the token goes through `getUser(token)`, which asks Supabase Auth and so honors sign-out and revoked grants, then the decoded claims must show an OAuth client token (the `client_id` claim). A web session token is rejected on `/api/mcp`. Local JWKS verification would be faster but would not see revocation; it can be added later for performance.
+- **Composition (the `server-no-features` rule):** `src/server/mcp` is generic infrastructure and imports no feature. `src/app/api/mcp/route.ts` composes it: it passes `authenticate(request)` (`getSession` with the bearer source, then `workspaces.getCtx`) and `authorize(ctx, permission)` (`workspaces.requirePermission`) into the server factory, and the registry collects each feature's `mcp.ts`. Each tool declares the permission it requires. Guard order: authenticate, `no_membership`, permission, handler.
 - **Project requirements** (from the Supabase guides, confirmed in the Phase 4 spike): the OAuth server enabled with dynamic registration, `authorization_url_path = "/oauth/consent"`, the Site URL set to the app origin, and asymmetric JWT signing keys.
 - **Scopes:** the Supabase pages do not document scope names or enforcement, so authorization stays with the user's role and RLS. An authorized client acts with the user's full role; this is a risk (spec question) and the reason write tools will need `confirm: true` in later features.
 - **Not exposed via MCP:** sign-in and sign-out, workspace creation (an onboarding step in the app), role or member changes (out of scope).
@@ -292,9 +318,9 @@ This feature builds no screens. The separate UI spec builds three, and this ADR 
 
 | Screen | Path | Calls | States the backend returns |
 |---|---|---|---|
-| Sign-in | page of its choice | `signInWithGoogleAction` | `/?auth_error=access_denied` or `/?auth_error=auth_unavailable` after a failed return |
-| Onboarding | `/onboarding` | `createWorkspaceAction` (shared Zod schema, prefilled with `defaultWorkspaceName`) | `invalid_input`, `workspace_creation_failed`, success with `workspaceId` |
-| OAuth consent | `/oauth/consent?authorization_id=...` | `getConsentRequestAction`, `decideConsentAction` | client name and redirect URI to show, `unauthenticated` (sent to sign-in and back), approve or deny result |
+| Sign-in | page of its choice | `authentication.signInWithGoogleAction` | `/?auth_error=access_denied` or `/?auth_error=auth_unavailable` after a failed return |
+| Onboarding | `/onboarding` | `onboarding.createWorkspaceAction` (shared Zod schema from `workspaces`, prefilled with `defaultWorkspaceName`) | `invalid_input`, `workspace_creation_failed`, success with `workspaceId` |
+| OAuth consent | `/oauth/consent?authorization_id=...` | `authentication.getConsentRequestAction`, `authentication.decideConsentAction` | client name and redirect URI to show, `unauthenticated` (sent to sign-in and back), approve or deny result |
 
 There are no `frontend` to-dos in this ADR. The consent screen must show the client name and redirect URI, offer Deny, and the product should give users a way to see and revoke grants later (the Supabase guide recommends it because any client can register).
 
@@ -307,10 +333,10 @@ There are no `frontend` to-dos in this ADR. The consent screen must show the cli
 | T-1 | Information disclosure (cross-tenant read, AC-14) | user B selects A's `workspaces` or `workspace_members` rows through PostgREST, a service, or by passing A's workspace id | RLS `is_member`; `Ctx` never takes ids from input; services also filter by `ctx.workspaceId` | pgTAP negative cases; `service.int.test.ts` AC-14; pentest P-1, P-2 |
 | T-2 | Elevation of privilege (forged workspace or role) | request body, query or header carries `workspaceId` or `role` | no input field feeds `Ctx`; schemas do not accept them | `ctx.int.test.ts` AC-10 with hostile input; pentest P-3 |
 | T-3 | Elevation of privilege (BR-7) | user edits their own `user_metadata` or `app_metadata` to become `owner` | the role comes only from `workspace_members`, never from the JWT | `ctx.int.test.ts` BR-7 with a forged claim; pentest P-10 |
-| T-4 | Spoofing (tampered, expired or forged JWT, AC-11) | altered token, wrong signature, expired token, `alg: none` | `getUser()` validates against the Auth server; rejected before feature code | `ctx.int.test.ts` AC-11; pentest P-4 |
+| T-4 | Spoofing (tampered, expired or forged JWT, AC-11) | altered token, wrong signature, expired token, `alg: none` | `getUser()` validates against the Auth server; rejected before feature code | `session.int.test.ts` AC-11; pentest P-4 |
 | T-5 | Spoofing (signed-out token reuse, AC-9) | replay of the access token after sign-out | `getUser()` checks the session still exists; sign-out revokes it | `actions.int.test.ts` AC-9; pentest P-5 |
 | T-6 | Tampering (open redirect) | `/auth/callback?next=https://evil.example` or `//evil.example`; the same through the proxy's return path | `next` must match a relative-path allowlist, otherwise `/` | `schemas.test.ts` and `route.int.test.ts`; pentest P-6 |
-| T-7 | Spoofing (OAuth CSRF or code injection on the web sign-in) | forged callback with someone else's code | PKCE and state handled by Supabase; `redirectTo` limited to the Supabase redirect allowlist; the code is single use | `route.int.test.ts` (replayed and malformed code); pentest P-6 |
+| T-7 | Spoofing (OAuth CSRF or code injection on the web sign-in) | forged callback with someone else's code | PKCE and state handled by Supabase; `redirectTo` limited to the Supabase redirect allowlist; the code is single use | callback `route.int.test.ts` (replayed and malformed code); pentest P-6 |
 | T-8 | Tampering and elevation (direct writes) | `insert` into `workspace_members` as `authenticated`, to join A's workspace or to promote self | no write policies and no write privileges; only the definer function writes | pgTAP negative insert, update, delete; pentest P-2 |
 | T-9 | Elevation and abuse (`create_workspace` misuse) | call the RPC for another user, or many times to create many workspaces | user is `auth.uid()`, never a parameter; a second call returns the existing workspace; `anon` cannot execute | pgTAP; `service.int.test.ts` AC-3, AC-4; pentest P-7 |
 | T-10 | Elevation (`search_path` hijack in definer functions) | a user creates an object that shadows `public` functions | `set search_path = ''` and fully qualified names in every definer function | `supabase db lint`; pgTAP checks `proconfig` |
@@ -335,7 +361,7 @@ There are no `frontend` to-dos in this ADR. The consent screen must show the cli
 ### 5.3 Review focus
 - R-1 · `create_workspace`: definer, `search_path`, `auth.uid()`, lock, idempotency, privileges.
 - R-2 · RLS policies and revoked privileges on both tables; no recursive policy (use the definer helpers).
-- R-3 · `getSession` and `getCtx`: `getUser()` and not `getSession()` of supabase-js; no role or workspace from claims or input; exact error mapping.
+- R-3 · `getSession` (`src/server/auth`) and `getCtx` (`workspaces`): `getUser()` and not `getSession()` of supabase-js; no role or workspace from claims or input; exact error mapping.
 - R-4 · `/auth/callback` and the proxy: `next` validation, cookie handling, nothing created on any branch.
 - R-5 · `withUserDb`: `set local`, so claims never leak across pooled connections; claims built from the verified user.
 - R-6 · MCP guard order: authentication (including the OAuth client claim), then `no_membership`, then permission, then handler; tools never read the token.
@@ -385,14 +411,15 @@ Run against localhost with `supabase start` and `pnpm dev`, or a preview.
 | `feat/spec-001-auth-workspaces-p0-tooling` | 0 | dependencies, Vitest (unit and integration projects), `supabase init` and config, `test` and `test:db` scripts, CI job with local Supabase, workflow doc fix | none | ~300 lines (lockfile excluded) |
 | `feat/spec-001-auth-workspaces-p0-server-core` | 0 | `env.ts`, `lib/result.ts`, Drizzle client, `withUserDb`, Supabase clients, test helpers (users, sessions) | `-p0-tooling` | ~350 lines |
 | `feat/spec-001-auth-workspaces-p1-schema` | 1 | migrations, RLS, helpers, `create_workspace`, last-owner trigger, Drizzle schema, pgTAP | `-p0-server-core` | ~380 lines |
-| `feat/spec-001-auth-workspaces-p2-rules` | 2 | `rules.ts` permissions and `defaultWorkspaceName`, `schemas.ts`, tests | `-p0-server-core` | ~250 lines |
+| `feat/spec-001-auth-workspaces-p2-rules` | 2 | `workspaces` `rules.ts` permissions and `defaultWorkspaceName`, `schemas.ts`, tests | `-p0-server-core` | ~250 lines |
 | `feat/spec-001-auth-workspaces-p2-service` | 2 | `queries.ts`, `service.ts`, `index.ts`, integration tests | `-p1-schema`, `-p2-rules` | ~300 lines |
-| `feat/spec-001-auth-workspaces-p3-ctx` | 3 | `getSession`, `getCtx`, `src/proxy.ts`, tests | `-p2-service` | ~300 lines |
-| `feat/spec-001-auth-workspaces-p3-signin` | 3 | sign-in, sign-out and create-workspace actions, `/auth/callback`, ARCHITECTURE amendment, tests | `-p3-ctx` | ~350 lines |
-| `feat/spec-001-auth-workspaces-p4-oauth` | 4 | OAuth server config, protected-resource metadata, bearer validation with the client claim, MCP route, registry, guards, tests | `-p3-ctx` | ~380 lines |
-| `feat/spec-001-auth-workspaces-p4-consent` | 4 | consent actions and tests | `-p3-ctx` | ~250 lines |
+| `feat/spec-001-auth-workspaces-p3-session` | 3 | `getSession`, `workspaces.getCtx`, `src/proxy.ts`, ARCHITECTURE amendments (levels, `Ctx` location), tests | `-p2-service` | ~320 lines |
+| `feat/spec-001-auth-workspaces-p3-authentication` | 3 | `authentication` feature: sign-in and sign-out actions, `completeSignIn`, schemas, README, tests | `-p3-session` | ~330 lines |
+| `feat/spec-001-auth-workspaces-p3-onboarding` | 3 | `onboarding` feature (`getNextStep`, `createWorkspaceAction`, README), `/auth/callback` route, ARCHITECTURE amendment (callback), tests | `-p3-authentication` | ~330 lines |
+| `feat/spec-001-auth-workspaces-p4-oauth` | 4 | OAuth server config, protected-resource metadata, bearer validation with the client claim, MCP route, registry, guards, tests | `-p3-session` | ~380 lines |
+| `feat/spec-001-auth-workspaces-p4-consent` | 4 | consent actions in `authentication` and tests | `-p3-session` | ~250 lines |
 | `feat/spec-001-auth-workspaces-p4-tool` | 4 | `workspaces_get_context`, catalog, README MCP section, tests | `-p4-oauth` | ~200 lines |
-| `feat/spec-001-auth-workspaces-p5-observability` | 5 | logger, OpenTelemetry, metrics, redaction test, dashboard and alert docs | `-p3-signin`, `-p4-tool` | ~350 lines |
+| `feat/spec-001-auth-workspaces-p5-observability` | 5 | logger, OpenTelemetry, metrics, redaction test, dashboard and alert docs | `-p3-onboarding`, `-p4-tool` | ~350 lines |
 
 ### Phase 0 · Platform foundation
 Goal: a working local stack and the server core every later phase uses. Covers: BR-6 (config check), groundwork for BR-2.
@@ -420,26 +447,28 @@ Goal: permissions and workspace creation exist as tested service code. Covers: A
 
 - [ ] `qa` · red tests: permission table for every role and permission, `requirePermission` returns `forbidden`, `defaultWorkspaceName`, `createWorkspaceSchema`, `createWorkspace` (new, repeated, parallel, failure injected inside the transaction, hostile name), `getMembership`, `getWorkspaceContext`
 - [ ] `backend` · `schemas.ts`, `rules.ts` (`can`, `requirePermission`, permission map, `defaultWorkspaceName`)
-- [ ] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc, `index.ts` public door
+- [ ] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc (`createWorkspace`, `getMembership`, `getWorkspaceContext`), `index.ts` public door
 - [ ] `staff` · `src/features/workspaces/README.md` from the template (public API, rules, permissions, glossary of BR-8); small PRs `-p2-rules` and `-p2-service` opened, reviewed and merged
 
-### Phase 3 · Sessions, sign-in and workspace creation
-Goal: a person can sign in, create their workspace, sign out, and every request resolves to a trusted context. Covers: AC-1, AC-5 to AC-12, AC-15.
+### Phase 3 · Sessions, authentication and onboarding
+Goal: a person can sign in, create their workspace, sign out, and every request resolves to a trusted context. Covers: AC-1, AC-5 to AC-13, AC-15.
 
-- [ ] `qa` · red tests for `getSession` and `getCtx` (valid, none, expired, tampered, signed out, no membership, forged claims and hostile input) and for the actions and callback (cancelled, provider down, user with and without a workspace, open redirect cases, repeated sign-in, email change, create workspace from a session without membership)
-- [ ] `backend` · `src/server/auth` (`getSession`, `getCtx`)
+- [ ] `qa` · red tests for `getSession` (valid, none, expired, tampered, signed out), `getCtx` (no membership, forged claims and hostile input, role change), `getNextStep`, the actions and the callback (cancelled, provider down, user with and without a workspace, open redirect cases, repeated sign-in, email change, create workspace from a session without membership)
+- [ ] `backend` · `src/server/auth` (`getSession`) and `workspaces.getCtx`, exported through the public door
 - [ ] `backend` · `src/proxy.ts` (session refresh, anonymous redirect with a validated return path, no data access)
-- [ ] `backend` · `signInWithGoogleAction`, `signOutAction`, `createWorkspaceAction`, `GET /auth/callback`
-- [ ] `staff` · `docs/ARCHITECTURE.md` section 5 amended (auth callback), with the matching case in `tests/architecture/`
-- [ ] `staff` · small PRs `-p3-ctx` and `-p3-signin` opened, reviewed and merged
+- [ ] `backend` · new feature `authentication` (README from the template; level L0 in `scripts/feature-levels.cjs` and `docs/ARCHITECTURE.md`): `signInWithGoogleAction`, `signOutAction`, `completeSignIn`, schemas
+- [ ] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
+- [ ] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
+- [ ] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
+- [ ] `staff` · small PRs `-p3-session`, `-p3-authentication` and `-p3-onboarding` opened, reviewed and merged
 
 ### Phase 4 · MCP over OAuth
 Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can ask for their context. Covers: AC-12 (MCP side), AC-16, AC-17, AC-18.
 
 - [ ] `backend` · **spike first:** against the local stack, confirm the OAuth server settings, the claim that identifies an OAuth client token, the JWT signing key requirement and the consent calls (`getConsentRequestAction`, `decideConsentAction`). If anything differs from section 4.4, stop and ask: that is a deviation from this ADR
 - [ ] `qa` · red tests through the MCP SDK client and HTTP: no token returns `401` with the metadata pointer; metadata document; OAuth client token returns the same user, workspace and role as `getCtx`; web session token rejected; signed-out and revoked tokens; user without a workspace gets `no_membership`; a fixture tool that needs `workspace:manage` called as a viewer (`forbidden`); user B's token never returns A's data; consent actions (own request only, approve, deny, no session)
-- [ ] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` and the discovery route; `src/server/mcp` (server, registry, authentication guard, `no_membership` and permission guards)
-- [ ] `backend` · `getConsentRequestAction`, `decideConsentAction`
+- [ ] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` (composes `getSession`, `workspaces.getCtx` and `requirePermission` into the server) and the discovery route; `src/server/mcp` (generic server, registry, guards that take `authenticate` and `authorize` from the route)
+- [ ] `backend` · `getConsentRequestAction`, `decideConsentAction` in the `authentication` feature
 - [ ] `mcp` · `workspaces_get_context` in `src/features/workspaces/mcp.ts` and `mcp/`, with its description and annotations (`readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`)
 - [ ] `mcp` · `docs/mcp/TOOLS.md` first row; README section on MCP and on connecting a client
 - [ ] `staff` · `docs/ARCHITECTURE.md` section 5 amended (MCP discovery route); small PRs `-p4-oauth`, `-p4-consent`, `-p4-tool` opened, reviewed and merged
@@ -489,30 +518,32 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 2 | BR-4 | unit | `src/features/workspaces/rules.test.ts` | `BR-4: permission map equals the table in the ADR for owner, admin and viewer` | red |
 | 2 | BR-7 | unit | `src/features/workspaces/rules.test.ts` | `BR-7: permissions are derived from a role value only, never from metadata` (signature check) | red |
 | 2 | BR-8 | docs | `src/features/workspaces/README.md` | glossary present; checked by `staff` at conformance, no test | n/a |
-| 3 | AC-1 | int | `src/features/workspaces/actions.int.test.ts` | `AC-1: createWorkspaceAction works with a session and no membership, and is atomic` | red |
+| 3 | AC-1 | int | `src/features/onboarding/actions.int.test.ts` | `AC-1: createWorkspaceAction works with a session and no membership, and is atomic` | red |
+| 3 | AC-6 | int | `src/features/onboarding/service.int.test.ts` | `AC-6: getNextStep returns "workspace" without a membership and "done" with one` | red |
 | 3 | AC-5 | int | `src/app/auth/callback/route.int.test.ts` | `AC-5: a second sign-in keeps one user and one workspace and redirects into the app` | red |
 | 3 | AC-6 | int | `src/app/auth/callback/route.int.test.ts` | `AC-6: sign-in of a user with no workspace redirects to /onboarding and creates nothing` | red |
 | 3 | AC-7 | int | `src/app/auth/callback/route.int.test.ts` | `AC-7: callback with error=access_denied creates nothing and sets no session` | red |
 | 3 | AC-8 | int | `src/app/auth/callback/route.int.test.ts` | `AC-8: exchange failure redirects with a code and leaves no records or session` | red |
-| 3 | AC-9 | int | `src/features/workspaces/actions.int.test.ts` | `AC-9: after signOutAction the old access token is rejected` | red |
-| 3 | AC-10 | int | `src/server/auth/ctx.int.test.ts` | `AC-10: Ctx comes from the session; hostile workspaceId, role in input are ignored` | red |
-| 3 | AC-11 | int | `src/server/auth/ctx.int.test.ts` | `AC-11: none, expired, tampered and forged tokens return unauthenticated and no feature code runs` | red |
-| 3 | AC-12 | int | `src/server/auth/ctx.int.test.ts` | `AC-12: getCtx returns no_membership; getSession still succeeds so creation and sign-out stay allowed` | red |
-| 3 | AC-13 | int | `src/server/auth/ctx.int.test.ts` | `AC-13: forbidden and unauthenticated are different codes and statuses` | red |
+| 3 | AC-9 | int | `src/features/authentication/actions.int.test.ts` | `AC-9: after signOutAction the old access token is rejected` | red |
+| 3 | AC-10 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-10: Ctx comes from the session; hostile workspaceId, role in input are ignored` | red |
+| 3 | AC-11 | int | `src/server/auth/session.int.test.ts` | `AC-11: none, expired, tampered and forged tokens return unauthenticated and no feature code runs` | red |
+| 3 | AC-12 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-12: getCtx returns no_membership; getSession still succeeds so creation and sign-out stay allowed` | red |
+| 3 | AC-13 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-13: forbidden and unauthenticated are different codes and statuses` | red |
 | 3 | AC-15 | int | `src/app/auth/callback/route.int.test.ts` | `AC-15: sign-in after an email change reaches the same workspace` | red |
-| 3 | BR-5 | int | `src/server/auth/ctx.int.test.ts` | `BR-5: changing the role in the database changes the next request's Ctx` | red |
-| 3 | BR-7 | int | `src/server/auth/ctx.int.test.ts` | `BR-7: a forged user_metadata role does not change the role` | red |
-| 3 | T-6 | unit | `src/features/workspaces/schemas.test.ts` | `next` accepts `/a/b` only; rejects `//x`, `https://x`, `/\x`, encoded forms | red |
+| 3 | BR-5 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-5: changing the role in the database changes the next request's Ctx` | red |
+| 3 | BR-7 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-7: a forged user_metadata role does not change the role` | red |
+| 3 | T-6 | unit | `src/features/authentication/schemas.test.ts` | `next` accepts `/a/b` only; rejects `//x`, `https://x`, `/\x`, encoded forms | red |
 | 3 | proxy | unit | `src/proxy.test.ts` | anonymous users are redirected on protected paths with a validated return path; proxy never queries the database | red |
 | 3 | arch | arch | `tests/architecture/*.test.mjs` | the amended rule allows a Route Handler in `src/app/auth/callback` and still rejects other new ones | red |
-| 4 | AC-12 | int | `src/server/mcp/auth.int.test.ts` | `AC-12: an MCP call by a user with no workspace returns no_membership and no tool runs` | red |
+| 3 | arch | arch | `tests/architecture/dependency-graph.test.mjs` | `onboarding` (L6) may import `workspaces` and `authentication`; they may not import it; `src/server/auth` imports no feature | red |
+| 4 | AC-12 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-12: an MCP call by a user with no workspace returns no_membership and no tool runs` | red |
 | 4 | AC-16 | int | `src/features/workspaces/mcp/mcp.int.test.ts` | `AC-16: after the OAuth flow, workspaces_get_context returns the same user's workspace and role as getCtx` | red |
-| 4 | AC-17 | int | `src/server/mcp/auth.int.test.ts` | `AC-17: missing, invalid, signed-out and revoked tokens return 401 with the resource_metadata challenge and no tool runs` | red |
-| 4 | AC-18 | int | `src/server/mcp/auth.int.test.ts` | `AC-18: a viewer calling a tool that needs workspace:manage gets forbidden` | red |
+| 4 | AC-17 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-17: missing, invalid, signed-out and revoked tokens return 401 with the resource_metadata challenge and no tool runs` | red |
+| 4 | AC-18 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-18: a viewer calling a tool that needs workspace:manage gets forbidden` | red |
 | 4 | AC-14 | int | `src/features/workspaces/mcp/mcp.int.test.ts` | `AC-14: user B's token never returns A's data` | red |
-| 4 | T-18 | int | `src/server/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | red |
+| 4 | T-18 | int | `src/app/api/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | red |
 | 4 | discovery | int | `src/app/api/mcp/discovery.int.test.ts` | metadata names this resource and the project's Auth issuer only | red |
-| 4 | T-17, T-19 | int | `src/features/workspaces/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | red |
+| 4 | T-17, T-19 | int | `src/features/authentication/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | red |
 | 5 | section 8 | unit | `src/server/observability/redaction.test.ts` | fields outside the allowlist, emails, names, workspace names and tokens are dropped | red |
 | 5 | section 8 | int | `src/server/observability/signals.int.test.ts` | each event in 8.1 is emitted with the expected properties on its path | red |
 
@@ -526,10 +557,10 @@ The repository has no logging, tracing or error-reporting setup yet. This featur
 
 | Surface | Logs (level · event) | Trace span | Metrics | Errors reported |
 |---|---|---|---|---|
-| `signInWithGoogleAction` | `info` · `workspaces.signin.started` | `workspaces.signin_start` | count | server errors only |
-| `GET /auth/callback` | `info` · `workspaces.signin.completed` (`outcome`: `signed_in`, `cancelled`, `provider_error`; `hasWorkspace`: boolean) | `workspaces.signin_callback` | `auth_signin_total{outcome,has_workspace}`, duration | unexpected exceptions |
-| `createWorkspaceAction` / `createWorkspace` | `info` · `workspaces.workspace.created` (new only) or `workspaces.workspace.reused`; `error` · `workspaces.workspace.failed` | `workspaces.create_workspace` | `workspaces_created_total`, `workspace_create_total{outcome}`, duration | creation failures |
-| `signOutAction` | `info` · `workspaces.signout.completed` | `workspaces.signout` | count | server errors only |
+| `signInWithGoogleAction` | `info` · `authentication.signin.started` | `authentication.signin_start` | count | server errors only |
+| `GET /auth/callback` | `info` · `authentication.signin.completed` (`outcome`: `signed_in`, `cancelled`, `provider_error`; `hasWorkspace`: boolean) | `authentication.signin_callback` | `auth_signin_total{outcome,has_workspace}`, duration | unexpected exceptions |
+| `onboarding.createWorkspaceAction` → `workspaces.createWorkspace` | `info` · `workspaces.workspace.created` (new only) or `workspaces.workspace.reused`; `error` · `workspaces.workspace.failed` | `workspaces.create_workspace` | `workspaces_created_total`, `workspace_create_total{outcome}`, duration | creation failures |
+| `signOutAction` | `info` · `authentication.signout.completed` | `authentication.signout` | count | server errors only |
 | `getSession` / `getCtx` (web and MCP) | `warn` · `auth.ctx.rejected` with `code` (`unauthenticated`, `no_membership`) | `auth.get_ctx` | `auth_ctx_rejected_total{code,channel}` | none (expected outcome) |
 | permission check | `warn` · `auth.permission.denied` with `role`, permission name | none | `auth_permission_denied_total{channel}` | none |
 | consent actions | `info` · `oauth.consent.decided` (`decision`, `clientId`) | `oauth.consent` | `oauth_consent_total{decision}` | server errors only |
@@ -540,7 +571,7 @@ The repository has no logging, tracing or error-reporting setup yet. This featur
 
 | Spec goal / metric | Event or query | Properties (no PII) | Where it is computed |
 |---|---|---|---|
-| A: % of new Google users that create their workspace within 1 hour of first sign-in (target ≥ 90% in the first 30 days) | users with `workspaces.signin.completed{hasWorkspace=false}` that have a `workspaces.workspace.created` within 1 hour, divided by all users with the first event | `userId`, `hasWorkspace` | a log query in the observability backend (it needs the user id to join the two events); the panel on the dashboard |
+| A: % of new Google users that create their workspace within 1 hour of first sign-in (target ≥ 90% in the first 30 days) | users with `authentication.signin.completed{hasWorkspace=false}` that have a `workspaces.workspace.created` within 1 hour, divided by all users with the first event | `userId`, `hasWorkspace` | a log query in the observability backend (it needs the user id to join the two events); the panel on the dashboard |
 | B: cross-workspace reads, target 0 | release gate: pgTAP and integration isolation tests (T-1, AC-14, P-1 to P-3) pass in CI and in the audit. Runtime proxy: the `auth_ctx_rejected_total` and `auth_permission_denied_total` trend | `code`, `channel` | CI result per release; the audit report |
 
 Metric B cannot be measured from production telemetry, because a leak would by definition not be logged. It is a test and audit metric, as the spec says ("checked on every release").
@@ -580,12 +611,13 @@ Repo mode: the phases above are the work breakdown. Linear is not used for this 
 
 ## Open questions for the approver
 
-1. **Spec amendment.** The spec was changed to match your two points: AC-1, AC-2, AC-6, AC-12, AC-16, AC-17, US-1, US-5, metric A (now "new users that create their workspace within 1 hour", target 90%, a number I proposed), scope and edge cases, plus a new spec question on OAuth scopes. Please review it with this ADR.
-2. **Where the actions live.** Sign-in, sign-out, workspace creation and consent actions are in `workspaces/actions.ts` because `"use server"` is only allowed in a feature's `actions.ts` and `workspaces` is the L0 auth and tenancy feature. A separate L0 `auth` feature is the alternative; it needs the level table and README changes. Keep it in `workspaces`?
-3. **Error tracker.** The ADR uses structured logs and OpenTelemetry only. Pick a tracker (for example Sentry) in the next feature, or now?
-4. **Hand-written migrations as the schema source of truth**, with a Drizzle drift test, instead of `drizzle-kit generate` (section 3). Acceptable?
-5. **`signOutAction` ends only the current session** (`scope: local`). If the intent is to end every session of the user, change it to `global`.
-6. **`workspaces_get_context`** is a tool the spec does not list. It proves AC-16 and gives an LLM its role and permissions. Keep or drop?
-7. **Amending `docs/ARCHITECTURE.md` section 5** for the `/auth/callback` and MCP discovery Route Handlers, in the phases that add them.
-8. **Screens.** Who specifies and builds sign-in, onboarding and consent, and can they land before the Phase 3 and 4 PRs are used by real users?
-9. **Manual setup** in section 9 (Google OAuth client, hosted Supabase project, OAuth server, secrets) belongs to a human. Who and when?
+Resolved by the product owner and applied above: sign-in and sign-out live in `authentication`; workspace creation is hosted by `onboarding`; MCP signs in through OAuth.
+
+1. **Spec amendment.** The spec was changed to match the product owner's points: AC-1, AC-2, AC-6, AC-12, AC-16, AC-17, US-1, US-5, metric A (now "new users that create their workspace within 1 hour", target 90%, a number staff proposed), scope and edge cases, plus a new spec question on OAuth scopes. Please review it with this ADR.
+2. **`workspaces` keeps the two tables and `createWorkspace`.** `onboarding` hosts the action and the flow but calls `workspaces.createWorkspace`, because each feature owns its tables (`docs/ARCHITECTURE.md`, rule 4). Is that the intent of "workspace creation lives in `onboarding`"?
+3. **`onboarding` at level L6**, above everything it may later orchestrate (wallets and so on). `authentication` at L0. Acceptable, or a different level for `onboarding`?
+4. **Error tracker.** The ADR uses structured logs and OpenTelemetry only. Pick a tracker (for example Sentry) in the next feature, or now?
+5. **Hand-written migrations as the schema source of truth**, with a Drizzle drift test, instead of `drizzle-kit generate` (section 3). Acceptable?
+6. **`signOutAction` ends only the current session** (`scope: local`). If the intent is to end every session of the user, change it to `global`.
+7. **`workspaces_get_context`** is a tool the spec does not list. It proves AC-16 and gives an LLM its role and permissions. Keep or drop?
+8. **Screens and manual setup.** Sign-in, onboarding and consent screens, and the manual setup in section 9 (Google OAuth client, hosted Supabase project, OAuth server, secrets), are for the team. Who specifies the screens and who does the setup, and when?
