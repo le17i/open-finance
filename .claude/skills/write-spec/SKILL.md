@@ -9,6 +9,10 @@ Turn an initial idea into a product spec that passes the template's `Ready for A
 
 Everything you write in the spec is in **English**, even if the user answers in another language.
 
+## Spec source
+
+Read `.claude/workflow.json` (`specSource`, default `repo`; the user can override it for this run). Phase 4 depends on it. Full rules: `docs/SPEC_SOURCES.md`.
+
 ## Inputs
 
 - The user's initial idea (the skill argument or the message that triggered it). It can be one line or a long brain dump.
@@ -17,7 +21,7 @@ Everything you write in the spec is in **English**, even if the user answers in 
   - `CLAUDE.md` (product, stack, language rules).
   - Existing specs in `docs/specs/` and ADRs in `docs/adr/` (avoid duplicates, find dependencies, reuse persona and terminology).
   - Feature READMEs in `src/features/*/README.md`, if the idea extends an existing feature.
-  - If a Linear connector is available, search for an existing Project/Issue with the same idea.
+  - If a Linear connector is available (and always in `linear` mode), search for an existing Project/Issue with the same idea.
 
 Never ask the user something these sources already answer. Say what you found instead ("I see SPEC-004 already covers bank accounts; I'll list it as a dependency").
 
@@ -102,13 +106,22 @@ Every checked surface must end up with at least one AC.
 
 ### Phase 4 · Deliver
 
+**`repo` mode**
 1. Save to `docs/specs/SPEC-XXX-<kebab-slug>.md`.
-2. If a Linear connector is available and the user wants it, create or update the Linear Project with the spec as its description. Ask before creating anything in Linear.
-3. Reply with:
-   - The file path (and Linear link if created).
+2. Create the branch `feat/spec-NNN-<slug>` from `main` (id in lower case plus a kebab-case slug, `docs/BRANCHES.md`; never `claude/*`), commit the spec as `📝 docs(spec): add SPEC-XXX <feature>`, push, and open a **draft PR** against `main`. Title: the final feature's title per `docs/COMMITS.md` (e.g. `✨ feat(workspaces): add auth and workspaces`). Body: `.github/PULL_REQUEST_TEMPLATE.md` with the spec link, `ADR: pending`, the ACs as unchecked boxes and the open questions. The repository is public: no session, thread or project ids or links, no emails or personal data. The `staff` agent continues on this same branch and PR.
+
+**`linear` mode**
+1. Do not create `docs/specs/` files or a branch. Ask before creating anything in Linear, then create the Project (or parent Issue) with the spec as its description, and set it to `Ready for ADR` if the §14 checklist passes.
+2. Tell the user to start the feature with `staff <id>` (for example `staff LIN-123`); `staff` creates the branch and the PR. Do not create a branch or a PR.
+
+Never start `staff` yourself: the user approves the spec first.
+
+**Both modes**
+- Reply with:
+   - The file path and PR link (`repo`), or the Linear id and link (`linear`).
    - A 3-line summary: problem, first-release scope, number of stories / ACs / BRs.
    - Remaining open questions and assumptions, if any.
-   - The next step from `docs/WORKFLOW.md`: once the status is `Ready for ADR`, the `staff` agent drafts the ADR for human approval.
+   - The next step from `docs/WORKFLOW.md`: once the status is `Ready for ADR`, the `staff` agent drafts the ADR for human approval, on the spec's branch and PR (`repo`) or after being given the Linear id (`linear`).
 
 ## Template structure (fallback if the file is missing)
 

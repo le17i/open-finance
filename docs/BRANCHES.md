@@ -4,7 +4,7 @@ Branches are named `<type>/<kebab-case-name>`, following the semantic-release ty
 
 | Prefix | Use for | Example |
 |---|---|---|
-| `feat/<feature-name>` | a new feature (the feature PR) and its small PRs | `feat/credit-card-statements` |
+| `feat/<feature-name>` | a new feature (the feature PR, which starts with its spec) and its small PRs | `feat/credit-card-statements` |
 | `fix/<fix-name>` | a bug fix | `fix/budget-rounding` |
 | `refactor/<refactor-name>` | a refactor with no behavior change | `refactor/period-helpers` |
 | `chore/<setup-or-config-change>` | setup, config, tooling, docs, CI, dependencies | `chore/branch-naming` |
@@ -16,6 +16,8 @@ Branches are named `<type>/<kebab-case-name>`, following the semantic-release ty
 - One slash only. Do not nest (`feat/x/y`): Git cannot hold `feat/x` and `feat/x/y` together.
 - Small PRs of a feature (see [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md#delivering-a-complex-feature-in-small-prs)) are `feat/<feature>-p<N>-<slug>`: the feature name, the ADR phase number, then what the delivery contains. It is still a valid `feat/<name>`.
 - Allowed without the pattern: `main`, and branches created by tools: `dependabot/*` and `renovate/*`. AI agent sessions follow the convention like everyone else; they must not use `claude/*` or other tool-generated names.
+
+- The spec's branch is the feature branch, named from the spec id: `feat/<id>-<slug>` (for example `feat/spec-001-auth-workspaces`, `feat/lin-123-auth-workspaces`). A spec for a new feature goes on it (not `chore/` or `tests/`), and `staff` keeps using it for the ADR. See [`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md).
 
 ## How it is enforced
 

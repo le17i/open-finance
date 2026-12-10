@@ -1,6 +1,6 @@
 # Pull request convention · Open Finance
 
-The feature PR is opened by the `staff` agent as a **draft** as soon as the ADR is accepted, and marked ready for review only after every small PR is merged into it and the checks and the audit pass (`docs/WORKFLOW.md`, steps 3b and 8). Complex features reach it through small PRs (see below).
+The feature PR is a **draft** from the start of the feature: `/write-spec` opens it with the spec (`repo` mode) or `staff` opens it with the Draft ADR (`linear` mode, see [`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md)). It is marked ready for review only after every small PR is merged into it and the checks and the audit pass (`docs/WORKFLOW.md`, steps 3b and 8). Complex features reach it through small PRs (see below).
 
 Every PR uses [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md). GitHub fills it in automatically; agents opening PRs through the API must copy it into the body themselves. Keep the sections in this order and write "None" rather than deleting one.
 
@@ -32,7 +32,7 @@ Based on GitHub's [stacked pull requests](https://docs.github.com/en/pull-reques
 
 ```
 main
- └── feat/<feature>                  FEATURE PR   draft, opened by `staff`, holds the ADR
+ └── feat/<feature>                  FEATURE PR   draft, opened with the spec (or the ADR), holds both
        ├── feat/<feature>-p1-schema      small PR   base: feat/<feature>
        ├── feat/<feature>-p1-service     small PR   base: feat/<feature>-p1-schema (depends on it)
        └── feat/<feature>-p2-ui          small PR   base: feat/<feature>
@@ -42,7 +42,7 @@ main
 
 **Rules.**
 
-1. **`staff` opens the feature PR first**, as a draft, with the accepted ADR. Nothing else is pushed to its branch directly: code arrives only through merged small PRs.
+1. **The feature PR exists first**, as a draft, with the spec and then the ADR (`/write-spec` opens it in `repo` mode, `staff` in `linear` mode). `staff` continues on that same branch. Only the spec, the ADR and PR housekeeping are pushed to it directly: code arrives only through merged small PRs.
 2. **Each ADR phase is split into small deliveries**, and each delivery is a small PR whose base is the feature branch. Typical cuts: schema + RLS + pgTAP tests; rules + service + tests; Server Actions; MCP tools; UI; observability.
 3. **Keep each small PR reviewable by a human in about 15 minutes:** one concern, about 400 changed lines at most. If it grows, split it.
 4. **A small PR can depend on another one that is not merged yet.** Then its base is the lower small PR's branch (a stack). Merge bottom-up. When the lower PR is merged and its branch deleted, GitHub retargets the next PR to the feature branch; if it does not, change the base by hand.

@@ -3,7 +3,7 @@
 Every feature is driven by the **`staff` agent**, from an approved spec to an open pull request. The staff agent plans, delegates to the specialist agents and verifies; it does not skip gates.
 
 ```
-SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ──► FEATURE PR (draft) with the ADR
+SPEC ──► FEATURE PR (draft) ──► ADR (Draft) ──► human approval ──► ADR (Accepted), same PR
                                                                    │
   ┌──────────────────────────────────────────── for each ADR phase ┘
   ▼
@@ -22,10 +22,10 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ─
 
 | # | Step | Owner | Input | Output | Gate |
 |---|---|---|---|---|---|
-| 1 | Spec | Human (product), using `/write-spec` | idea | spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
-| 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `observability`, `qa` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan, observability (signals, product metrics, alerts, dashboards) (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos, Mermaid diagrams for the data model, flows and statuses (`docs/DIAGRAMS.md`) | complete per the ADR checklist |
+| 1 | Spec | Human (product), using `/write-spec` | idea | spec per [`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md): in `repo` mode `docs/specs/SPEC-NNN-<slug>.md` on `feat/<feature>` with a **draft PR** opened right away; in `linear` mode the spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
+| 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `observability`, `qa` as needed) | spec in `Ready for ADR`: the spec PR/branch (`repo`) or a Linear id such as `staff LIN-123` (`linear`) | `docs/adr/NNNN-<slug>.md` with status `Draft`, committed on the feature branch (in `linear` mode `staff` creates the branch and opens the draft PR here): decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan, observability (signals, product metrics, alerts, dashboards) (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos, Mermaid diagrams for the data model, flows and statuses (`docs/DIAGRAMS.md`) | complete per the ADR checklist |
 | 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
-| 3b | Feature PR | `staff` | accepted ADR | **draft** feature PR (`feat/<feature>` → `main`) containing the ADR (`📝 docs(adr): ...` commit), body from the PR template. It collects the small PRs; no implementation is pushed to it directly | PR title passes commitlint |
+| 3b | Feature PR | `staff` | accepted ADR | the **draft** feature PR (`feat/<feature>` → `main`) already exists (opened with the spec in `repo` mode, with the Draft ADR in `linear` mode) and now holds the accepted ADR (`📝 docs(adr): ...` commit); `staff` updates its body (ADR link, phases, small PR list). It collects the small PRs; no implementation is pushed to it directly | PR title passes commitlint |
 | 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase, delivered as one or more **small PRs** | see 4a to 4f |
 | 4a | Tests (red) | `qa` | the phase's TDD plan | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
 | 4b | Backend | `backend` | red tests | data layer (schema, migrations, RLS), authentication and authorization, Server Actions, service functions, Inngest, Resend | backend tests green |
@@ -73,6 +73,10 @@ Workflow checks on top of those:
 
 `check:adr` and `check:ac-coverage` still need to be written. They can be the first platform feature to go through this workflow.
 
+## Where the spec lives
+
+`.claude/workflow.json` sets `specSource` to `repo` (default) or `linear`. In `repo` mode `/write-spec` opens the draft feature PR together with the spec and `staff` continues on that branch. In `linear` mode the spec is written in Linear and `staff` starts from its id (`staff LIN-123`), creates the branch and the draft PR, and links them back to the issue. Details and the adapter contract: [`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md).
+
 ## Delivering a feature in small PRs
 
 Every feature has one **feature PR** and, when it is complex, several **small PRs** that merge into it. Small PRs keep human review fast; the feature PR is what finally reaches `main`. The rules, branch names and sizes are in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md#delivering-a-complex-feature-in-small-prs).
@@ -80,7 +84,7 @@ Every feature has one **feature PR** and, when it is complex, several **small PR
 ## Commits, pull requests and releases
 
 - **Commits:** `<gitmoji> <type>(<scope>): <subject>`, full rules in [`docs/COMMITS.md`](COMMITS.md). Each workflow step commits with the matching gitmoji: ✅ `test` for red tests, ✨ `feat` / 🐛 `fix` for green code, ♻️ `refactor` for refactor, 📝 `docs` for specs/ADRs/READMEs.
-- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens the draft feature PR with the ADR at step 3b, delivers every phase as small PRs into it, and completes every section of the feature PR at step 8; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
+- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The draft feature PR exists from the spec (`repo` mode) or from the Draft ADR (`linear` mode); the `staff` agent keeps it up to date at step 3b, delivers every phase as small PRs into it, and completes every section of the feature PR at step 8; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
 - **Releases:** squash merge to `main` → semantic-release reads the gitmoji of the squash commit (the PR title) → 💥 major, ✨ minor, 🐛 🚑️ 🔒️ ⚡️ patch, anything else no release.
 
 ## Folder conventions
@@ -112,6 +116,9 @@ Subagents cannot start other subagents, so the `staff` agent must run as the **m
 claude --agent staff
 ```
 
-> "Implement SPEC-012"
+> "staff SPEC-012"        (repo mode: finds the `feat/spec-012-*` branch `/write-spec` created and its draft PR, continues there)
+> "staff LIN-123"          (linear mode: fetches the spec from Linear, creates `feat/lin-123-<slug>` and the draft PR)
 
-The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it opens the draft feature PR with the ADR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, opens a small PR per delivery and waits for you to review and merge it into the feature PR, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the feature PR ready for review. It stops for the review of each small PR, for a decision the ADR does not cover, and for the final merge.
+`/write-spec` never starts `staff`: the human approves the spec first. In `linear` mode `/write-spec` creates no branch or PR; `staff` creates both.
+
+The `staff` agent drafts the ADR on the feature branch and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it updates the draft feature PR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, opens a small PR per delivery and waits for you to review and merge it into the feature PR, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the feature PR ready for review. It stops for the review of each small PR, for a decision the ADR does not cover, and for the final merge.

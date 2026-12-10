@@ -1,6 +1,6 @@
 # SPEC-XXX · <Feature name>
 
-> **How to use:** copy this template into the description of a Linear Project (or parent Issue), or into `docs/specs/SPEC-XXX-<slug>.md`.
+> **How to use:** `.claude/workflow.json` decides (`docs/SPEC_SOURCES.md`): copy this template into `docs/specs/SPEC-XXX-<slug>.md` on `feat/<feature>` (with a draft PR), or into the description of a Linear Project (or parent Issue).
 > A spec is about **product**: problem, user, expected behavior and acceptance criteria. No tables, endpoints or libraries here. Use Mermaid diagrams for flows and statuses (`docs/DIAGRAMS.md`). Technical decisions go in the ADR derived from this spec.
 > Sections marked `(optional)` can be removed. Everything else is required before the spec moves to `Ready for ADR`.
 

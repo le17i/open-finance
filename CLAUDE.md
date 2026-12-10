@@ -8,7 +8,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 - **The project language is English.** Code, identifiers, comments, docs, specs, ADRs, READMEs, commit messages, PR titles/descriptions and Linear issues are all written in English.
 
 ## Rules
-- Follow `docs/WORKFLOW.md`. The `staff` agent drives each feature: spec → Draft ADR (MCP tools, audit plan, observability, implementation plan, TDD, phases with to-dos) → human approval → draft PR with the ADR → per phase: qa red tests → backend → mcp + frontend → observability → ADR fully implemented → project checks → auditor (review + security + pentest, per ADR section 5) → PR ready for review.
+- Follow `docs/WORKFLOW.md`. The `staff` agent drives each feature: spec (draft feature PR opened with it, or the spec in Linear, see `docs/SPEC_SOURCES.md`) → Draft ADR on the same branch/PR (MCP tools, audit plan, observability, implementation plan, TDD, phases with to-dos) → human approval → per phase: qa red tests → backend → mcp + frontend → observability → ADR fully implemented → project checks → auditor (review + security + pentest, per ADR section 5) → PR ready for review.
 - **Always TDD.** No production code without a failing test first. Never skip, delete or weaken tests to make them pass.
 - No new feature without an `Accepted` ADR in `docs/adr/`. Accepted ADRs are never edited; write a new one that supersedes it.
 - Every folder in `src/features/*` has a `README.md` (template in `docs/templates/FEATURE_README.md`), updated in the same PR.
@@ -18,7 +18,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 - **Architecture:** follow `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md` and `docs/DOMAIN.md`: code in `src/features/<feature>/`, import only lower features' public doors, business logic in `service.ts`, Drizzle only in `queries.ts`, user queries under RLS via `withUserDb`.
 - **Documentation in code:** JSDoc on exported functions that serve other places (services, rules, public doors, `src/lib`, `src/server`), enforced by lint; one short `//` comment on each complex part. See `docs/CONVENTIONS.md`.
 - **Diagrams:** use Mermaid code blocks in specs, ADRs, feature READMEs and PR descriptions (flowchart, sequence, ER, state); see `docs/DIAGRAMS.md`.
-- **Small PRs:** a feature is one feature PR (opened by `staff`, holds the ADR) plus small PRs, one per delivery of a phase, each based on the feature branch, about 400 changed lines at most, reviewed and merged by a human. Never push implementation directly to the feature PR. See `docs/PULL_REQUESTS.md`.
+- **Small PRs:** a feature is one feature PR (draft, opened with the spec or the ADR, holds the ADR) plus small PRs, one per delivery of a phase, each based on the feature branch, about 400 changed lines at most, reviewed and merged by a human. Never push implementation directly to the feature PR. See `docs/PULL_REQUESTS.md`.
 - **This is a public repository.** Never put private information in commits, PR titles or descriptions, comments, code or docs: no agent session, thread or project ids or links (for example no `Claude-Session:` commit trailer and no "requested by" thread link in PR bodies), no emails or personal data, no secrets or tokens. See `docs/PULL_REQUESTS.md`.
 - Money in minor units (integer cents) + currency code. Never `float`. Cash in hand comes from bank account wallets only.
 - All external input validated with Zod. All user data protected by RLS and filtered by the session's workspace (`ctx`), never by ids from input.

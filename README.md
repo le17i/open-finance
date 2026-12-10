@@ -111,7 +111,7 @@ The gitmoji picks the next version: 💥 major · ✨ minor · 🐛 🚑️ 🔒
 
 ## 🤝 Contributing
 
-1. 📝 Start from a spec (`/write-spec <idea>`).
+1. 📝 Start from a spec (`/write-spec <idea>`): it opens a draft PR with the spec, or writes it in Linear, see [`docs/SPEC_SOURCES.md`](docs/SPEC_SOURCES.md).
 2. 🏛️ Get the ADR accepted.
 3. 🔴🟢 Red tests first, then make them green.
 4. 🔀 Open a PR with the [template](.github/PULL_REQUEST_TEMPLATE.md) and a gitmoji title.
