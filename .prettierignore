@@ -5,3 +5,7 @@ node_modules/
 coverage/
 pnpm-lock.yaml
 .pnpm-store/
+docs/
+*.md
+tests/architecture/fixtures/
+src/components/ui/

@@ -3,13 +3,13 @@
 Every feature is driven by the **`staff` agent**, from an approved spec to an open pull request. The staff agent plans, delegates to the specialist agents and verifies; it does not skip gates.
 
 ```
-SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ──► DRAFT PR with the ADR
+SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ──► FEATURE PR (draft) with the ADR
                                                                    │
   ┌──────────────────────────────────────────── for each ADR phase ┘
   ▼
-  QA red tests ──► BACKEND ──► MCP + FRONTEND ──► OBSERVABILITY ──► to-dos checked
-  ▲                                                                       │
-  └───────────────────────────────────────────────────────── next phase ◄ ┤
+  QA red tests ──► BACKEND ──► MCP + FRONTEND ──► OBSERVABILITY ──► SMALL PR ──► human review
+  ▲                                                                                      │
+  └──────────────────────────────── next phase ◄── merged into the feature PR ◄──────────┘
                                                                           │ all phases done
                                                                           ▼
                                                ADR fully implemented ──► project checks (lint, typecheck, tests)
@@ -17,7 +17,7 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ─
                               findings? back to QA (red test first) ◄── AUDIT (review + security + pentest)
                                                                           │ verdict: pass
                                                                           ▼
-                                                                      PR READY FOR REVIEW ──► human merge
+                                                                      FEATURE PR READY ──► human merge
 ```
 
 | # | Step | Owner | Input | Output | Gate |
@@ -25,26 +25,27 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted) ─
 | 1 | Spec | Human (product), using `/write-spec` | idea | spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
 | 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `observability`, `qa` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan, observability (signals, product metrics, alerts, dashboards) (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
 | 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
-| 3b | Draft PR | `staff` | accepted ADR | **draft** PR containing the ADR (`📝 docs(adr): ...` commit), body from the PR template; all implementation commits land on it | PR title passes commitlint |
-| 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase | see 4a to 4e |
+| 3b | Feature PR | `staff` | accepted ADR | **draft** feature PR (`feat/<feature>` → `main`) containing the ADR (`📝 docs(adr): ...` commit), body from the PR template. It collects the small PRs; no implementation is pushed to it directly | PR title passes commitlint |
+| 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase, delivered as one or more **small PRs** | see 4a to 4f |
 | 4a | Tests (red) | `qa` | the phase's TDD plan | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
 | 4b | Backend | `backend` | red tests | data layer (schema, migrations, RLS), authentication and authorization, Server Actions, service functions, Inngest, Resend | backend tests green |
 | 4c | MCP | `mcp` | red tests + backend services | MCP tools from ADR section 4.4 (new or extended), `docs/mcp/TOOLS.md` updated | MCP tests green |
 | 4d | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
 | 4e | Observability | `observability` | green phase + ADR section 8 | logs, spans, metrics, error reporting, alerts and dashboards for the phase's surfaces | observability tests green, no PII in telemetry |
+| 4f | Small PR | `staff` | green phase slice | small PR (`feat/<feature>-p<N>-<slug>` → `feat/<feature>`), about 400 changed lines at most, one concern, red-test commit before the implementation commit; a human reviews and merges it into the feature PR | checks green on the small PR; the feature PR's to-dos updated |
 | 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
-| 6 | Project checks | `staff` | finished code | output of `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
+| 6 | Project checks | `staff` | finished code | output of `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
 | 7 | Audit | `auditor` | ADR section 5, full diff, running build | one report: code review, security review, pentest | verdict **pass**: zero open Blocking, Critical or High findings |
-| 8 | Ready for review | `staff` | green checks, clean audit | draft PR body completed (template sections, AC → test mapping, audit report) and marked **ready for review** | — |
-| 9 | Merge | Human | PR (from `.github/PULL_REQUEST_TEMPLATE.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
+| 8 | Ready for review | `staff` | all small PRs merged, green checks, clean audit | feature PR body completed (template sections, AC → test mapping, small PR list, audit report) and marked **ready for review** | — |
+| 9 | Merge | Human | feature PR (from `.github/PULL_REQUEST_TEMPLATE.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
 
-Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it, then steps 5 to 7 run again. No fix without a test that proves it.
+Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it (in a small PR into the feature PR), then steps 5 to 7 run again. No fix without a test that proves it.
 
 The audit always follows the plan the `staff` agent wrote in ADR section 5, plus the auditor's baseline checklists. Pentests run only against localhost or this project's previews, never production.
 
 ## TDD rules (mandatory)
 
-1. **No production code without a failing test first.** The PR history must show the test commit before the implementation commit (`✅ test(<feature>): ...` → `✨ feat(<feature>): ...`, see `docs/COMMITS.md`).
+1. **No production code without a failing test first.** The history of each PR must show the test commit before the implementation commit (`✅ test(<feature>): ...` → `✨ feat(<feature>): ...`, see `docs/COMMITS.md`).
 2. **One test per acceptance criterion and per business rule**, traceable by id in the test name: `it('AC-2: shows the closed credit card statement', ...)`.
 3. **Pyramid:**
    - Unit (Vitest): pure business rules, Zod schemas, money calculations.
@@ -57,47 +58,50 @@ The audit always follows the plan the `staff` agent wrote in ADR section 5, plus
 
 ## Linters and checks that enforce the standard
 
+The code rules and the tools that enforce them are listed in [`docs/ARCHITECTURE.md`, section 7](ARCHITECTURE.md#7-what-enforces-this). `pnpm check` runs them all; CI runs `pnpm check` plus `pnpm build` on every PR.
+
+Workflow checks on top of those:
+
 | Tool | What it enforces |
 |---|---|
-| `tsc --noEmit` (strict) | types |
-| ESLint (+ `eslint-plugin-boundaries`) | a feature does not import another feature's internals; `db` is only accessed through `queries.ts`/`actions.ts` |
-| Prettier | formatting |
 | `drizzle-kit check` | schema and migrations are consistent |
 | `supabase db lint` | SQL and RLS issues |
 | `check:adr` script | every PR that creates `src/features/<x>` references an `Accepted` ADR |
-| `check:readme` script | every folder in `src/features/*` has a README.md |
 | `check:ac-coverage` script | every `AC-n` in the ADR appears in some test name |
 | gitleaks / `pnpm audit` | secrets and vulnerable dependencies |
 | commitlint (`commitlint-config-gitmoji`) | commit messages (husky `commit-msg` hook) and PR titles (CI) follow `docs/COMMITS.md` |
 
-The three `check:*` scripts still need to be written. They can be the first platform feature to go through this workflow.
+`check:adr` and `check:ac-coverage` still need to be written. They can be the first platform feature to go through this workflow.
+
+## Delivering a feature in small PRs
+
+Every feature has one **feature PR** and, when it is complex, several **small PRs** that merge into it. Small PRs keep human review fast; the feature PR is what finally reaches `main`. The rules, branch names and sizes are in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md#delivering-a-complex-feature-in-small-prs).
 
 ## Commits, pull requests and releases
 
 - **Commits:** `<gitmoji> <type>(<scope>): <subject>`, full rules in [`docs/COMMITS.md`](COMMITS.md). Each workflow step commits with the matching gitmoji: ✅ `test` for red tests, ✨ `feat` / 🐛 `fix` for green code, ♻️ `refactor` for refactor, 📝 `docs` for specs/ADRs/READMEs.
-- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens a draft PR with the ADR at step 3b and completes every section at step 8; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
+- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens the draft feature PR with the ADR at step 3b, delivers every phase as small PRs into it, and completes every section of the feature PR at step 8; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
 - **Releases:** squash merge to `main` → semantic-release reads the gitmoji of the squash commit (the PR title) → 💥 major, ✨ minor, 🐛 🚑️ 🔒️ ⚡️ patch, anything else no release.
 
 ## Folder conventions
 
+The code layout, feature anatomy, feature graph and naming rules are in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md); good practices in [`docs/CONVENTIONS.md`](CONVENTIONS.md); business rules in [`docs/DOMAIN.md`](DOMAIN.md). In short:
+
 ```
-docs/
-  specs/         # optional copy of specs (Linear is the source)
-  adr/           # numbered ADRs, immutable once accepted
-  templates/
 src/
-  app/           # Next.js routes (thin, delegate to features)
-  features/<f>/  # code, tests and README for each feature
-  db/schema/     # Drizzle schemas
-  lib/           # shared utilities (money, auth, supabase client)
+  app/              # Next.js routes (thin, compose features' public doors)
+  features/<f>/      # one business feature: README, public doors, service, queries, actions, mcp, jobs, UI, tests
+  db/schema/        # Drizzle schemas, one file per feature
+  server/           # server-only infrastructure (db + withUserDb, auth/Ctx, inngest, mcp, resend)
+  lib/              # pure shared utilities (money, dates, Result)
+  components/ui/    # shadcn
 supabase/
   migrations/
-  tests/         # pgTAP
-e2e/             # Playwright
-.claude/agents/  # specialist agents
-.github/
-  PULL_REQUEST_TEMPLATE.md
-  workflows/     # commitlint (PR title), release (semantic-release)
+  tests/            # pgTAP
+e2e/                # Playwright
+docs/               # ARCHITECTURE, CONVENTIONS, DOMAIN, specs, adr, mcp, templates
+.claude/agents/     # specialist agents
+.github/            # PR template, workflows
 ```
 
 ## Running the loop with the agents
@@ -110,4 +114,4 @@ claude --agent staff
 
 > "Implement SPEC-012"
 
-The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it opens a draft PR with the ADR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the PR ready for review. It stops again only for a decision the ADR does not cover, or for the merge.
+The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it opens the draft feature PR with the ADR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, opens a small PR per delivery and waits for you to review and merge it into the feature PR, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the feature PR ready for review. It stops for the review of each small PR, for a decision the ADR does not cover, and for the final merge.

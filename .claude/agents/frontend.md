@@ -20,10 +20,10 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 ## Stack expertise
 
 **Next.js App Router**
-- Server Components by default; `"use client"` only where there is interaction or state. Data is fetched on the server through the feature's `queries.ts`.
+- Server Components by default; `"use client"` only where there is interaction or state. Data is fetched on the server by the route, through the feature's public `index.ts` services (never `queries.ts`).
 - Mutations through the feature's Server Actions, with `useActionState`/`useFormStatus` for pending state and errors.
 - `loading.tsx`, `error.tsx` and `not-found.tsx` on every new route. Never show internal error messages.
-- Routes in `src/app` are thin: they import components from `src/features/<f>/components`.
+- Routes in `src/app` are thin: they import UI only from a feature's `client.ts` and data from its `index.ts`. Never import another feature's private files (see `docs/ARCHITECTURE.md`).
 
 **shadcn/ui + Tailwind**
 - Use shadcn components (`components/ui`) before creating new ones; variants with `cva`. No loose CSS; theme color tokens (dark mode support).

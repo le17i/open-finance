@@ -1,0 +1,50 @@
+name: CI
+
+# Code standards gate: lint, import graph, types, formatting, feature checks,
+# architecture rule tests and build. See docs/ARCHITECTURE.md and docs/CONVENTIONS.md.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm lint:deps
+      - run: pnpm typecheck
+      - run: pnpm format:check
+      - run: pnpm check:features
+      - run: pnpm test:architecture
+      - run: pnpm build
+
+      - name: Render feature graph
+        if: always()
+        run: |
+          sudo apt-get install -y --no-install-recommends graphviz > /dev/null
+          pnpm lint:graph
+          dot -T svg dependency-graph.dot > dependency-graph.svg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-graph
+          path: dependency-graph.svg
+          if-no-files-found: ignore

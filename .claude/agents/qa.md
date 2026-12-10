@@ -12,7 +12,7 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 - **ADR draft:** validate section 7 (TDD plan). Every AC and BR from the spec needs a row, assigned to a phase. Flag the ADR if any are missing.
 - **Start of each ADR phase:** write that phase's tests **only**. Do not write production code, except empty stubs needed to compile (functions that throw `new Error('not implemented')`).
 - **Audit findings:** write a red test that proves each finding before it is fixed.
-- **Before the PR:** run the coverage checklist below and report it to `staff`.
+- **Before the PR:** run the coverage checklist below and report it to `staff`. Each small PR starts with your red-test commit, followed by the implementation (`docs/PULL_REQUESTS.md`).
 
 ## How to write the tests
 1. Read the spec (sections 6, 7, 8) and the ADR (sections 4, 5, 6, 7).

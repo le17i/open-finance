@@ -1,8 +1,12 @@
 # Pull request convention · Open Finance
 
-Feature PRs are opened by the `staff` agent as a **draft** as soon as the ADR is accepted, and marked ready for review only after the checks and the audit pass (`docs/WORKFLOW.md`, steps 3b and 8).
+The feature PR is opened by the `staff` agent as a **draft** as soon as the ADR is accepted, and marked ready for review only after every small PR is merged into it and the checks and the audit pass (`docs/WORKFLOW.md`, steps 3b and 8). Complex features reach it through small PRs (see below).
 
 Every PR uses [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md). GitHub fills it in automatically; agents opening PRs through the API must copy it into the body themselves. Keep the sections in this order and write "None" rather than deleting one.
+
+## Public repository
+
+The repository is public, so everything in a PR (title, body, comments, commit messages) is public. Never include agent session, thread or project ids or links, emails or personal data, secrets or tokens, or content copied from private tools. Link only things a contributor can open, and refer to private specs by their id (for example `SPEC-012`).
 
 ## Title
 
@@ -21,7 +25,37 @@ The title becomes the squash commit on `main`, so it follows [`docs/COMMITS.md`]
 5. **Risks**: what could break, migrations and data impact, security/privacy impact, rollback plan.
 6. **Checklist**: the gates from `docs/WORKFLOW.md`. Tick only what is true; explain any unticked box.
 
+## Delivering a complex feature in small PRs
+
+Based on GitHub's [stacked pull requests](https://docs.github.com/en/pull-requests/get-started/about-stacked-prs): reviewers see small diffs, and work continues on top of changes that are not merged yet.
+
+```
+main
+ └── feat/<feature>                  FEATURE PR   draft, opened by `staff`, holds the ADR
+       ├── feat/<feature>-p1-schema      small PR   base: feat/<feature>
+       ├── feat/<feature>-p1-service     small PR   base: feat/<feature>-p1-schema (depends on it)
+       └── feat/<feature>-p2-ui          small PR   base: feat/<feature>
+```
+
+**When.** The ADR's "Delivery" section decides. A feature with more than one phase, or an estimated diff above about 400 changed lines (lockfiles, generated files and migration snapshots do not count), is delivered as a feature PR plus small PRs. A small feature is a single PR, as before.
+
+**Rules.**
+
+1. **`staff` opens the feature PR first**, as a draft, with the accepted ADR. Nothing else is pushed to its branch directly: code arrives only through merged small PRs.
+2. **Each ADR phase is split into small deliveries**, and each delivery is a small PR whose base is the feature branch. Typical cuts: schema + RLS + pgTAP tests; rules + service + tests; Server Actions; MCP tools; UI; observability.
+3. **Keep each small PR reviewable by a human in about 15 minutes:** one concern, about 400 changed lines at most. If it grows, split it.
+4. **A small PR can depend on another one that is not merged yet.** Then its base is the lower small PR's branch (a stack). Merge bottom-up. When the lower PR is merged and its branch deleted, GitHub retargets the next PR to the feature branch; if it does not, change the base by hand.
+5. **Every small PR is green on its own:** `pnpm check`, tests and `pnpm build` pass at its head, and it contains its red tests first, then the implementation (test commit before implementation commit).
+6. **Title and body follow this guide.** The title uses the gitmoji format (for example `✨ feat(wallets): add wallet schema and RLS`). The body uses the template, links the feature PR and the ADR phase (`Part of #<feature PR number>`), and lists the to-dos it completes.
+7. **A human reviews and merges each small PR into the feature branch** while `staff` starts the next one (on top of it, if it depends on it). Small PRs are merged **keeping their commits** (merge commit or rebase and merge), so the test-first history stays visible. They are never merged into `main`.
+8. **After each merge `staff` updates the feature PR:** checks the ADR to-dos, and adds the small PR to the feature PR's "Files changed" table.
+9. **When the last small PR is merged,** `staff` runs the ADR conformance check, the project checks and the `auditor` on the full feature branch. Findings are fixed through more small PRs. Then `staff` completes the feature PR body and marks it ready for review.
+10. **The final review of the feature PR is about the whole:** ADR conformance, integration, the audit report, risks. Lines already reviewed in the small PRs are not reviewed again.
+
+**Branch names:** feature `feat/<feature>`, small PR `feat/<feature>-p<N>-<slug>` (phase number, then what it delivers). Do not nest them (`feat/x/y`): Git cannot hold `feat/x` and `feat/x/y` together.
+
 ## Merge
 
-- Squash merge only. Edit the squash message only to keep it in the commit format.
+- **Feature PR into `main`:** squash merge only. Edit the squash message only to keep it in the commit format.
+- **Small PR into the feature branch:** merge commit or rebase and merge, never squash (it would erase the test-first history).
 - Merge needs all CI checks green and the human approval described in `docs/WORKFLOW.md` (step 9).

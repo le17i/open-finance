@@ -46,9 +46,10 @@
 ```bash
 pnpm install   # also installs the git hooks (husky)
 pnpm dev       # http://localhost:3000
+pnpm check     # lint, import graph, types, formatting, feature and architecture checks
 ```
 
-Add shadcn/ui components with `npx shadcn@latest add button`. They land in `components/ui`:
+Add shadcn/ui components with `npx shadcn@latest add button`. They land in `src/components/ui`:
 
 ```tsx
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,9 @@ Every feature goes through the same loop, led by the `staff` agent:
 | | Doc | About |
 |---|---|---|
 | 📜 | [`CLAUDE.md`](CLAUDE.md) | Rules every agent follows |
+| 🧱 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Folder layout, features and their graph, data access, naming, and the tools that enforce them |
+| ✍️ | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Coding good practices: TypeScript, errors, validation, Next.js, money, security, tests |
+| 🏦 | [`docs/DOMAIN.md`](docs/DOMAIN.md) | Workspaces, individual/family scope, wallets, transactions and money rules |
 | 🔁 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | The full loop, gates and linters |
 | 📝 | [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md) | Product spec template (draft one with `/write-spec <idea>`) |
 | 🏛️ | [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md) | ADR template |

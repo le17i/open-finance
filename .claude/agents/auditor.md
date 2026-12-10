@@ -45,7 +45,7 @@ Then apply the baseline checklists below to everything the diff touches, even wh
 **Supabase / database**
 - RLS enabled on every new table; policies for all 4 commands; no `using (true)` policy on user data.
 - `security definer` only with `set search_path = ''` and an internal `auth.uid()` check.
-- `service_role` never on the client nor in code that handles user input without an explicit filter on the session `user_id`.
+- `service_role` never on the client nor in code that handles user input (the admin client is allowed only in `jobs/` and `src/server/inngest`, per `docs/ARCHITECTURE.md`).
 - Drizzle with a role that bypasses RLS: confirm every access filters by the session `userId`, never by input.
 - Run `supabase db lint` and, when available, the security advisors.
 
@@ -90,7 +90,7 @@ Then apply the baseline checklists below to everything the diff touches, even wh
 
 ### Baseline playbook
 - **Horizontal authorization (IDOR/BOLA):** with B's session, try to read, update and delete A's resources by swapping ids in Server Actions, Route Handlers, MCP tools and direct PostgREST calls (`/rest/v1/<table>`) using the anon key + B's JWT.
-- **Direct RLS:** with the anon key and no session, list every exposed table; try an `insert` with another user's `user_id`.
+- **Direct RLS:** with the anon key and no session, list every exposed table; try an `insert` with another workspace's `workspace_id` and a read of another member's individual wallet.
 - **Authentication/session:** token reuse after logout, tampered JWT, password reset and magic link flows (no real emails; use local Supabase's Inbucket/Mailpit).
 - **Server Actions:** call actions directly (POST with the `Next-Action` header) without a session and with payloads outside the schema.
 - **Injection:** payloads in free-text fields (transaction description, account name) for XSS in the UI and in rendered emails, and for prompt injection in agent-generated reports and MCP tools.

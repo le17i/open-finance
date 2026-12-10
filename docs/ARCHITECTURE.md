@@ -1,0 +1,152 @@
+# Architecture · Open Finance
+
+How the code is organized and which rules keep it that way. Coding practices are in [`CONVENTIONS.md`](CONVENTIONS.md); the business model (tenancy, wallets, transactions, money rules) is in [`DOMAIN.md`](DOMAIN.md).
+
+Most rules in this file are enforced by tools (section 7). If you need to break one, change this document and the tool config in the same PR, and say why in the PR.
+
+## 1. Top-level layout
+
+```
+src/
+  app/                  # Next.js routes and layouts only (thin)
+    api/mcp/route.ts    # MCP server endpoint (Streamable HTTP)
+    api/inngest/route.ts
+  proxy.ts              # Next.js 16 proxy (refreshes the Supabase session)
+  features/<feature>/     # one folder per business feature (section 2)
+  db/schema/<feature>.ts # Drizzle schema, one file per feature
+  server/               # server-only infrastructure, no business rules
+    env.ts              # Zod-validated environment
+    db/                 # Drizzle client, withUserDb, admin client
+    auth/               # session → Ctx
+    supabase/           # Supabase clients (server, browser)
+    inngest/            # client + registry.ts (imports each feature's jobs.ts)
+    mcp/                # server + registry.ts (imports each feature's mcp.ts)
+    resend/             # client
+  components/ui/        # shadcn components (generated; do not edit by hand)
+  components/           # shared, domain-free UI (app shell, empty states)
+  hooks/                # shared, domain-free client hooks
+  lib/                  # pure, client-safe utilities: money, dates, Result, errors
+supabase/migrations/    supabase/tests/ (pgTAP)
+e2e/                    # Playwright
+tests/architecture/     # tests that prove the lint and graph rules work
+eslint/                 # local ESLint rules
+scripts/                # feature levels, check scripts
+docs/
+```
+
+`public/`, `.env*` and config files stay at the root.
+
+## 2. Anatomy of a feature
+
+```
+src/features/<feature>/
+  README.md       # from docs/templates/FEATURE_README.md
+  index.ts        # PUBLIC (server): services and types for routes and other features
+  client.ts       # PUBLIC (client): components and hooks for routes
+  events.ts       # PUBLIC: Zod schemas of the events this feature emits
+  mcp.ts          # PUBLIC to the MCP registry only: tool definitions
+  jobs.ts         # PUBLIC to the Inngest registry only: functions
+  schemas.ts      # Zod contracts; types come from z.infer
+  rules.ts        # pure business rules (no I/O)
+  service.ts      # use cases: (ctx, input) → Result
+  queries.ts      # Drizzle reads/writes on this feature's own tables
+  actions.ts      # "use server": auth → parse → service → Result
+  components/     # UI
+  emails/         # React Email templates
+  mcp/            # tool implementations
+  jobs/           # Inngest function implementations
+```
+
+Leave out files the feature does not need. Tests sit next to the file they test (see `CONVENTIONS.md`).
+
+### Layers inside a feature
+
+```
+actions.ts ─┐
+mcp/      ──┼──► service.ts ──► queries.ts ──► db (withUserDb, RLS on)
+jobs/     ──┘        │
+                     └──► rules.ts (pure)
+components/ ──► actions.ts (mutations) · data arrives as props from the route
+```
+
+- **Entry points** (`actions.ts`, `mcp/`, `jobs/`) are adapters. They authenticate, build `Ctx`, parse input with Zod, call one service and map the `Result`. They hold no business logic.
+- **Services** hold all business logic: `(ctx: Ctx, input: T) => Promise<Result<U>>`. They never read cookies or the session themselves, so Server Actions, MCP tools and jobs share the same code.
+- **Queries** are the only files that import `drizzle-orm` or `@/db/*`, and they touch only their feature's tables.
+- **Rules** are pure and synchronous: money math, period calculation, recurrence expansion. They are the cheapest code to test, so push logic here.
+
+## 3. Feature graph
+
+Features form a directed acyclic graph with levels. A feature may import the **public doors** (`index`, `client`, `events`) of features on a **lower level** only. Same-level and upward imports fail the build.
+
+| Level | Feature | Owns |
+|---|---|---|
+| L0 | `workspaces` | workspaces, members, roles, invitations |
+| L1 | `wallets` | bank accounts, credit cards, investments, scope |
+| L2 | `transactions` | income/outcome, due dates, recurrences, counterpart links |
+| L3 | `statements` · `budgets` · `goals` | card/investment statements, budgets, goals |
+| L4 | `reports` | report queries and AI reports |
+| L5 | `notifications` | emails and reminders |
+
+The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs). The dashboard is not a feature: it is a route that composes several features' public doors.
+
+### Rules that keep the graph clean
+
+1. **One public door per audience.** Anything not exported from `index`, `client` or `events` is private, so `budgets/queries.ts` can never be imported from `transactions/*`. `mcp.ts` and `jobs.ts` are imported only by the registries in `src/server`.
+2. **Dependencies point down.** A lower feature never imports a higher one, not even for types.
+3. **Upward communication uses events.** `transactions` emits `transactions/transaction.created`; `budgets` handles it in its `jobs/`. The emitter does not know who listens.
+4. **Each feature owns its tables.** Other features read them through the owner's service, never its queries. Foreign keys point down the graph. The single exception is `reports`, which may run read-only queries across features (documented in its README).
+5. **Routes compose.** A page that shows budgets next to transactions imports both public doors; the features don't import each other for UI.
+6. **Shared code has no domain.** `lib/`, `hooks/` and `components/` know nothing about features, the server or the database.
+7. **No cycles,** even inside a feature.
+8. **Adding a feature** means adding its level to `scripts/feature-levels.cjs` and to the table above, plus a README, in the PR that creates the folder. `pnpm check:features` fails otherwise.
+
+## 4. Data access
+
+- **`Ctx`** = `{ userId, workspaceId, memberId, role, db }`, built once per request by `src/server/auth` after checking the membership. Services receive it. The caller's ids never come from input.
+- **RLS is always on for user requests.** `withUserDb(claims, fn)` opens a transaction, runs `set local role authenticated` and sets `request.jwt.claims`, then hands `fn` a Drizzle client. Postgres RLS policies apply even though we use Drizzle. Services also filter by `ctx.workspaceId` (defense in depth).
+- **The admin client** (`src/server/db/admin.ts`) bypasses RLS. It may be imported only from `src/features/*/jobs/` and `src/server/inngest/`.
+- Policies use `security definer` SQL helpers: `is_member(workspace_id)`, `has_role(workspace_id, roles)`, `can_see_wallet(wallet_id)`. See `DOMAIN.md` for who can see what.
+
+## 5. Entry points
+
+- **Server Actions:** only in `src/features/<f>/actions.ts`. Return `Result`, never throw internal errors to the client.
+- **Route Handlers:** only for `api/mcp`, `api/inngest` and webhooks.
+- **MCP:** one endpoint, `src/app/api/mcp/route.ts`. `src/server/mcp/registry.ts` collects each feature's `mcp.ts`. Tokens are bound to one user and one workspace. Tool design rules are in `.claude/agents/mcp.md` and the catalog in `docs/mcp/TOOLS.md`.
+- **Inngest:** `src/app/api/inngest/route.ts` serves `src/server/inngest/registry.ts`, which collects each feature's `jobs.ts`. Event payloads are Zod schemas in the emitting feature's `events.ts`.
+- **Proxy (`src/proxy.ts`):** only refreshes the session and redirects anonymous users. No data access.
+
+## 6. Naming
+
+| Thing | Convention | Example |
+|---|---|---|
+| Files and folders | kebab-case (Next.js route folders may use `[id]`, `(group)`, `_private`, `@slot`) | `wallet-card.tsx` |
+| Components | PascalCase | `WalletCard` |
+| Functions, variables | camelCase | `closeStatement` |
+| Services | verb + noun | `createWallet(ctx, input)` |
+| Server Actions | service name + `Action` | `createWalletAction` |
+| Zod schemas | camelCase + `Schema`; type is PascalCase | `createWalletSchema` → `CreateWallet` |
+| MCP tools | `<feature>_<verb>[_<object>]` | `transactions_list_upcoming` |
+| Inngest events | `<feature>/<entity>.<past-verb>` | `transactions/transaction.created` |
+| Tables, columns | snake_case, tables plural | `workspace_members.created_at` |
+| Error codes | snake_case, `<entity>_<problem>` | `wallet_not_found` |
+
+## 7. What enforces this
+
+| Rule | Tool | Command |
+|---|---|---|
+| Feature levels, public doors, no cycles, layer direction, db and admin client location, no dev deps in `src` | dependency-cruiser (`.dependency-cruiser.cjs`) | `pnpm lint:deps` |
+| Private feature imports, Drizzle only in `queries.ts`, admin client only in jobs, shared code stays client-safe (fast editor feedback) | ESLint `no-restricted-imports` | `pnpm lint` |
+| `import "server-only"` in `src/server/**`, `service.ts`, `queries.ts`, `index.ts` | local rule `open-finance/require-server-only` | `pnpm lint` |
+| `"use server"` only in `actions.ts` | local rule `open-finance/use-server-location` | `pnpm lint` |
+| kebab-case files and folders | `eslint-plugin-check-file` | `pnpm lint` |
+| JSDoc (description, `@param`, `@returns`, no types) on exported functions of `service.ts`, `rules.ts`, `index.ts`, `src/lib`, `src/server` | `eslint-plugin-jsdoc` | `pnpm lint` |
+| No `any`, type-only imports, no unused vars, no `console.log` | typescript-eslint, ESLint core | `pnpm lint` |
+| Types | `tsc --noEmit` (strict) | `pnpm typecheck` |
+| Formatting | Prettier + Tailwind class sorting | `pnpm format:check` |
+| Every feature has a README and a level | `scripts/check-features.mjs` | `pnpm check:features` |
+| The rules above actually fire | `tests/architecture/*.test.mjs` | `pnpm test:architecture` |
+| Feature graph picture | dependency-cruiser + Graphviz | `pnpm lint:graph` (SVG uploaded by CI) |
+
+`pnpm check` runs everything except the build. CI (`.github/workflows/ci.yml`) runs it plus `pnpm build` on every PR.
+
+When you change a rule, add or update a case in `tests/architecture/` so the test proves the rule still fires.
