@@ -1,6 +1,6 @@
-# <Feature name>
+# <Module name>
 
-> **How to use:** copy to `src/features/<feature>/README.md` when the feature folder is created.
+> **How to use:** copy to `src/modules/<module>/README.md` when the feature folder is created.
 > The README describes **what exists in the code today**. The spec and ADR explain why; this file explains how to use and maintain it. Update it in the same PR that changes behavior (the QA agent blocks the PR if it is out of date).
 
 | | |
@@ -17,25 +17,33 @@ One sentence from the user's point of view and a short list of capabilities.
 ## Structure
 
 ```
-src/features/<feature>/
+src/modules/<module>/
 ├── README.md
+├── index.ts            # public (server): services and types
+├── client.ts           # public (client): components and hooks
+├── events.ts           # public: emitted event schemas
+├── mcp.ts / jobs.ts    # public to the registries only
 ├── schemas.ts          # Zod contracts (single source of input/output types)
+├── rules.ts            # pure business rules
+├── service.ts          # use cases (ctx, input) → Result
+├── queries.ts          # Drizzle, own tables only
 ├── actions.ts          # Server Actions
-├── queries.ts          # reads via Drizzle
-├── components/         # UI (shadcn)
-├── inngest/            # functions and events
-├── emails/             # React Email templates
-├── mcp/                # exposed MCP tools
-└── __tests__/
+├── components/  emails/  mcp/  jobs/
 ```
 
-Remove the lines that don't apply.
+Remove the lines that don't apply. See `docs/ARCHITECTURE.md` for the rules.
+
+## Dependencies
+
+| Level | Depends on (public doors) | Used by | Events emitted | Events handled |
+|---|---|---|---|---|
+| L? | | | | |
 
 ## Data
 
 | Table | Description | RLS |
 |---|---|---|
-| | | owner = `auth.uid()` |
+| | | `is_member(workspace_id)` · scope via `can_see_wallet` |
 
 ## Entry points
 
@@ -56,7 +64,7 @@ Remove the lines that don't apply.
 ## How to test
 
 ```bash
-pnpm test src/features/<feature>      # unit + integration
+pnpm test src/modules/<module>      # unit + integration
 pnpm test:db                           # RLS (pgTAP)
 pnpm e2e e2e/<feature>.spec.ts         # Playwright
 ```

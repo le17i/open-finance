@@ -52,19 +52,20 @@ The audit always follows the plan the `staff` agent wrote in ADR section 5, plus
    - E2E (Playwright): critical flows from the spec, one happy path and one error path per story.
 4. **Forbidden:** skipping, `.only`/`.skip`, or deleting a test to make CI pass.
 5. Mock only external edges (Resend, LLM provider, clock). The database and RLS are tested for real.
-6. Minimum line coverage in `src/features/**`: 90%. Coverage does not replace the AC → test mapping.
+6. Minimum line coverage in `src/modules/**`: 90%. Coverage does not replace the AC → test mapping.
 
 ## Linters and checks that enforce the standard
 
 | Tool | What it enforces |
 |---|---|
 | `tsc --noEmit` (strict) | types |
-| ESLint (+ `eslint-plugin-boundaries`) | a feature does not import another feature's internals; `db` is only accessed through `queries.ts`/`actions.ts` |
+| ESLint (`eslint-plugin-boundaries`, `no-restricted-imports`, `check-file`) | modules import only lower modules' public doors; `drizzle-orm` only in `queries.ts`; admin db only in jobs; `"use server"` only in `actions.ts`; kebab-case files |
+| `dependency-cruiser` (CI) | no cycles, no upward or private imports; publishes the module graph SVG |
 | Prettier | formatting |
 | `drizzle-kit check` | schema and migrations are consistent |
 | `supabase db lint` | SQL and RLS issues |
-| `check:adr` script | every PR that creates `src/features/<x>` references an `Accepted` ADR |
-| `check:readme` script | every folder in `src/features/*` has a README.md |
+| `check:adr` script | every PR that creates `src/modules/<x>` references an `Accepted` ADR |
+| `check:readme` script | every folder in `src/modules/*` has a README.md |
 | `check:ac-coverage` script | every `AC-n` in the ADR appears in some test name |
 | gitleaks / `pnpm audit` | secrets and vulnerable dependencies |
 | commitlint (`commitlint-config-gitmoji`) | commit messages (husky `commit-msg` hook) and PR titles (CI) follow `docs/COMMITS.md` |
@@ -79,24 +80,23 @@ The three `check:*` scripts still need to be written. They can be the first plat
 
 ## Folder conventions
 
+The code layout, module anatomy, module graph, tenancy and naming rules are in [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) (decided in ADR-0001). In short:
+
 ```
-docs/
-  specs/         # optional copy of specs (Linear is the source)
-  adr/           # numbered ADRs, immutable once accepted
-  templates/
 src/
-  app/           # Next.js routes (thin, delegate to features)
-  features/<f>/  # code, tests and README for each feature
-  db/schema/     # Drizzle schemas
-  lib/           # shared utilities (money, auth, supabase client)
+  app/              # Next.js routes (thin, compose modules' public doors)
+  modules/<m>/      # one business module: README, public doors, service, queries, actions, mcp, jobs, UI, tests
+  db/schema/        # Drizzle schemas, one file per module
+  server/           # server-only infrastructure (db + withUserDb, auth/Ctx, inngest, mcp, resend)
+  lib/              # pure shared utilities (money, dates, Result)
+  components/ui/    # shadcn
 supabase/
   migrations/
-  tests/         # pgTAP
-e2e/             # Playwright
-.claude/agents/  # specialist agents
-.github/
-  PULL_REQUEST_TEMPLATE.md
-  workflows/     # commitlint (PR title), release (semantic-release)
+  tests/            # pgTAP
+e2e/                # Playwright
+docs/               # specs, adr, mcp, templates, ARCHITECTURE.md
+.claude/agents/     # specialist agents
+.github/            # PR template, workflows
 ```
 
 ## Running the loop with the agents

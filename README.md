@@ -9,10 +9,11 @@ Stack: Next.js (App Router), Supabase (Postgres, Auth, RLS), Drizzle, Zod, shadc
 Work is driven by specs and agents. Start with these:
 
 - [`CLAUDE.md`](CLAUDE.md): rules for every agent (English only, TDD, ADR before code).
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): folder layout, modules and their graph, tenancy, RLS and money rules (ADR-0001).
 - [`docs/WORKFLOW.md`](docs/WORKFLOW.md): the spec → ADR → TDD → reviews loop, gates and linters.
 - [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md): product spec template. Use `/write-spec <idea>` in Claude Code to draft one.
 - [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md): ADR template.
-- [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md): README for each feature folder.
+- [`docs/templates/MODULE_README.md`](docs/templates/MODULE_README.md): README for each module folder.
 - [`docs/COMMITS.md`](docs/COMMITS.md): gitmoji commit convention, commitlint and semantic-release.
 - [`docs/PULL_REQUESTS.md`](docs/PULL_REQUESTS.md) + [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md): PR body and merge rules.
 - [`.claude/agents/`](.claude/agents): `staff` (feature lead) plus `qa`, `backend`, `mcp`, `frontend` and `auditor` (review, security, pentest) subagents.

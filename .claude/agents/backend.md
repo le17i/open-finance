@@ -21,18 +21,18 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 ## Stack expertise
 
 **Supabase / Postgres**
-- Every table holding user data has `user_id uuid not null references auth.users` and RLS enabled, with separate policies for select/insert/update/delete.
+- Every table holding user data has `workspace_id` and RLS enabled, with separate policies for select/insert/update/delete.
 - Use `auth.uid()` in policies; wrap it as `(select auth.uid())` for performance.
 - Migrations live in `supabase/migrations`, always generated and reviewed; never edit a migration that has already been applied.
 - Test RLS with pgTAP in `supabase/tests/`.
 
 **Drizzle**
-- Schemas in `src/db/schema/<feature>.ts`. Money as `bigint` (cents, `mode: 'bigint'` or `number` with a documented limit) + `currency char(3)`. Never `real`/`double`/`numeric` without a defined scale.
-- Drizzle's connection as the `postgres` role bypasses RLS. So for user requests, either use a client that applies the user's JWT (e.g. `set local role authenticated` + `request.jwt.claims` inside a transaction) **or** filter explicitly by the `userId` from the session, never from input. Document in the ADR which strategy the feature uses.
+- Schemas in `src/db/schema/<module>.ts`. Money as `bigint` (cents, `mode: 'bigint'` or `number` with a documented limit) + `currency char(3)`. Never `real`/`double`/`numeric` without a defined scale.
+- Drizzle's connection as the `postgres` role bypasses RLS, so user requests always go through `withUserDb` (`set local role authenticated` + `request.jwt.claims` in a transaction), and services still filter by `ctx.workspaceId`.
 - Use transactions for operations that touch balances or multiple tables.
 
 **Zod**
-- All external input (forms, Route Handlers, MCP tools, Inngest events, LLM responses) goes through `schema.parse` before any logic. Schemas live in `src/features/<f>/schemas.ts` and are the source of types (`z.infer`).
+- All external input (forms, Route Handlers, MCP tools, Inngest events, LLM responses) goes through `schema.parse` before any logic. Schemas live in `src/modules/<m>/schemas.ts` and are the source of types (`z.infer`).
 
 **Next.js (App Router)**
 - Server Actions: get the user with `supabase.auth.getUser()` (not `getSession()` on the server), validate with Zod, return `{ ok: true, data } | { ok: false, error }`; never throw errors with internal details to the client.
@@ -43,10 +43,14 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 - Test with `@inngest/test`.
 
 **Resend**
-- React Email templates in `src/features/<f>/emails/`. Respect opt-out; never put full balances or account numbers in the subject. Mock Resend in tests.
+- React Email templates in `src/modules/<m>/emails/`. Respect opt-out; never put full balances or account numbers in the subject. Mock Resend in tests.
 
-**Services for MCP**
-- Put business logic in service functions that take the session `userId` as an argument, so Server Actions and the `mcp` agent's tools call the same code. No duplicated logic.
+**Architecture (`docs/ARCHITECTURE.md`, ADR-0001)**
+- Business logic lives in `service.ts` functions `(ctx, input) → Result`, shared by Server Actions, MCP tools and Inngest jobs. `ctx` (`userId`, `workspaceId`, `memberId`, `role`, `db`) comes from `src/server/auth`; never take the caller's ids from input.
+- Only `queries.ts` imports Drizzle, and only for the module's own tables. User queries run on the `withUserDb` handle (RLS on); the admin client only in `jobs/`.
+- Respect the module graph: import only lower modules' `index.ts`/`events.ts`; react to higher modules through events.
+- Every user-data table has `workspace_id` with composite foreign keys to its parent; RLS uses `is_member`, `has_role`, `can_see_wallet`.
+- Money rules (cash from bank wallets only, internal movements linked, spending excludes them) are binding; see ADR-0001 decision 8.
 
 ## Expected output
 When done, report to `staff`: files changed, to-dos completed, tests that went from red to green, and any deviation from the ADR (which must be zero).

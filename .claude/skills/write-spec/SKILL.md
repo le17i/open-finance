@@ -16,7 +16,7 @@ Everything you write in the spec is in **English**, even if the user answers in 
 - Context to check before asking anything:
   - `CLAUDE.md` (product, stack, language rules).
   - Existing specs in `docs/specs/` and ADRs in `docs/adr/` (avoid duplicates, find dependencies, reuse persona and terminology).
-  - Feature READMEs in `src/features/*/README.md`, if the idea extends an existing feature.
+  - Feature READMEs in `src/modules/*/README.md`, if the idea extends an existing feature.
   - If a Linear connector is available, search for an existing Project/Issue with the same idea.
 
 Never ask the user something these sources already answer. Say what you found instead ("I see SPEC-004 already covers bank accounts; I'll list it as a dependency").
