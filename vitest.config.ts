@@ -1,7 +1,14 @@
 import { fileURLToPath } from "node:url"
 import { defineConfig } from "vitest/config"
 
-const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) }
+const alias = {
+  "@tests": fileURLToPath(new URL("./tests", import.meta.url)),
+  "@": fileURLToPath(new URL("./src", import.meta.url)),
+  // `server-only` throws outside Next.js; tests import server modules directly.
+  "server-only": fileURLToPath(
+    new URL("./tests/helpers/server-only-stub.ts", import.meta.url)
+  ),
+}
 
 export default defineConfig({
   test: {
@@ -25,7 +32,8 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: "integration",
-          include: ["src/**/*.int.test.ts"],
+          include: ["src/**/*.int.test.ts", "tests/helpers/*.int.test.ts"],
+          globalSetup: ["./tests/helpers/supabase-env.ts"],
           environment: "node",
           testTimeout: 30_000,
           hookTimeout: 30_000,
