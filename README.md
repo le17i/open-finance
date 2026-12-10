@@ -91,6 +91,7 @@ Every feature goes through the same loop, led by the `staff` agent:
 | ✍️ | [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Coding good practices: TypeScript, errors, validation, Next.js, money, security, tests |
 | 🏦 | [`docs/DOMAIN.md`](docs/DOMAIN.md) | Workspaces, individual/family scope, wallets, transactions and money rules |
 | 🔁 | [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | The full loop, gates and linters |
+| 🎨 | [`docs/designs/_TEMPLATE.md`](docs/designs/_TEMPLATE.md) | UI design template (draft one with `/write-design <id>`, after the spec); system in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) |
 | 📝 | [`docs/specs/_TEMPLATE.md`](docs/specs/_TEMPLATE.md) | Product spec template (draft one with `/write-spec <idea>`) |
 | 🏛️ | [`docs/adr/_TEMPLATE.md`](docs/adr/_TEMPLATE.md) | ADR template |
 | 📁 | [`docs/templates/FEATURE_README.md`](docs/templates/FEATURE_README.md) | README for each feature folder |
@@ -112,9 +113,10 @@ The gitmoji picks the next version: 💥 major · ✨ minor · 🐛 🚑️ 🔒
 ## 🤝 Contributing
 
 1. 📝 Start from a spec (`/write-spec <idea>`): it opens a draft PR with the spec, or writes it in Linear, see [`docs/SPEC_SOURCES.md`](docs/SPEC_SOURCES.md).
-2. 🏛️ Get the ADR accepted.
-3. 🔴🟢 Red tests first, then make them green.
-4. 🔀 Open a PR with the [template](.github/PULL_REQUEST_TEMPLATE.md) and a gitmoji title.
+2. 🎨 For a feature with UI, add its design (`/write-design <id>`, manual).
+3. 🏛️ Get the ADR accepted.
+4. 🔴🟢 Red tests first, then make them green.
+5. 🔀 Open a PR with the [template](.github/PULL_REQUEST_TEMPLATE.md) and a gitmoji title.
 
 <div align="center">
 

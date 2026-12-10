@@ -9,6 +9,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 
 ## Rules
 - Follow `docs/WORKFLOW.md`. The `staff` agent drives each feature: spec (draft feature PR opened with it, or the spec in Linear, see `docs/SPEC_SOURCES.md`) → Draft ADR on the same branch/PR (MCP tools, audit plan, observability, implementation plan, TDD, phases with to-dos) → human approval → per phase: qa red tests → backend → mcp + frontend → observability → ADR fully implemented → project checks → auditor (review + security + pentest, per ADR section 5) → PR ready for review.
+- **Design (features with UI):** after the spec, the human can call `/write-design <id>` by hand (`docs/designs/`, template `docs/designs/_TEMPLATE.md`). When a design exists, `staff` bases ADR section 4.5 on it and `frontend` implements it. All UI is shadcn with the preset in `docs/DESIGN_SYSTEM.md`; no custom colors, radii or fonts.
 - **Always TDD.** No production code without a failing test first. Never skip, delete or weaken tests to make them pass.
 - No new feature without an `Accepted` ADR in `docs/adr/`. Accepted ADRs are never edited; write a new one that supersedes it.
 - Every folder in `src/features/*` has a `README.md` (template in `docs/templates/FEATURE_README.md`), updated in the same PR.
@@ -30,12 +31,13 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 | `qa` | TDD plan review, red tests per phase and per audit finding, coverage checklist |
 | `backend` | data layer, RLS, authentication and authorization, Server Actions, service functions, Inngest, Resend |
 | `mcp` | MCP tool design (new vs extend, from the spec's goals) and implementation; keeps `docs/mcp/TOOLS.md` current |
-| `frontend` | UI, UX, forms, accessibility |
+| `frontend` | UI, UX, forms, accessibility; implements the design when one exists |
 | `observability` | logs, traces, metrics, error reporting, alerts and dashboards per ADR section 8; no PII in telemetry |
 | `auditor` | code review, security review and pentest (localhost/previews only) against the audit plan in ADR section 5 |
 
 ## Skills
 - `/write-spec <idea>`: interviews the user and writes a product spec in `docs/specs/` from the template.
+- `/write-design <id>`: manual, after the spec. Reads the spec and writes the UI design (screens, flows, states, shadcn components, forms, accessibility) in `docs/designs/` (or Linear).
 
 ## Commands
 ```bash

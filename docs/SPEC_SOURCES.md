@@ -7,7 +7,7 @@ A spec can live in one of two places. The mode is set once in [`.claude/workflow
 | `repo` (default) | `docs/specs/SPEC-NNN-<slug>.md` | the spec file, on a new `feat/<feature>` branch, plus a **draft PR** | the spec id: `staff SPEC-001` finds the branch and draft PR `/write-spec` created |
 | `linear` | a Linear Project or Issue | the spec as the Linear description, no spec file | the Linear id: `staff LIN-123`, which creates the branch and PR |
 
-Linear is the first adapter. Another product tool (Jira, Notion, ...) can be added by describing the same four operations under "Adapter contract" and listing it in `workflow.json`.
+Linear is the first adapter. Another product tool (Jira, Notion, ...) can be added by describing the same five operations under "Adapter contract" and listing it in `workflow.json`.
 
 ## Starting `staff`
 
@@ -42,6 +42,17 @@ flowchart TD
   I --> J["audit, feature PR ready for review, human merge"]
 ```
 
+## Designs
+
+A feature with UI can have a design, produced by `/write-design <id>` that the human calls manually once the spec is written (`docs/WORKFLOW.md`, step 1b). It follows the spec's mode and uses the same id (SPEC-012 has DES-012).
+
+| `specSource` | Design lives in | `/write-design` does | `staff` reads it from |
+|---|---|---|---|
+| `repo` | `docs/designs/SPEC-NNN-<slug>.md` on `feat/<id>-<slug>` | commits it on the spec's branch (`📝 docs(design): add DES-NNN <feature>`) and adds `Design: <path>` to the draft PR body; no new branch or PR | the file on the feature branch |
+| `linear` | a Linear document titled `DES-NNN: <feature>`, attached to the issue | creates the document and links it to the issue; no branch, no repo file | the issue's attachments (`fetch-spec` includes linked documents) |
+
+`staff` never creates a design. If the spec has a web UI and no design exists, it reports that and continues. In `linear` mode, only the Linear id goes into the repo, as for the spec.
+
 ## Repo mode
 
 1. `/write-spec` interviews the user and writes `docs/specs/SPEC-NNN-<slug>.md`, as today.
@@ -67,13 +78,14 @@ flowchart TD
 
 ## Adapter contract
 
-An adapter is a short description of how to do four things with the product tool:
+An adapter is a short description of how to do five things with the product tool:
 
 | Operation | Linear |
 |---|---|
 | `create-spec` (used by `/write-spec`) | create a Project or Issue with the spec as description |
 | `fetch-spec <id>` (used by `staff`) | read the issue or project, its comments and linked documents |
 | `link-pr <id> <PR>` | create an attachment on the issue with the PR URL and add a comment |
+| `attach-design <id> <document>` (used by `/write-design`) | create a document with the design and attach it to the issue, with a comment |
 | `update-status <id> <state>` | move the issue between states (`Ready for ADR`, `In progress`, `In review`, `Done`) |
 
 If the tool is unavailable (no connector or no access), the agent stops and asks; it never guesses the spec from memory.

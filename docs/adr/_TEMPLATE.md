@@ -10,6 +10,7 @@
 | Status | Draft · Accepted · Rejected · Superseded by ADR-XXXX · Deprecated |
 | Date | YYYY-MM-DD |
 | Spec | SPEC-XXX (<Linear link>) |
+| Design | DES-XXX (`docs/designs/SPEC-XXX-<slug>.md` or Linear id), or none |
 | Feature | `src/features/<feature>/` |
 | Authors | @ (human) · agent: staff (consulted: backend / frontend / qa) |
 | Approved by | @ (human), YYYY-MM-DD |
@@ -61,6 +62,7 @@ How an LLM uses this feature through the MCP server. Written by `staff` with the
 - **Descriptions:** the draft description for each new tool (what, when to use, units, limits).
 
 ### 4.5 Frontend
+- Design: link it when one exists (`docs/designs/`); this section references it instead of repeating it, and adds the technical choices.
 - Routes (App Router), Server vs Client Components, shadcn components used.
 - States: empty, loading, error, success. Accessibility.
 

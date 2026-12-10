@@ -14,6 +14,7 @@ flowchart LR
 | Document | Diagram | Owner |
 |---|---|---|
 | Spec (`docs/specs/`) | User journey or business flow, and the lifecycle of any status the spec defines | `/write-spec` skill |
+| Design (`docs/designs/`) | Navigation and screen flows, and UI states of screens and forms | `/write-design` skill |
 | ADR (`docs/adr/`) | Sequence of the main flows, ER diagram of the data model, state machine for new statuses, flowchart for jobs and decisions | `staff` (with `backend`, `mcp`, `frontend`) |
 | Feature README | Context and structure of what exists today, key flows, data model | whoever changes the feature |
 | Pull request | What this change touches, or a before/after of a flow | PR author |
