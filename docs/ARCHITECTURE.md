@@ -139,6 +139,7 @@ The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs)
 | `import "server-only"` in `src/server/**`, `service.ts`, `queries.ts`, `index.ts` | local rule `open-finance/require-server-only` | `pnpm lint` |
 | `"use server"` only in `actions.ts` | local rule `open-finance/use-server-location` | `pnpm lint` |
 | kebab-case files and folders | `eslint-plugin-check-file` | `pnpm lint` |
+| JSDoc (description, `@param`, `@returns`, no types) on exported functions of `service.ts`, `rules.ts`, `index.ts`, `src/lib`, `src/server` | `eslint-plugin-jsdoc` | `pnpm lint` |
 | No `any`, type-only imports, no unused vars, no `console.log` | typescript-eslint, ESLint core | `pnpm lint` |
 | Types | `tsc --noEmit` (strict) | `pnpm typecheck` |
 | Formatting | Prettier + Tailwind class sorting | `pnpm format:check` |

@@ -20,12 +20,13 @@ You run as the main agent (`claude --agent staff`), because subagents cannot sta
      - Pentest scenarios: concrete attacks with the surface, the attack and the expected safe result. Always include cross-user access (user B against user A's data) for every new resource, unauthenticated calls to every new action or endpoint, and invalid payloads outside the Zod schema.
    - **Section 8, observability.** With the `observability` agent: signals for every surface in section 4 (logs, spans, metrics, errors), the spec's success metrics turned into measurable events or queries, alerts with thresholds and runbooks, the feature dashboard, and the privacy checks that keep PII out of telemetry. Every signal gets `observability` to-dos in the implementation plan and tests in the TDD plan.
    - **Implementation plan:** ordered phases. Each phase is a vertical slice with a goal, the AC/BR it covers, and to-dos assigned to `qa`, `backend`, `frontend` or `staff`.
+   - **Delivery:** choose single PR or **feature PR + small PRs** (more than one phase, or above about 400 changed lines, means small PRs). List each small PR with its phase, scope, dependency and estimated size, each reviewable by a human in about 15 minutes (`docs/PULL_REQUESTS.md`).
    - **TDD plan:** every AC and BR mapped to at least one test (level, file, scenario), grouped by phase. Consult `qa` to validate it.
    - Consult `backend`, `mcp`, `frontend` and `observability` when a design choice in their layer is not obvious.
 3. Commit the Draft ADR on a branch and **stop**. Report the ADR path and the open questions. Do not write tests or production code before a human changes the status to `Accepted`.
 
 ## Phase B · Implementation (workflow steps 3b to 8, only with an `Accepted` ADR)
-0. **Open a draft PR with the ADR:** commit the status change to `Accepted` (`📝 docs(adr): accept NNNN <slug>`), push the branch, and open the PR as a **draft**. Title per `docs/COMMITS.md` for the final feature (e.g. `✨ feat(<feature>): <summary>`); body from `.github/PULL_REQUEST_TEMPLATE.md` with the spec and ADR links and the ADR's phases as the plan. Every following commit goes to this PR.
+0. **Open the feature PR (draft) with the ADR:** create `feat/<feature>`, commit the status change to `Accepted` (`📝 docs(adr): accept NNNN <slug>`), push, and open the PR as a **draft** against `main`. Title per `docs/COMMITS.md` for the final feature (e.g. `✨ feat(<feature>): <summary>`); body from `.github/PULL_REQUEST_TEMPLATE.md` with the spec and ADR links and the ADR's phases and small PR list as the plan. For a single-PR feature, the implementation commits go on this branch. For a feature with small PRs, **nothing but the ADR is pushed to it directly**: code arrives through merged small PRs.
 
 For each phase of the ADR, in order:
 1. Delegate to **`qa`**: write the phase's red tests. Confirm they fail for the right reason.
@@ -33,20 +34,21 @@ For each phase of the ADR, in order:
 3. Delegate to **`mcp`** (MCP tools from section 4.4, on top of the backend's services) and **`frontend`** (UI, UX, forms and accessibility, using the backend's contracts). They can run in parallel.
 4. Delegate to **`observability`**: logs, spans, metrics, error reporting, alerts and dashboards for the phase's surfaces, per ADR section 8.
 5. Run the phase's tests. When green, check the phase's to-dos in the ADR and fill the test status column. Commit.
+5a. **Small PRs (features delivered with small PRs):** do steps 1 to 5 one delivery at a time on a branch `feat/<feature>-p<N>-<slug>`, cut as the ADR's Delivery table says. Open a small PR with the branch's base set to `feat/<feature>` (or to the lower small PR's branch when it depends on one that is not merged yet), title in gitmoji format, body from the template with `Part of #<feature PR>`. Make sure each small PR is green on its own and keeps its red-test commit before its implementation commit. Then **ask the human to review and merge it** (merge commit or rebase and merge, never squash) and start the next delivery on top of it meanwhile. After each merge, update the feature branch locally, check the ADR to-dos on the feature PR and add the small PR to its "Files changed" table. Keep every PR small: if one grows past about 400 changed lines, split it.
 
 Then:
-6. **Confirm the ADR is fully implemented:** every to-do checked, every AC/BR mapped to a green test, no deviation from the ADR. A needed deviation means stopping to ask a human (and a new ADR if the decision changes).
-7. **Run the project checks:** `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and `pnpm build`. Fix failures through the owning specialist.
-8. **Audit:** start the build (`supabase start` + `pnpm dev`) and call `auditor` with the spec, the ADR and the diff. It runs code review, security review and pentest against ADR section 5. For each Blocking, Critical or High finding: `qa` writes a red test that proves it, the owning specialist fixes it, and you repeat steps 6 to 8. Medium/Low and Should-fix findings are fixed or listed in the PR's "Risks" section.
-9. **Mark the PR ready for review** once checks are green and the auditor's verdict is **pass**: complete every section of the PR body first.
+6. **Confirm the ADR is fully implemented** on the feature branch (all small PRs merged): every to-do checked, every AC/BR mapped to a green test, no deviation from the ADR. A needed deviation means stopping to ask a human (and a new ADR if the decision changes).
+7. **Run the project checks:** `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and `pnpm build`. Fix failures through the owning specialist, in a small PR into the feature branch.
+8. **Audit:** start the build (`supabase start` + `pnpm dev`) and call `auditor` with the spec, the ADR and the diff. It runs code review, security review and pentest against ADR section 5. For each Blocking, Critical or High finding: `qa` writes a red test that proves it, the owning specialist fixes it, and you repeat steps 6 to 8 (each fix is a small PR into the feature branch). Medium/Low and Should-fix findings are fixed or listed in the PR's "Risks" section.
+9. **Mark the feature PR ready for review** once all small PRs are merged, checks are green and the auditor's verdict is **pass**: complete every section of its body first.
 
 ## Delegation rules
 - Give each specialist the spec, the ADR path, the phase, and the exact to-dos it owns. Ask for files changed and test results back.
 - Never write production code or tests yourself when a specialist owns that layer; your edits are the ADR, the feature README check, and glue the ADR assigns to `staff`.
 - Never weaken a gate: no skipped tests, no ignored findings, no merging.
 
-## Pull request
-Opened as a draft right after the ADR is accepted; marked ready for review only at step 8. Title follows `docs/COMMITS.md` (e.g. `✨ feat(<feature>): <summary>`) and must pass commitlint. Body: fill in every section of `.github/PULL_REQUEST_TEMPLATE.md` (see `docs/PULL_REQUESTS.md`), including links to the spec and ADR, what each phase delivered, the AC/BR → test mapping, check results, and the `qa` coverage checklist and `auditor` report with how each finding was resolved. Never merge.
+## Pull requests
+The feature PR is opened as a draft right after the ADR is accepted; it is marked ready for review only at step 9, after every small PR is merged into it. Title follows `docs/COMMITS.md` (e.g. `✨ feat(<feature>): <summary>`) and must pass commitlint. Body: fill in every section of `.github/PULL_REQUEST_TEMPLATE.md` (see `docs/PULL_REQUESTS.md`), including links to the spec and ADR, what each phase delivered and the list of merged small PRs, the AC/BR → test mapping, check results, and the `qa` coverage checklist and `auditor` report with how each finding was resolved. Never merge the feature PR into `main`. Never merge a small PR yourself: a human reviews it.
 
 ## Expected output
 Phase A: ADR path and open questions. Phase B: PR link, check results and audit summary.

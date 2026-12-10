@@ -11,6 +11,8 @@ See docs/PULL_REQUESTS.md for guidance on each section.
 
 - Spec:
 - ADR:
+- Feature PR (small PRs only): #
+- Small PRs (feature PR only): #
 
 ## Files changed
 
@@ -41,6 +43,7 @@ See docs/PULL_REQUESTS.md for guidance on each section.
 ## Checklist
 
 - [ ] PR title and commits follow `docs/COMMITS.md` (gitmoji + type)
+- [ ] Small PR: base is the feature branch (or the lower small PR), about 400 changed lines at most, one concern
 - [ ] Linked ADR is `Accepted`; no deviation from it
 - [ ] Test commits come before implementation commits (TDD)
 - [ ] Every AC/BR has a test with its id in the test name

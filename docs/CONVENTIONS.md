@@ -58,9 +58,53 @@ Good practices for everyday code. Structure and import rules are in [`ARCHITECTU
 
 ## Comments and docs
 
-- Code says *what*; comments say *why*. Delete commented-out code.
-- Public functions in `index.ts` get a one-line TSDoc.
+Two tools, two jobs. **JSDoc** documents code that other files call. **Single-line comments** explain the one complex spot inside a function.
+
+### JSDoc for code that serves other places
+
+- Every exported function in a feature's `service.ts`, `rules.ts` and `index.ts`, and in `src/lib` and `src/server`, has a JSDoc block **(lint)**. These are the functions that Server Actions, MCP tools, jobs and other features call, so their contract must be readable without opening the body.
+- The block has a **description** of what the function does and when to use it, a `@param` with a description for every parameter, and `@returns` (with a description) when it returns something **(lint)**.
+- Add `@throws` when the function can throw on purpose, and `@example` for non-obvious usage. Mention business rules by id (`BR-3`) and the error `code`s a `Result` can return.
+- **Never repeat types in JSDoc** (`@param {string} id`): TypeScript owns the types **(lint)**.
+- Keep it short and true. Update the block in the same change that changes the behavior.
+- Components, hooks, routes and private helpers do not need JSDoc; a good name and a type are enough.
+
+```ts
+/**
+ * Closes a credit card statement and creates the invoice payment on a bank account.
+ *
+ * The payment is an internal movement: reports exclude it from spending (BR-4).
+ *
+ * @param ctx - Authenticated request context.
+ * @param input - Statement to close and the bank account that pays it.
+ * @returns The closed statement, or `statement_already_closed` / `wallet_not_found`.
+ */
+export async function closeStatement(
+  ctx: Ctx,
+  input: CloseStatementInput
+): Promise<Result<Statement>> {
+  // ...
+}
+```
+
+### Comments on complex parts
+
+- Put **one short single-line comment** (`//`) above each part that is hard to understand: a non-obvious rule, a workaround, a performance or security reason, a tricky query, a regex, a date or money edge case.
+- The comment says **why** (or what the reader cannot see), not what the next line does. If you need several lines, the code probably needs to be split into named functions first.
+- Do not comment obvious code, and delete commented-out code. Do not add block comments to explain every step.
+
+```ts
+// Closing day 31 falls on the last day of shorter months, so clamp it first.
+const closing = clampDay(card.closingDay, month)
+
+// Set local: the claims must not leak to the next request on this pooled connection.
+await tx.execute(sql`select set_config('request.jwt.claims', ${claims}, true)`)
+```
+
+### Other docs
+
 - Update the feature README in the same PR that changes the feature's behavior.
+- Behavior and decisions live in the spec and the ADR, not in comments.
 
 ## Dependencies
 

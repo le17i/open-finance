@@ -71,7 +71,9 @@ Recommended gitmoji per type (not enforced, keep them coherent):
 | CI, every PR | PR title | `.github/workflows/commitlint.yml` runs commitlint on the title |
 | `main` | version + GitHub release | `.github/workflows/release.yml` runs semantic-release (currently `--dry-run`) |
 
-PRs are **squash-merged**: the PR title becomes the single commit on `main`, so it is the message that decides the release. Use the gitmoji of the most significant change in the PR.
+The feature PR (or a single-PR feature) is **squash-merged** into `main`: its title becomes the single commit on `main`, so it is the message that decides the release. Use the gitmoji of the most significant change in the PR.
+
+Small PRs of a feature are merged into the feature branch keeping their commits, so each commit message and small PR title still follows this format (CI checks every PR title).
 
 Check a message by hand:
 

@@ -15,13 +15,15 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 - **Commits and PR titles** follow `docs/COMMITS.md`: `<gitmoji> <type>(<scope>): <subject>`, e.g. `✨ feat(accounts): add statement closing`. The gitmoji decides the semantic-release version bump (💥 major, ✨ minor, 🐛/🚑️/🔒️/⚡️ patch). Checked by commitlint (husky hook + CI). Never use `--no-verify`.
 - **Pull requests** use `.github/PULL_REQUEST_TEMPLATE.md` (description, files changed, decisions, acceptance criteria, risks, checklist); see `docs/PULL_REQUESTS.md`. PRs are squash-merged. When opening a PR through the API, copy the template into the body.
 - **Architecture:** follow `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md` and `docs/DOMAIN.md`: code in `src/features/<feature>/`, import only lower features' public doors, business logic in `service.ts`, Drizzle only in `queries.ts`, user queries under RLS via `withUserDb`.
+- **Documentation in code:** JSDoc on exported functions that serve other places (services, rules, public doors, `src/lib`, `src/server`), enforced by lint; one short `//` comment on each complex part. See `docs/CONVENTIONS.md`.
+- **Small PRs:** a feature is one feature PR (opened by `staff`, holds the ADR) plus small PRs, one per delivery of a phase, each based on the feature branch, about 400 changed lines at most, reviewed and merged by a human. Never push implementation directly to the feature PR. See `docs/PULL_REQUESTS.md`.
 - Money in minor units (integer cents) + currency code. Never `float`. Cash in hand comes from bank account wallets only.
 - All external input validated with Zod. All user data protected by RLS and filtered by the session's workspace (`ctx`), never by ids from input.
 
 ## Agents
 | Agent | Role |
 |---|---|
-| `staff` | leads the feature: writes the Draft ADR, opens the draft PR once it is accepted, coordinates the specialists, runs checks, marks the PR ready |
+| `staff` | leads the feature: writes the Draft ADR, opens the draft feature PR once it is accepted, delivers each phase as small PRs into it, coordinates the specialists, runs checks, marks the feature PR ready |
 | `qa` | TDD plan review, red tests per phase and per audit finding, coverage checklist |
 | `backend` | data layer, RLS, authentication and authorization, Server Actions, service functions, Inngest, Resend |
 | `mcp` | MCP tool design (new vs extend, from the spec's goals) and implementation; keeps `docs/mcp/TOOLS.md` current |

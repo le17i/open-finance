@@ -112,6 +112,18 @@ Attacks to run against localhost or a preview, with the expected safe result.
 
 How the decision gets built, in order. Each phase is a vertical slice that ends with green tests and can be reviewed on its own. Owners: `qa` (red tests), `backend` (data layer, authentication and authorization, Server Actions, service functions, Inngest, Resend), `mcp` (MCP tools), `frontend` (UI, UX, forms, accessibility), `observability` (logs, traces, metrics, alerts, dashboards).
 
+### Delivery
+
+How the work reaches `main`. A feature with more than one phase, or an estimated diff above about 400 changed lines, is delivered as a **feature PR plus small PRs** (`docs/PULL_REQUESTS.md`); otherwise as a single PR.
+
+- **Mode:** single PR · feature PR + small PRs
+- **Feature branch:** `feat/<feature>`
+
+| Small PR | Phase | Scope | Depends on | Estimated size |
+|---|---|---|---|---|
+| `feat/<feature>-p1-schema` | 1 | migration, RLS, pgTAP | none | ~150 lines |
+| `feat/<feature>-p1-service` | 1 | rules, service, tests | `-p1-schema` | ~250 lines |
+
 ### Phase 1 · <name>
 Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
 
@@ -123,7 +135,7 @@ Goal: <what works at the end of this phase>. Covers: AC-x, BR-y.
 - [ ] `frontend` · route `<path>` with empty/loading/error/success states
 - [ ] `frontend` · form `<name>` (shared Zod schema, labels, keyboard, errors)
 - [ ] `observability` · logs, spans and metrics for `<surfaces>`; alerts and dashboard per section 8
-- [ ] `staff` · phase tests green; feature README updated
+- [ ] `staff` · phase tests green; feature README updated; small PR(s) opened, reviewed and merged into the feature PR
 
 ### Phase 2 · <name>
 Goal: … Covers: …
@@ -134,7 +146,7 @@ Goal: … Covers: …
 - [ ] `staff` · every to-do above checked; no deviation from this ADR
 - [ ] `staff` · `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e`, `pnpm build` green
 - [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
-- [ ] `staff` · draft PR marked ready for review
+- [ ] `staff` · feature PR body completed and marked ready for review
 
 ## 7. Test plan (TDD)
 

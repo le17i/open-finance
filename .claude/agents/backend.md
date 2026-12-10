@@ -48,6 +48,7 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 **Architecture (`docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md`, `docs/DOMAIN.md`)**
 - Business logic lives in `service.ts` functions `(ctx, input) → Result`, shared by Server Actions, MCP tools and Inngest jobs. `ctx` (`userId`, `workspaceId`, `memberId`, `role`, `db`) comes from `src/server/auth`; never take the caller's ids from input.
 - Only `queries.ts` imports Drizzle, and only for the feature's own tables. User queries run on the `withUserDb` handle (RLS on); the admin client only in `jobs/`.
+- Write JSDoc on every exported service function, rule and public-door function (description, `@param`, `@returns`, no types; lint enforces it), and one short `//` comment on each complex part. See `docs/CONVENTIONS.md`.
 - Respect the feature graph: import only lower features' `index.ts`/`events.ts`; react to higher features through events.
 - Every user-data table has `workspace_id` with composite foreign keys to its parent; RLS uses `is_member`, `has_role`, `can_see_wallet`.
 - Money rules (cash from bank wallets only, internal movements linked, spending excludes them) are binding; see `docs/DOMAIN.md`.
