@@ -36,7 +36,7 @@ What we will do, in affirmative sentences. E.g. "Bills will be modeled as `bills
 ### 4.1 Data model (Drizzle + Supabase Postgres)
 - New or changed tables/columns (schema in `src/db/schema/<module>.ts`).
 - Money: `bigint` in minor units (cents) + `currency` (ISO 4217). Never `float`.
-- RLS policies per table (select/insert/update/delete) and their predicate (`user_id = auth.uid()` …).
+- RLS policies per table (select/insert/update/delete) and their predicate (`is_member(workspace_id)`, `can_see_wallet(wallet_id)` …; see `docs/ARCHITECTURE.md`).
 - Migration: file name and whether it is reversible.
 
 ### 4.2 Contracts (Zod)
