@@ -10,8 +10,7 @@ export type Result<T> =
  * @returns A result with `ok: true` and the data.
  */
 export function ok<T>(data: T): Result<T> {
-  void data
-  throw new Error("not implemented")
+  return { ok: true, data }
 }
 
 /**
@@ -22,7 +21,5 @@ export function ok<T>(data: T): Result<T> {
  * @returns A result with `ok: false` and the error.
  */
 export function err<T = never>(code: string, message: string): Result<T> {
-  void code
-  void message
-  throw new Error("not implemented")
+  return { ok: false, error: { code, message } }
 }
