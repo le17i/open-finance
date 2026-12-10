@@ -50,4 +50,4 @@ See docs/PULL_REQUESTS.md for guidance on each section.
 - [ ] All external input is validated with Zod
 - [ ] Money handled in integer minor units + currency code
 - [ ] No secrets, tokens or real personal data in code, fixtures or logs
-- [ ] `qa`, `reviewer` and `security` gates passed (link reports); `pentest` report linked if one was run
+- [ ] `qa` coverage checklist and `auditor` verdict **pass** (link the report)

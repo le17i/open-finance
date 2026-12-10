@@ -13,7 +13,7 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted)
                                                  │
    ADR fully implemented? ──► project checks (lint, typecheck, tests)
                                                  │
-            REVIEW + SECURITY audit ──► findings? ──► back to QA (red test first)
+     AUDIT (review + security + pentest) ──► findings? ──► back to QA (red test first)
                                                  │ no blocking findings
                                                  ▼
                                              OPEN PR ──► human merge
@@ -22,7 +22,7 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted)
 | # | Step | Owner | Input | Output | Gate |
 |---|---|---|---|---|---|
 | 1 | Spec | Human (product), using `/write-spec` | idea | spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
-| 2 | ADR draft | `staff` (consults `backend`, `frontend`, `qa`, `security` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
+| 2 | ADR draft | `staff` (consults `backend`, `frontend`, `qa` as needed) | spec in `Ready for ADR` | `docs/adr/NNNN-<slug>.md` with status `Draft`: decision, security and audit plan (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos | complete per the ADR checklist |
 | 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
 | 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase | see 4a to 4c |
 | 4a | Tests (red) | `qa` | the phase's TDD plan | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
@@ -30,13 +30,13 @@ SPEC ──► ADR (Draft) ──► human approval ──► ADR (Accepted)
 | 4c | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
 | 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
 | 6 | Project checks | `staff` | finished code | output of `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
-| 7 | Audit | `reviewer` + `security` (in parallel) | full diff | code review report + security report | zero open blocking review findings, zero open Critical/High security findings |
+| 7 | Audit | `auditor` | ADR section 5, full diff, running build | one report: code review, security review, pentest | verdict **pass**: zero open Blocking, Critical or High findings |
 | 8 | Pull request | `staff` | green checks, clean audit | PR linking the spec and ADR, with the audit summaries | — |
 | 9 | Merge | Human | PR (from `.github/PULL_REQUEST_TEMPLATE.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
 
 Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it, then steps 5 to 7 run again. No fix without a test that proves it.
 
-**Pentest** (`pentest` agent) is not part of the per-feature loop. Run it on demand against localhost or a preview, for example before a release or after features that touch authentication, RLS or MCP.
+The audit always follows the plan the `staff` agent wrote in ADR section 5, plus the auditor's baseline checklists. Pentests run only against localhost or this project's previews, never production.
 
 ## TDD rules (mandatory)
 
@@ -71,7 +71,7 @@ The three `check:*` scripts still need to be written. They can be the first plat
 ## Commits, pull requests and releases
 
 - **Commits:** `<gitmoji> <type>(<scope>): <subject>`, full rules in [`docs/COMMITS.md`](COMMITS.md). Each workflow step commits with the matching gitmoji: ✅ `test` for red tests, ✨ `feat` / 🐛 `fix` for green code, ♻️ `refactor` for refactor, 📝 `docs` for specs/ADRs/READMEs.
-- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens the PR at step 8 and fills in every section; `qa`, `reviewer` and `security` reports are linked in the checklist (and `pentest` reports when one was run).
+- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The `staff` agent opens the PR at step 8 and fills in every section; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
 - **Releases:** squash merge to `main` → semantic-release reads the gitmoji of the squash commit (the PR title) → 💥 major, ✨ minor, 🐛 🚑️ 🔒️ ⚡️ patch, anything else no release.
 
 ## Folder conventions
@@ -106,4 +106,4 @@ claude --agent staff
 
 > "Implement SPEC-012"
 
-The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it runs every phase through `qa` → `backend` → `frontend`, checks the to-dos, runs the project checks, calls `reviewer` and `security`, loops on findings, and opens the PR. It stops again only for a decision the ADR does not cover, or for the merge.
+The `staff` agent drafts the ADR and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it runs every phase through `qa` → `backend` → `frontend`, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and opens the PR. It stops again only for a decision the ADR does not cover, or for the merge.

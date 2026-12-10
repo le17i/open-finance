@@ -11,7 +11,7 @@
 | Date | YYYY-MM-DD |
 | Spec | SPEC-XXX (<Linear link>) |
 | Feature | `src/features/<feature>/` |
-| Authors | @ (human) · agent: staff (consulted: backend / frontend / qa / security) |
+| Authors | @ (human) · agent: staff (consulted: backend / frontend / qa) |
 | Approved by | @ (human), YYYY-MM-DD |
 
 ---
@@ -62,14 +62,39 @@ sequenceDiagram
   W->>DB: query (RLS)
 ```
 
-## 5. Security and privacy
+## 5. Security and audit plan
 
-| Threat (STRIDE) | Vector | Mitigation | Test that proves it |
-|---|---|---|---|
-| Elevation / IDOR | access another user's resource by id | RLS + handler check | `supabase/tests/<feature>.test.sql` / integration test |
+Written by the `staff` agent. This section is the `auditor` agent's brief: it runs every item below, then its baseline checklists. Be specific to this feature: name the tables, actions, routes and tools.
 
+### 5.1 Threat model (STRIDE)
+
+| ID | Threat | Vector | Mitigation | Test that proves it |
+|---|---|---|---|---|
+| T-1 | Elevation / IDOR | user B reads user A's `<resource>` by id | RLS + session `userId` filter in the action | `supabase/tests/<feature>.test.sql` + integration test |
+
+### 5.2 Data and privacy
+- New personal or financial data: field, purpose, retention, deletion when the account is deleted.
 - Data sent to third parties (LLM, Resend): which fields, minimization.
 - New secrets (environment variables).
+
+### 5.3 Review focus
+What the auditor must look at closely in the code, beyond the baseline. E.g. "the balance recalculation in `<file>` runs in one transaction", "the form and the Server Action share the same Zod schema".
+
+- R-1 ·
+
+### 5.4 Security review checklist (static)
+Feature-specific checks. E.g. "RLS policies for select/insert/update/delete on `<table>`", "`<action>` calls `getUser()` before reading input", "no amounts in email subjects".
+
+- S-1 ·
+
+### 5.5 Pentest scenarios (dynamic)
+Attacks to run against localhost or a preview, with the expected safe result.
+
+| ID | Surface | Attack | Expected result |
+|---|---|---|---|
+| P-1 | Server Action `<name>` | call with B's session and A's `<id>` | `{ ok: false }`, no data returned, nothing changed |
+| P-2 | PostgREST `/rest/v1/<table>` | anon key + B's JWT, `select` A's rows | empty result |
+| P-3 | MCP tool `<feature>_<verb>` | read-scope token calls a write tool | rejected |
 
 ## 6. Implementation plan
 
@@ -94,8 +119,7 @@ Goal: … Covers: …
 ### Final phase · Verification
 - [ ] `staff` · every to-do above checked; no deviation from this ADR
 - [ ] `staff` · `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:db`, `pnpm e2e`, `check:*` green
-- [ ] `reviewer` · code review with no open blocking findings
-- [ ] `security` · audit with zero open Critical/High
+- [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
 - [ ] `staff` · PR opened
 
 ## 7. Test plan (TDD)
