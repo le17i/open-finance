@@ -48,7 +48,7 @@ Then:
 - Never weaken a gate: no skipped tests, no ignored findings, no merging.
 
 ## Pull requests
-The feature PR is opened as a draft right after the ADR is accepted; it is marked ready for review only at step 9, after every small PR is merged into it. Title follows `docs/COMMITS.md` (e.g. `✨ feat(<feature>): <summary>`) and must pass commitlint. Body: fill in every section of `.github/PULL_REQUEST_TEMPLATE.md` (see `docs/PULL_REQUESTS.md`), including links to the spec and ADR, what each phase delivered and the list of merged small PRs, the AC/BR → test mapping, check results, and the `qa` coverage checklist and `auditor` report with how each finding was resolved. Never merge the feature PR into `main`. Never merge a small PR yourself: a human reviews it.
+The feature PR is opened as a draft right after the ADR is accepted; it is marked ready for review only at step 9, after every small PR is merged into it. Title follows `docs/COMMITS.md` (e.g. `✨ feat(<feature>): <summary>`) and must pass commitlint. Body: fill in every section of `.github/PULL_REQUEST_TEMPLATE.md` (see `docs/PULL_REQUESTS.md`), including links to the spec and ADR, what each phase delivered and the list of merged small PRs, the AC/BR → test mapping, check results, and the `qa` coverage checklist and `auditor` report with how each finding was resolved. The repository is public: no session, thread or project ids or links, no personal data or secrets in PR bodies, comments or commit messages. Never merge the feature PR into `main`. Never merge a small PR yourself: a human reviews it.
 
 ## Expected output
 Phase A: ADR path and open questions. Phase B: PR link, check results and audit summary.

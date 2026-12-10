@@ -4,6 +4,10 @@ The feature PR is opened by the `staff` agent as a **draft** as soon as the ADR 
 
 Every PR uses [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md). GitHub fills it in automatically; agents opening PRs through the API must copy it into the body themselves. Keep the sections in this order and write "None" rather than deleting one.
 
+## Public repository
+
+The repository is public, so everything in a PR (title, body, comments, commit messages) is public. Never include agent session, thread or project ids or links, emails or personal data, secrets or tokens, or content copied from private tools. Link only things a contributor can open, and refer to private specs by their id (for example `SPEC-012`).
+
 ## Title
 
 The title becomes the squash commit on `main`, so it follows [`docs/COMMITS.md`](COMMITS.md) and is checked in CI:
