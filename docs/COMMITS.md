@@ -69,6 +69,7 @@ Recommended gitmoji per type (not enforced, keep them coherent):
 |---|---|---|
 | Local, every commit | commit message | husky `commit-msg` hook runs `commitlint --edit` (installed by `pnpm install` via the `prepare` script) |
 | CI, every PR | PR title | `.github/workflows/commitlint.yml` runs commitlint on the title |
+| Local, every push + CI | branch name | see [`docs/BRANCHES.md`](BRANCHES.md) |
 | `main` | version + GitHub release | `.github/workflows/release.yml` runs semantic-release (currently `--dry-run`) |
 
 The feature PR (or a single-PR feature) is **squash-merged** into `main`: its title becomes the single commit on `main`, so it is the message that decides the release. Use the gitmoji of the most significant change in the PR.

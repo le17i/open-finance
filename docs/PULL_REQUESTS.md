@@ -52,7 +52,7 @@ main
 9. **When the last small PR is merged,** `staff` runs the ADR conformance check, the project checks and the `auditor` on the full feature branch. Findings are fixed through more small PRs. Then `staff` completes the feature PR body and marks it ready for review.
 10. **The final review of the feature PR is about the whole:** ADR conformance, integration, the audit report, risks. Lines already reviewed in the small PRs are not reviewed again.
 
-**Branch names:** feature `feat/<feature>`, small PR `feat/<feature>-p<N>-<slug>` (phase number, then what it delivers). Do not nest them (`feat/x/y`): Git cannot hold `feat/x` and `feat/x/y` together.
+**Branch names:** feature `feat/<feature>`, small PR `feat/<feature>-p<N>-<slug>` (phase number, then what it delivers). Do not nest them (`feat/x/y`). All branch names follow [`docs/BRANCHES.md`](BRANCHES.md), checked by a pre-push hook and CI.
 
 ## Merge
 

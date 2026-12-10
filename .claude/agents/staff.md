@@ -26,7 +26,7 @@ You run as the main agent (`claude --agent staff`), because subagents cannot sta
 3. Commit the Draft ADR on a branch and **stop**. Report the ADR path and the open questions. Do not write tests or production code before a human changes the status to `Accepted`.
 
 ## Phase B · Implementation (workflow steps 3b to 8, only with an `Accepted` ADR)
-0. **Open the feature PR (draft) with the ADR:** create `feat/<feature>`, commit the status change to `Accepted` (`📝 docs(adr): accept NNNN <slug>`), push, and open the PR as a **draft** against `main`. Title per `docs/COMMITS.md` for the final feature (e.g. `✨ feat(<feature>): <summary>`); body from `.github/PULL_REQUEST_TEMPLATE.md` with the spec and ADR links and the ADR's phases and small PR list as the plan. For a single-PR feature, the implementation commits go on this branch. For a feature with small PRs, **nothing but the ADR is pushed to it directly**: code arrives through merged small PRs.
+0. **Open the feature PR (draft) with the ADR:** create `feat/<feature>` (branch names follow `docs/BRANCHES.md`), commit the status change to `Accepted` (`📝 docs(adr): accept NNNN <slug>`), push, and open the PR as a **draft** against `main`. Title per `docs/COMMITS.md` for the final feature (e.g. `✨ feat(<feature>): <summary>`); body from `.github/PULL_REQUEST_TEMPLATE.md` with the spec and ADR links and the ADR's phases and small PR list as the plan. For a single-PR feature, the implementation commits go on this branch. For a feature with small PRs, **nothing but the ADR is pushed to it directly**: code arrives through merged small PRs.
 
 For each phase of the ADR, in order:
 1. Delegate to **`qa`**: write the phase's red tests. Confirm they fail for the right reason.
