@@ -1,0 +1,42 @@
+name: Release
+
+# semantic-release computes the next version from the gitmoji of each commit
+# on `main` (see docs/COMMITS.md) and publishes a GitHub release + tag.
+# Nothing is published to npm (the package is private).
+#
+# DRY RUN: this workflow only reports the version it would release.
+# To enable real releases, remove `--dry-run` below.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm exec semantic-release --dry-run

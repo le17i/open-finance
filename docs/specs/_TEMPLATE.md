@@ -1,0 +1,117 @@
+# SPEC-XXX · <Feature name>
+
+> **How to use:** copy this template into the description of a Linear Project (or parent Issue), or into `docs/specs/SPEC-XXX-<slug>.md`.
+> A spec is about **product**: problem, user, expected behavior and acceptance criteria. No tables, endpoints or libraries here. Technical decisions go in the ADR derived from this spec.
+> Sections marked `(optional)` can be removed. Everything else is required before the spec moves to `Ready for ADR`.
+
+| Field | Value |
+|---|---|
+| Status | Draft · In review · Ready for ADR · In progress · Shipped · Discarded |
+| Owner | @ |
+| Linear | <Project/Issue link> |
+| ADR | <filled in once the ADR exists: `docs/adr/NNNN-<slug>.md`> |
+| Area | Dashboard · Accounts & cards · Bills · Budgets & goals · Reports · Notifications · MCP · Platform |
+| Priority | P0 · P1 · P2 |
+| Last updated | YYYY-MM-DD |
+
+---
+
+## 1. Problem
+
+What user pain are we solving? 2 to 4 sentences, without naming the solution.
+
+## 2. Who it is for
+
+- **Primary persona:** e.g. a person managing their own finances across 2+ bank accounts.
+- **Context of use:** when and where they feel the pain.
+
+## 3. Goal and success metrics
+
+| Goal | Metric | Target |
+|---|---|---|
+| e.g. Reduce late bill payments | % of bills paid after the due date | < 5% within 60 days |
+
+## 4. Scope
+
+### In scope
+- 
+
+### Out of scope
+- 
+
+## 5. User stories
+
+One story per row. Each becomes at most one child Issue in Linear.
+
+| ID | As a… | I want… | So that… |
+|---|---|---|---|
+| US-1 | user | | |
+
+## 6. Acceptance criteria
+
+Write them as Given/When/Then. **Each criterion becomes at least one test** (the QA agent uses this section to write the tests before implementation).
+
+```gherkin
+# AC-1 (US-1)
+Given <context>
+When <action>
+Then <observable outcome>
+```
+
+```gherkin
+# AC-2 (US-1)
+Given
+When
+Then
+```
+
+## 7. Business rules
+
+Rules that hold regardless of the screen. Number them so the ADR and tests can reference them.
+
+- **BR-1:** e.g. monetary amounts are always in the account's currency, with no implicit rounding.
+- **BR-2:**
+
+## 8. Edge cases and errors
+
+| Situation | Expected behavior |
+|---|---|
+| e.g. user has no accounts yet | empty state with a CTA to add one |
+
+## 9. Experience (optional)
+
+Figma links, wireframes, or a description of the states: empty, loading, error, success.
+
+## 10. Affected surfaces
+
+Check where the feature shows up. Each checked surface needs its own acceptance criteria.
+
+- [ ] Web app (dashboard / screens)
+- [ ] MCP server (tools for LLMs)
+- [ ] Emails (Resend)
+- [ ] Scheduled jobs / events (Inngest)
+- [ ] Agent-generated reports
+
+## 11. Privacy, security and data
+
+- What financial or personal data does the feature read or write?
+- Who can see/change it? (default: only the user themselves)
+- Is there export, sharing or sending to third parties (LLM, email)?
+- Retention / deletion.
+
+## 12. Dependencies and risks
+
+- **Depends on:** SPEC-…
+- **Risks:**
+
+## 13. Open questions
+
+- [ ] 
+
+## 14. `Ready for ADR` checklist
+
+- [ ] Problem, persona and metric defined
+- [ ] Every story has at least one acceptance criterion
+- [ ] Edge cases listed
+- [ ] Privacy section filled in
+- [ ] No blocking open questions
