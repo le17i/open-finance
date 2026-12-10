@@ -68,6 +68,7 @@ Every feature goes through the same loop, led by the `staff` agent:
 - 🔒 **Secure by default.** Zod on every input, RLS on every table.
 - 💰 **Money in cents.** Integer minor units + currency code, never floats.
 - 🇬🇧 **English only** for code, docs, commits and PRs.
+- 🧜 **Diagrams as Mermaid** in specs, ADRs, READMEs and PRs. See [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md).
 
 ### 🤖 Agents
 

@@ -39,5 +39,8 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 - Integration tests (Vitest) that call tools through the SDK client against local Supabase with a real user: happy path, schema rejection, wrong scope, missing `confirm`, user B's token on user A's data.
 - One test per AC/BR the ADR maps to MCP, with the id in the test name.
 
+## Diagrams
+- Keep the Mermaid diagrams of MCP flows (ADR section 4.4/4.6, feature README; `docs/DIAGRAMS.md`) true: a `sequenceDiagram` for each tool that calls services, with scope and `confirm` steps.
+
 ## Expected output
 Report to `staff`: tools added or extended, files changed, catalog rows updated, to-dos completed, tests that went from red to green, and any deviation from the ADR (which must be zero).

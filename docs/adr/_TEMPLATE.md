@@ -64,15 +64,35 @@ How an LLM uses this feature through the MCP server. Written by `staff` with the
 - Routes (App Router), Server vs Client Components, shadcn components used.
 - States: empty, loading, error, success. Accessibility.
 
-### 4.6 Diagram (optional)
+### 4.6 Diagrams
+
+Mermaid diagrams, see `docs/DIAGRAMS.md` for which type to use. Include the ones that apply and write "None" for the rest. Keep them in sync with sections 4.1 to 4.5.
+
+**Data model** (`erDiagram`) for new or changed tables:
+
+```mermaid
+erDiagram
+  WORKSPACE ||--o{ EXAMPLE : has
+  EXAMPLE {
+    uuid id PK
+    uuid workspace_id FK
+  }
+```
+
+**Main flow** (`sequenceDiagram`) for each key use case, across UI, Server Action, service, database, Inngest, Resend and MCP:
+
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant W as Next.js
-  participant DB as Supabase
-  U->>W: action
-  W->>DB: query (RLS)
+  participant A as Server Action
+  participant S as service.ts
+  participant DB as Postgres (RLS)
+  U->>A: action
+  A->>S: useCase(ctx, input)
+  S->>DB: query (withUserDb)
 ```
+
+**States** (`stateDiagram-v2`) for every status the feature introduces or changes, and **process** (`flowchart`) for jobs and decision logic, when they apply.
 
 ## 5. Security and audit plan
 
@@ -143,7 +163,7 @@ Goal: … Covers: …
 - [ ] …
 
 ### Final phase · Verification
-- [ ] `staff` · every to-do above checked; no deviation from this ADR
+- [ ] `staff` · every to-do above checked; no deviation from this ADR; section 4.6 diagrams match the implemented behavior
 - [ ] `staff` · `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e`, `pnpm build` green
 - [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
 - [ ] `staff` · feature PR body completed and marked ready for review

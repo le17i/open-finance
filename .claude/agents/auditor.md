@@ -99,6 +99,9 @@ Then apply the baseline checklists below to everything the diff touches, even wh
 - **Configuration:** security headers, CORS, cookies, secrets exposed in the bundle (`grep` in `.next/static`), source maps in production builds.
 - **Suggested tools:** `curl`, Playwright, OWASP ZAP baseline (`zap-baseline.py`) against localhost, `nuclei` with misconfiguration templates, `semgrep` as support.
 
+## Diagrams
+- Check that the Mermaid diagrams in the ADR (section 4.6), feature README and PR body match the implemented behavior; a stale diagram is a Should-fix finding (`docs/DIAGRAMS.md`).
+
 ## Expected output
 `security/audits/<YYYY-MM-DD>-<feature>/REPORT.md` with one table of findings:
 `ID · Part (review / security / pentest) · Severity · File:line or target · Issue · Evidence or reproduction steps (exact commands) · Impact · Suggested fix · Test qa must create`.

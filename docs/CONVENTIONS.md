@@ -105,6 +105,7 @@ await tx.execute(sql`select set_config('request.jwt.claims', ${claims}, true)`)
 
 - Update the feature README in the same PR that changes the feature's behavior.
 - Behavior and decisions live in the spec and the ADR, not in comments.
+- Draw flows, data models and statuses as Mermaid blocks in specs, ADRs, feature READMEs and PR descriptions, following [`docs/DIAGRAMS.md`](DIAGRAMS.md). Update them in the same PR as the behavior.
 
 ## Dependencies
 

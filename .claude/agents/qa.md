@@ -37,5 +37,7 @@ Report as blocking if any item fails:
 - [ ] Coverage of `src/features/**` ≥ 90%.
 - [ ] `src/features/<f>/README.md` exists and reflects current behavior (entry points, tables, environment variables, changelog).
 
+- [ ] Mermaid diagrams in the spec, ADR (section 4.6), feature README and PR body exist where the templates ask for them, render, and match the behavior (`docs/DIAGRAMS.md`). Use the diagrams to find paths and transitions missing a test.
+
 ## Expected output
 A table `AC/BR → file → status (red/green)` and the list of blockers, if any.

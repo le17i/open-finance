@@ -14,6 +14,15 @@
 
 One sentence from the user's point of view and a short list of capabilities.
 
+## Overview diagram
+
+Mermaid diagram of how the feature works today (key flow with `sequenceDiagram`, process with `flowchart`, statuses with `stateDiagram-v2`). Keep it in sync with the code; see `docs/DIAGRAMS.md`. Remove if the feature is too small to need one.
+
+```mermaid
+flowchart LR
+  UI[Server Action] --> S[service.ts] --> Q[queries.ts] --> DB[(Postgres + RLS)]
+```
+
 ## Structure
 
 ```
@@ -40,6 +49,8 @@ Remove the lines that don't apply. See `docs/ARCHITECTURE.md` for the rules.
 | L? | | | | |
 
 ## Data
+
+Add an `erDiagram` here when the feature owns more than one table.
 
 | Table | Description | RLS |
 |---|---|---|

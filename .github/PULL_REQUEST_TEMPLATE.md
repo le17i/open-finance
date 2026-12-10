@@ -14,6 +14,18 @@ See docs/PULL_REQUESTS.md for guidance on each section.
 - Feature PR (small PRs only): #
 - Small PRs (feature PR only): #
 
+## Diagram
+
+<!-- Optional Mermaid diagram of what changes: a flow, a sequence or a before/after. See docs/DIAGRAMS.md. Write "None" if it adds nothing.
+
+```mermaid
+flowchart LR
+  A --> B
+```
+-->
+
+None
+
 ## Files changed
 
 <!-- Group by area; one line per file or folder, saying what changed. -->
@@ -49,6 +61,7 @@ See docs/PULL_REQUESTS.md for guidance on each section.
 - [ ] Every AC/BR has a test with its id in the test name
 - [ ] `pnpm check` and `pnpm test` pass locally
 - [ ] Feature README updated
+- [ ] Diagrams (spec, ADR, README, PR) match the change and render on GitHub
 - [ ] New user data is protected by RLS, with pgTAP tests (positive and negative)
 - [ ] All external input is validated with Zod
 - [ ] Money handled in integer minor units + currency code
