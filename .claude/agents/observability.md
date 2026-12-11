@@ -17,7 +17,7 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 
 ## Non-negotiable rules
 - **TDD:** no red test, no code. Do not change tests to make them pass.
-- **Privacy first:** never log, trace or tag amounts, balances, account or card numbers, names, emails, transaction descriptions, tokens or raw request bodies. Use the session `userId` (or a hash of it) and resource ids only. Redaction happens in one shared helper, never ad hoc.
+- **Privacy first:** never log, trace or tag personal data (names, emails, phones, addresses, document, card or account numbers), transaction descriptions, tokens or raw request bodies. Identify people and things by id (`userId`, `workspaceId`, `walletId`, ...); amounts and balances are fine when tied to an id. Redaction happens in one shared helper, never ad hoc.
 - Instrumentation never changes behavior: it cannot throw into the request path, and it must not block on network calls.
 - Follow the ADR; no extra scope. A new signal not in the ADR needs `staff` to update the plan first.
 

@@ -64,4 +64,51 @@ describe("parseEnv", () => {
     const m = message({})
     for (const name of names) expect(m).toContain(name)
   })
+
+  it("R-10: LOG_LEVEL and SERVICE_NAME are optional", () => {
+    expect(parseEnv(valid)).toEqual(valid)
+    expect(
+      parseEnv({
+        ...valid,
+        LOG_LEVEL: "debug",
+        SERVICE_NAME: "open-finance-web",
+      })
+    ).toEqual({
+      ...valid,
+      LOG_LEVEL: "debug",
+      SERVICE_NAME: "open-finance-web",
+    })
+  })
+
+  it("R-10: an unknown LOG_LEVEL is rejected and named", () => {
+    expect(() => parseEnv({ ...valid, LOG_LEVEL: "loud" })).toThrow("LOG_LEVEL")
+  })
+
+  it("R-10: an empty SERVICE_NAME is rejected and named", () => {
+    expect(() => parseEnv({ ...valid, SERVICE_NAME: "" })).toThrow(
+      "SERVICE_NAME"
+    )
+  })
+
+  it("R-10: provider variables are optional and accepted when set", () => {
+    const providers = {
+      RESEND_API_KEY: "re_key",
+      EMAIL_FROM: "Open Finance <noreply@example.com>",
+      INNGEST_EVENT_KEY: "event-key",
+      INNGEST_SIGNING_KEY: "signing-key",
+    }
+    expect(parseEnv({ ...valid, ...providers })).toEqual({
+      ...valid,
+      ...providers,
+    })
+  })
+
+  it.each([
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+    "INNGEST_EVENT_KEY",
+    "INNGEST_SIGNING_KEY",
+  ])("R-10: an empty %s is rejected and named, without its value", (name) => {
+    expect(() => parseEnv({ ...valid, [name]: "" })).toThrow(name)
+  })
 })

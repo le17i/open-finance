@@ -58,7 +58,7 @@ The prototype's link never goes into the repository (it is public); in `linear` 
 1. `/write-spec` interviews the user and writes `docs/specs/SPEC-NNN-<slug>.md`, as today.
 2. It then creates the branch `feat/spec-NNN-<slug>` from `main` (see "Starting `staff`"; kebab-case, [`docs/BRANCHES.md`](BRANCHES.md)), commits the spec as `📝 docs(spec): add SPEC-NNN <feature>`, pushes and opens a **draft PR** against `main`.
    - Title: the title the finished feature will have, per [`docs/COMMITS.md`](COMMITS.md), for example `✨ feat(workspaces): add auth and workspaces`.
-   - Body: [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md) with the spec link, `ADR: pending`, the ACs as unchecked boxes and the spec's open questions under "Decisions made".
+   - Body: [`.github/PULL_REQUEST_TEMPLATE/feature.md`](../.github/PULL_REQUEST_TEMPLATE/feature.md): the feature name as heading, a short description with the spec link and `ADR: pending`, the phases table ("Defined by the ADR" until the ADR exists), the spec details and the preview link ("Not available yet").
    - It never contains session or thread links, emails or other private data ([`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md#public-repository)).
 3. The spec is reviewed in that PR. Review comments change the spec file; its status goes `Draft` → `In review` → `Ready for ADR`.
 4. `staff` continues **on the same branch and PR**: it commits the Draft ADR (`📝 docs(adr): add NNNN <slug>`) and, once a human approves, the status change to `Accepted`. It does not open a second PR and does not rename the branch.

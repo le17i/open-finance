@@ -147,7 +147,7 @@ The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs)
 | Formatting | Prettier + Tailwind class sorting | `pnpm format:check` |
 | Every feature has a README and a level | `scripts/check-features.mjs` | `pnpm check:features` |
 | The rules above actually fire | `tests/architecture/*.test.mjs` | `pnpm test:architecture` |
-| Every tool SDK is imported only by its layer (section 8) | dependency-cruiser rule `tool-only-in-layer` + ESLint `no-restricted-imports` | `pnpm lint:deps`, `pnpm lint` |
+| Every tool SDK is imported only by its layer (section 8) | dependency-cruiser rules `tool-*-only-in-*` and `lib-layer-server-access` + ESLint `no-restricted-imports` | `pnpm lint:deps`, `pnpm lint` |
 | No `console.*` in `src` (use the logger) | ESLint `no-console` | `pnpm lint` |
 | Feature graph picture | dependency-cruiser + Graphviz | `pnpm lint:graph` (SVG uploaded by CI) |
 
@@ -194,4 +194,4 @@ The logger in `src/server/observability/` is the only importer of `pino`. Every 
 | `traceId`, `spanId` | from the active OpenTelemetry span, or `null` |
 | `service` | the deployable, from configuration |
 
-`id`, `timestamp`, `level`, `traceId`, `spanId` and `service` are filled by the logger; callers set `context`, `action`, `actor`, `message` and `data`. A Zod schema defines the shape, so a call without `context`, `action` or `message` fails the type check. Never log amounts, balances, account or card numbers, names, emails, descriptions or tokens; use ids.
+`id`, `timestamp`, `level`, `traceId`, `spanId` and `service` are filled by the logger; callers set `context`, `action`, `actor`, `message` and `data`. A Zod schema defines the shape, so a call without `context`, `action` or `message` fails the type check. Log ids (`userId`, `workspaceId`, `walletId`, ...) and values tied to them, such as an amount or a balance. Never log personal data (names, emails, phones, addresses, document, card or account numbers), free-text descriptions or secrets.

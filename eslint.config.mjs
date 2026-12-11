@@ -36,6 +36,47 @@ const SERVER_FROM_CLIENT = {
   message: "Shared UI, hooks and lib must stay client-safe and domain-free.",
 }
 
+/** One entry per tool SDK: only its layer may import it (docs/ARCHITECTURE.md, section 8). */
+const TOOLS = {
+  email: {
+    group: ["resend", "resend/*"],
+    message:
+      "Send email through `@/lib/email`; only that layer imports resend.",
+  },
+  supabase: {
+    group: ["@supabase/*"],
+    message: "Use `@/lib/supabase`; only that layer imports the Supabase SDK.",
+  },
+  inngest: {
+    group: ["inngest", "inngest/*"],
+    message:
+      "Send events through `@/lib/jobs`; only the jobs layer and Inngest function code import inngest.",
+  },
+  observability: {
+    group: ["pino", "pino/*", "@opentelemetry/*"],
+    message:
+      "Log and trace through `@/server/observability`; only that layer imports pino and OpenTelemetry.",
+  },
+}
+const toolsExcept = (...allowed) =>
+  Object.entries(TOOLS)
+    .filter(([name]) => !allowed.includes(name))
+    .map(([, pattern]) => pattern)
+
+/** Layers in src/lib may read env and the logger; everything else in the server stays off limits. */
+const SERVER_FROM_LAYER = {
+  group: [
+    "@/server/*",
+    "!@/server/env",
+    "!@/server/observability",
+    "!@/server/observability/index",
+    "@/db/*",
+    "@/features/*/index",
+  ],
+  message:
+    "Tool layers may import only `@/server/env` and `@/server/observability`.",
+}
+
 const restricted = (...patterns) => ["error", { patterns }]
 
 const eslintConfig = defineConfig([
@@ -74,16 +115,37 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     rules: {
-      "no-restricted-imports": restricted(FEATURE_PRIVATE, DB_ACCESS, ADMIN_DB),
+      "no-restricted-imports": restricted(
+        FEATURE_PRIVATE,
+        DB_ACCESS,
+        ADMIN_DB,
+        ...toolsExcept()
+      ),
     },
   },
   {
     files: ["src/features/*/queries.ts", "src/db/**", "src/server/db/**"],
-    rules: { "no-restricted-imports": restricted(FEATURE_PRIVATE, ADMIN_DB) },
+    rules: {
+      "no-restricted-imports": restricted(
+        FEATURE_PRIVATE,
+        ADMIN_DB,
+        ...toolsExcept()
+      ),
+    },
   },
   {
-    files: ["src/features/*/jobs/**", "src/server/inngest/**"],
-    rules: { "no-restricted-imports": restricted(FEATURE_PRIVATE, DB_ACCESS) },
+    files: [
+      "src/features/*/jobs/**",
+      "src/features/*/jobs.ts",
+      "src/server/inngest/**",
+    ],
+    rules: {
+      "no-restricted-imports": restricted(
+        FEATURE_PRIVATE,
+        DB_ACCESS,
+        ...toolsExcept("inngest")
+      ),
+    },
   },
   {
     files: ["src/lib/**", "src/hooks/**", "src/components/**"],
@@ -92,7 +154,45 @@ const eslintConfig = defineConfig([
         FEATURE_PRIVATE,
         DB_ACCESS,
         ADMIN_DB,
-        SERVER_FROM_CLIENT
+        SERVER_FROM_CLIENT,
+        ...toolsExcept()
+      ),
+    },
+  },
+
+  // Tool layers: the only importers of their SDK (section 8 of docs/ARCHITECTURE.md)
+  ...[
+    ["email", "src/lib/email/**", ["email"], SERVER_FROM_LAYER],
+    ["supabase", "src/lib/supabase/**", ["supabase"], SERVER_FROM_LAYER],
+    ["jobs", "src/lib/jobs/**", ["inngest"], SERVER_FROM_LAYER],
+    ["observability", "src/server/observability/**", ["observability"]],
+  ].map(([, glob, allowed, serverRule]) => ({
+    files: [glob],
+    rules: {
+      "no-restricted-imports": restricted(
+        FEATURE_PRIVATE,
+        DB_ACCESS,
+        ADMIN_DB,
+        ...(serverRule ? [serverRule] : []),
+        ...toolsExcept(...allowed)
+      ),
+    },
+  })),
+
+  // The browser client ships to the browser: no server code, not even env.
+  {
+    files: ["src/lib/supabase/browser.ts"],
+    rules: {
+      "no-restricted-imports": restricted(
+        FEATURE_PRIVATE,
+        DB_ACCESS,
+        ADMIN_DB,
+        SERVER_FROM_CLIENT,
+        {
+          group: ["server-only"],
+          message: "The browser client must stay client-safe.",
+        },
+        ...toolsExcept("supabase")
       ),
     },
   },
@@ -106,11 +206,15 @@ const eslintConfig = defineConfig([
   {
     files: [
       "src/server/**/*.ts",
+      "src/lib/email/**/*.ts",
+      "src/lib/jobs/**/*.ts",
+      "src/lib/supabase/**/*.ts",
       "src/features/*/service.ts",
       "src/features/*/queries.ts",
       "src/features/*/index.ts",
     ],
-    ignores: ["**/*.test.ts"],
+    // The browser Supabase client is the one client-safe layer file.
+    ignores: ["**/*.test.ts", "src/lib/supabase/browser.ts"],
     plugins: { "open-finance": openFinance },
     rules: { "open-finance/require-server-only": "error" },
   },
@@ -169,9 +273,15 @@ const eslintConfig = defineConfig([
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "no-console": ["error", { allow: ["warn", "error"] }],
+      "no-console": "error",
       eqeqeq: ["error", "smart"],
     },
+  },
+
+  // Tests may print; production code logs through the observability layer
+  {
+    files: ["**/*.test.{ts,tsx}"],
+    rules: { "no-console": "off" },
   },
 ])
 
