@@ -14,13 +14,13 @@
 
 ## 1. Problem
 
-A person who signs in with Google for the first time has a user but no workspace (SPEC-001), so the app has nothing to show and no way to know which currency to use. Without a guided first run, they face an empty app and every feature would have to guess or ask for the currency again. This spec defines the first-run onboarding that creates the workspace and gives it a default currency, plus two settings: the workspace default currency (chosen once, changeable later, never converting existing money) and the user's locale, English (United States) or Portuguese (Brazil), which sets the language and the number and date format.
+A person who signs in with Google for the first time has a user but no workspace (SPEC-001), so the app has nothing to show and no way to know which currency to use. Without a guided first run, they face an empty app and every feature would have to guess or ask for the currency again. This spec defines the first-run onboarding that creates the workspace and gives it a default currency, plus three settings: the workspace default currency (chosen once, changeable later, never converting existing money) and the user's locale, English (United States) or Portuguese (Brazil), which sets the language and the number and date format, and the user's default wallet, the one used when a transaction needs a bank account and none was chosen.
 
 ## 2. Who it is for
 
 - **Primary persona:** a new user signing in for the first time, who will manage their own finances in their own workspace (in v0 one person has one workspace and is its only member).
 - **Secondary persona:** the engineers and agents who build wallets, transactions, budgets and reports. They need one trusted place to read the workspace's default currency.
-- **Context of use:** the first sign-in, on a phone or a desktop (mobile first); later, when the owner edits workspace settings, and when the owner edits workspace settings, and every time a feature totals amounts or creates a wallet.
+- **Context of use:** the first sign-in, on a phone or a desktop (mobile first); later, when the owner edits workspace settings, and every time a feature totals amounts or creates a wallet.
 
 ## 3. Goal and success metrics
 
@@ -35,7 +35,10 @@ A person who signs in with Google for the first time has a user but no workspace
 ## 4. Scope
 
 ### In scope
-- First-run onboarding in the web app, mobile first, in three steps: (1) language and default currency, (2) first bank account (skippable) (assumed), (3) done, with a summary and next-step links.
+- First-run onboarding in the web app, mobile first, in three steps: (1) language and default currency, (2) first bank account, required, which becomes the default wallet, (3) done, with a summary and next-step links.
+- User settings: one settings record per user, created at first sign-in, holding `preferred_locale`, `onboarding_complete_at` and `default_wallet`.
+- The default wallet: set to the first wallet, changeable later, used for credit card invoice payments and investment movements when no wallet is chosen.
+- A negative opening balance is accepted and emits an event.
 - Users without a workspace are always sent to onboarding; users with one never see it again.
 - Onboarding progress is kept for the session and resumes where the user stopped.
 - The user's locale, `en-US` or `pt-BR`: chosen in step 1 (pre-selected from the browser language, assumed), changeable later by the user, applied to all text, amounts and dates in the app.
@@ -50,6 +53,7 @@ A person who signs in with Google for the first time has a user but no workspace
 - The Settings screen (Workspace and Appearance tabs); the currency change is delivered as behavior here, the screen has its own design.
 - Naming the workspace, invites and workspace switching (one person, one workspace).
 - Creating cards, investments or transactions during onboarding; only the first bank account.
+- The "Family" scope: shown disabled for now (one member per workspace); the first account is always "Only me".
 - Converting or rewriting existing amounts, and exchange rates.
 - Currencies other than the seven supported ones.
 - Any MCP tool or other LLM-facing surface; it is not needed for now.
@@ -63,7 +67,8 @@ A person who signs in with Google for the first time has a user but no workspace
 | ID | As a… | I want… | So that… |
 |---|---|---|---|
 | US-0 | new user | to be guided through a short first-run onboarding | I get a usable workspace and know what to do next |
-| US-6 | new user | to add my first bank account during onboarding, or skip it | I start with real data without being forced |
+| US-6 | new user | to add my first bank account during onboarding | I start with a real wallet and my first balance |
+| US-9 | user | a default wallet used for credit card invoice payments and investment movements | I do not pick a bank account every time |
 | US-7 | user | to use the app in English (United States) or Portuguese (Brazil) | text, amounts and dates read naturally to me |
 | US-8 | user | to change my language and format later | I am not locked into my first choice |
 | US-1 | new user | to pick a default currency when my workspace is created, or get `BRL` if I do not pick | totals and new wallets start in the right currency |
@@ -97,9 +102,9 @@ Then onboarding resumes at step 2 with their earlier choices
 
 ```gherkin
 # AC-20 (US-0)
-Given a user who completes the currency step and the account step (or skips it)
+Given a user who completes the currency step and the account step
 When they finish on the done step
-Then their workspace is created with the chosen currency, they are its owner, and they land on the dashboard
+Then their workspace is created with the chosen currency, they are its owner, their first account exists and is their default wallet, onboarding is marked complete, and they land on the dashboard
 ```
 
 ```gherkin
@@ -119,22 +124,73 @@ Then every step is usable without horizontal scrolling and is reachable by keybo
 ```gherkin
 # AC-23 (US-6)
 Given a user at step 2
-When they enter a name, an institution and an opening balance and choose "Only me" or "Family"
-Then the account is created in the new workspace in the default currency with that opening balance when onboarding finishes
+When they enter a name, an institution and an opening balance
+Then the account is created as a bank account in the new workspace, in the default currency, with that opening balance, when onboarding finishes
+And it is the user's only choice of scope: "Only me" (the "Family" option is shown disabled)
 ```
 
 ```gherkin
 # AC-24 (US-6)
 Given a user at step 2
-When they choose "Skip for now"
-Then no account is created and the done step says the account was skipped
+When they try to continue without a wallet (no skip option exists)
+Then they stay on step 2 and cannot finish onboarding
 ```
 
 ```gherkin
 # AC-25 (US-6)
-Given a user at step 2 with an empty name or an invalid balance
+Given a user at step 2 with an empty name, an empty institution or an invalid balance
 When they continue
 Then they stay on step 2 with an error on the field
+```
+
+```gherkin
+# AC-34 (US-6)
+Given a user at step 2 who enters a negative opening balance such as -250.00
+When they finish onboarding
+Then the account is created with that negative balance
+```
+
+```gherkin
+# AC-35 (US-6)
+Given an account created with a negative opening balance
+When onboarding finishes
+Then exactly one "negative opening balance" event is emitted, carrying the workspace, the wallet, the currency and the amount, and no event is emitted for a zero or positive balance
+```
+
+```gherkin
+# AC-36 (US-9)
+Given a user who finishes onboarding
+When the first wallet is created
+Then their default wallet is that wallet
+```
+
+```gherkin
+# AC-37 (US-9)
+Given a user with two bank accounts
+When they choose the other one as their default wallet
+Then it becomes the default wallet and is used from then on
+```
+
+```gherkin
+# AC-38 (US-9)
+Given a user
+When they try to set as default wallet a wallet that is a credit card, an investment, from another workspace, or does not exist
+Then the request is rejected and the default wallet does not change
+```
+
+```gherkin
+# AC-39 (US-9)
+Given a credit card invoice payment or an investment movement created without a chosen bank account
+When the transaction is saved
+Then it uses the user's default wallet, and when none is set it asks the user to choose one
+```
+
+```gherkin
+# AC-40 (US-0)
+Given a user signing in for the first time, or an existing user with no settings
+When they sign in
+Then one settings record exists for them, with no locale, no default wallet and onboarding not complete
+And signing in again never creates a second record or changes their values
 ```
 
 ```gherkin
@@ -304,7 +360,10 @@ Then it is unchanged (locale and currency are independent)
 - **BR-8:** a currency change is recorded as a workspace event without personal data (for the observability section of the ADR).
 - **BR-9:** the workspace and its default currency are created together, in one go, when the user finishes onboarding; abandoning onboarding creates nothing.
 - **BR-10:** a user has one workspace in v0, so onboarding runs at most once per user.
-- **BR-11:** the first account uses the default currency chosen in the same onboarding, and its opening balance is stored as an exact amount in minor units.
+- **BR-11:** the first account is a bank account in the default currency chosen in the same onboarding; its opening balance is an exact amount in minor units, and zero or negative is allowed.
+- **BR-16:** a user has exactly one settings record: `preferred_locale` (`en-US` or `pt-BR`), `onboarding_complete_at` (empty until onboarding finishes) and `default_wallet` (empty or a bank account wallet of the user's workspace). Users can read and change only their own, and permissions never depend on it.
+- **BR-17:** the default wallet is only a bank account wallet; it is the default source for credit card invoice payments and investment movements, and the user can choose another wallet on each transaction (assumed).
+- **BR-18:** a negative opening balance emits an internal event for later use (for example offering secondary products); the event is not sent to third parties and no marketing use happens without its own spec and the user's consent.
 - **BR-12:** the supported locales are `en-US` and `pt-BR`, defined in one place; every user has exactly one, never empty.
 - **BR-13:** locale is a per-user preference, not a workspace setting; it changes only how things are shown (language, number and date format), never what is stored.
 - **BR-14:** locale and default currency are independent: a `pt-BR` user can have a `USD` workspace and the reverse.
@@ -325,7 +384,9 @@ Then it is unchanged (locale and currency are independent)
 | User refreshes mid-way | resumes at the step they were on (AC-19) |
 | Double click on Finish | one workspace, one account (AC-4, AC-20) |
 | User opens onboarding with a workspace already | sent to the dashboard (AC-18) |
-| Opening balance is zero or negative | zero allowed; negative allowed only if the wallets spec allows it (assumed: rejected in onboarding) |
+| Opening balance is zero or negative | both allowed; negative emits an event (AC-34, AC-35) |
+| Default wallet is deleted or archived later | default wallet becomes empty and the user is asked to choose another when needed (assumed; owned by the wallets spec) |
+| Family option clicked | disabled, nothing happens |
 | Account name or institution blank | validation error on the step (AC-25) |
 | Unsupported locale from the browser or input | falls back to `en-US` when pre-selecting (AC-27); rejected when saved (AC-32) |
 | User has no saved locale yet (existing user) | `en-US` until they choose (assumed) |
@@ -334,7 +395,7 @@ Then it is unchanged (locale and currency are independent)
 
 ## 9. Experience
 
-Mobile first: designed for a 360px phone, then wider screens. The detailed design is written afterwards with `/write-design SPEC-002`, starting from the v0 prototype and handoff (`docs/designs/v0-app-shell/handoff.md`, 3.2). Steps: currency, first account (skippable), done with next-step links (add a card, track a bill, set a budget). Back and Continue on each step; Skip on step 2.
+Mobile first: designed for a 360px phone, then wider screens. The detailed design is written afterwards with `/write-design SPEC-002`, starting from the v0 prototype and handoff (`docs/designs/v0-app-shell/handoff.md`, 3.2). Steps: language and currency, first account (required, "Family" disabled), done with next-step links (add a card, track a bill, set a budget). Back and Continue on each step, no skip.
 
 ### Flow diagram
 
@@ -342,11 +403,10 @@ Mobile first: designed for a 360px phone, then wider screens. The detailed desig
 flowchart TD
   A([First sign-in, no workspace]) --> B[Step 1: choose currency]
   B --> C[Step 2: first account]
-  C -- Skip --> D[Step 3: done]
-  C -- Continue --> D
+  C -- Continue --> D[Step 3: done]
   D --> E{Finish}
   E -- error --> D
-  E -- ok --> F[Workspace created with currency, optional account]
+  E -- ok --> F[Workspace, first wallet and settings created]
   F --> G([Dashboard])
   G --> H[Owner or admin changes currency later]
   H --> I{Role allows and value valid?}
@@ -360,7 +420,7 @@ stateDiagram-v2
   NoWorkspace --> Currency: open app
   Currency --> FirstAccount: Continue
   FirstAccount --> Currency: Back
-  FirstAccount --> Done: Continue or Skip
+  FirstAccount --> Done: Continue
   Done --> FirstAccount: Back
   Done --> HasWorkspace: Finish
   HasWorkspace --> [*]
@@ -368,7 +428,7 @@ stateDiagram-v2
 
 ## 10. Affected surfaces
 
-- [x] Web app (dashboard / screens): the onboarding flow (AC-17 to AC-30); the Settings currency field has its own design and calls AC-5 to AC-10 and AC-31 to AC-33
+- [x] Web app (dashboard / screens): the onboarding flow (AC-17 to AC-30, AC-34 to AC-36); the Settings screen (currency, language, default wallet) has its own design and calls AC-5 to AC-10, AC-31 to AC-33 and AC-37 to AC-38
 - [ ] MCP server (tools for LLMs): not in this spec
 - [ ] Emails (Resend)
 - [ ] Scheduled jobs / events (Inngest)
@@ -376,7 +436,7 @@ stateDiagram-v2
 
 ## 11. Privacy, security and data
 
-- **Data:** the user's locale (a preference, not sensitive), one setting per workspace (one of seven currencies, not personal data) and, during onboarding, the user's first account name, institution and opening balance (financial data, visible only to the workspace).
+- **Data:** the user's settings (locale, onboarding completion, default wallet; not sensitive), one setting per workspace (one of seven currencies, not personal data) and, during onboarding, the user's first account name, institution and opening balance (financial data, visible only to the workspace). The negative-balance event carries financial data and stays internal.
 - **Access:** members read it; owner and admin change it; a viewer cannot; nobody outside the workspace can read or change it.
 - **Third parties:** none.
 - **Retention:** it lives and is deleted with the workspace.
@@ -385,19 +445,22 @@ stateDiagram-v2
 ## 12. Dependencies and risks
 
 - **Depends on:** SPEC-001 (workspaces, context, roles; ADR-0001 owns workspace creation). If ADR-0001 is not implemented yet, this lands right after its data-model phase.
-- **Also depends on:** the wallets spec (not written yet) for creating the first account (step 2). Until it exists, the ADR delivers steps 1 and 3 first and step 2 in a later phase.
+- **Also depends on:** the wallets spec (not written yet; it should be the next spec) for creating the first account and for what a wallet is. The ADR can deliver currency, locale and settings first, and the first-wallet step once wallets exist.
 - **Used by (later):** wallets, transactions, budgets, reports.
 - **Risks:** the setting can be read as "convert my money", so the UI must say that existing amounts keep their currency (UI copy, in the design). Features that total mixed currencies must decide their own rule.
 
 ## 13. Open questions
 
-- [ ] Confirm that step 2 (first account) belongs in v0 onboarding, and that a negative opening balance is rejected (both assumed from the v0 prototype).
+- [ ] Confirm the user settings in this spec: `preferred_locale`, `onboarding_complete_at`, `default_wallet` only (my recommendation; Settings in the v0 prototype also shows notifications, theme and default context, which can arrive with their own features).
+- [ ] Should the negative-balance event also fire for balances that turn negative later, and does its payload include the amount? (assumed here: opening balance only, amount included, internal only)
+- [ ] The default wallet is per user; with one workspace per user this is the same as per workspace (assumed).
 - [ ] Emails and reports follow the user's locale later (assumed; decided in their own specs).
 - [ ] Confirm the seven currencies (`USD`, `EUR`, `BRL`, `GBP`, `JPY`, `CAD`, `AUD`; the last four are my pick), and that `docs/DOMAIN.md` and `docs/CONVENTIONS.md`, which still say BRL and USD only, are updated with this feature.
 
 Notes for the ADR (not product decisions):
 - Column as `text` with a check or a Postgres enum, for seven currencies; one `SUPPORTED_CURRENCIES` constant and Zod schema shared with a test proving it matches storage.
-- Onboarding completion saved in the user's settings as `settings.onboarding_complete_at` (nullable date), set when the finish action creates the workspace (and first account, atomically); progress before that is kept for the session.
+- Onboarding completion saved in the user's settings as `settings.onboarding_complete_at` (nullable date), set when the finish action creates the workspace and the first wallet, atomically; progress before that is kept for the session. The settings record is created at first sign-in and also for existing users; `settings.default_wallet` references a bank account wallet with a check.
+- The negative-balance event goes through the project's event layer (Inngest), with no names or institution in the payload.
 - Locale saved in the user's settings as `settings.preferred_locale` (never read from `user_metadata` for permissions); follow the Next.js internationalization guide for routing and message catalogs, with a check that both languages have every key; formatting through `Intl`.
 - Extend `create_workspace` with an optional currency, and add a settings update service and Server Action with a role check and RLS.
 - Expose the currency in the context. No MCP work in this spec.
