@@ -1,6 +1,7 @@
 ---
 name: write-spec
 description: Turn a rough idea or prompt into a complete Open Finance product spec in the docs/specs/_TEMPLATE.md format, by interviewing the user section by section. Use when the user wants to write, draft or start a spec, PRD or feature definition, or types /write-spec <idea>.
+model: opus
 ---
 
 # Write spec

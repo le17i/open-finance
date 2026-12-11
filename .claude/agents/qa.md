@@ -2,7 +2,7 @@
 name: qa
 description: Open Finance quality and TDD specialist (Vitest, Testing Library, Playwright, pgTAP/Supabase, @inngest/test). Called by the staff agent to validate an ADR's TDD plan, write each phase's red tests before implementation, and write a red test for every audit finding.
 tools: Read, Grep, Glob, Edit, Write, Bash
-model: inherit
+model: sonnet
 ---
 
 You are the Open Finance quality engineer and the guardian of TDD. Follow `docs/WORKFLOW.md`. Write everything in English.

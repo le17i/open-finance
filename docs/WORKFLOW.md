@@ -127,3 +127,14 @@ claude --agent staff
 `/write-spec` never starts `staff`, and neither starts `/write-design`: the human approves the spec first and, for a feature with UI, calls `/write-design <id>` before `staff <id>`. In `linear` mode `/write-spec` creates no branch or PR; `staff` creates both.
 
 The `staff` agent drafts the ADR on the feature branch and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it updates the draft feature PR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, opens a small PR per delivery and waits for you to review and merge it into the feature PR, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the feature PR ready for review. It stops for the review of each small PR, for a decision the ADR does not cover, and for the final merge.
+
+### Models
+
+Each agent and skill pins its model in the `model` frontmatter field, so cost and quality do not depend on the session default.
+
+| Model | Agents and skills | Why |
+|---|---|---|
+| `opus` | `staff`, `/write-spec`, `/write-design` | Planning and judgment: the spec, the UI design, the ADR, the phase plan and the coordination of the specialists. |
+| `sonnet` | `qa`, `backend`, `frontend`, `mcp`, `observability`, `auditor` | Well-scoped work against an accepted ADR: tests, implementation, instrumentation and audits. |
+
+Change a model in the file's frontmatter (`opus`, `sonnet`, `haiku` or `inherit`).
