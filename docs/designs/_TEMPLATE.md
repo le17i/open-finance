@@ -35,10 +35,10 @@ One subsection per screen (one artboard in the prototype).
 
 | | |
 |---|---|
-| Artboard | `prototype/<File>.dc.html` |
+| Artboards | `prototype/<File>.mobile.dc.html` (390 wide, drawn first) and `prototype/<File>.dc.html` (desktop) |
 | Stories and ACs | US-n, AC-n |
 | Patterns | app shell, tables, modals, ... (`docs/design-system/patterns/`) |
-| Layout | Tailwind structure: grid or flex, gaps, max width, what stacks at mobile width |
+| Layout | mobile first: the base (phone) structure in Tailwind, then what changes at `md:` and `lg:` (columns, sidebar, dialog vs drawer, max width) |
 | Components | shadcn components, in reading order |
 | Data | the fields shown and their source in `mock-data.json` |
 | Interactions | what each control does; links to other screens |
@@ -88,6 +88,6 @@ Every choice the user did not confirm, marked `(assumed)`, and every question fo
 - [ ] Every element maps to a shadcn component or a Tailwind layout; custom ones are justified.
 - [ ] Every form has fields, validation and messages (7).
 - [ ] Empty, loading and error exist for every data-driven region.
-- [ ] Mobile behavior described for every screen.
+- [ ] Every screen has a mobile artboard, drawn before the desktop one, and its layout row starts from mobile.
 - [ ] `mock-data.json` uses minor units and fictional data only.
 - [ ] No prototype link, session id or personal data in the repository.

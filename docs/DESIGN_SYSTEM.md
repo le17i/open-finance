@@ -13,13 +13,14 @@ Open Finance's design system works at the **app level**. Unit components (button
 
 ## Rules
 
-1. **shadcn first.** Use a shadcn component or a composition of them. A custom component is allowed only when no composition fits, and the design must say why.
-2. **Theme tokens only.** Colors, radius and fonts come from `globals.css` through Tailwind classes (`bg-background`, `text-muted-foreground`, `border`, `rounded-lg`, `font-heading`, `chart-1`...). No hex values, arbitrary colors, custom radii or new fonts in features. A theme change is a change to `globals.css`, in its own `chore/` PR.
-3. **Tailwind for layout.** Page structure, alignment, spacing and responsive behavior are Tailwind utilities on plain elements. No CSS files or inline styles in features.
-4. **Patterns before screens.** A screen is built from the patterns below. A new recurring need becomes a new pattern here (in its own PR), not a one-off screen.
-5. **Both themes and all widths.** Every screen works in light and dark, and from 360px wide.
-6. **Money and dates** follow `docs/CONVENTIONS.md`: amounts in minor units, formatted only at the edge, right-aligned with `tabular-nums`. Currencies are `BRL` or `USD`; locales are `en-US` or `pt-BR`.
-7. **Accessibility:** WCAG 2.2 AA. Every pattern lists its keyboard and screen-reader rules.
+1. **Mobile first.** Every screen is designed and built for a 360px phone first, then enhanced for larger screens. Base Tailwind classes are the mobile layout; `md:` and `lg:` add what changes on wider screens (never `max-*` variants that undo a desktop layout). Designs draw the mobile artboard of each screen before the desktop one. Touch targets are at least 44px, the primary action stays reachable without horizontal scroll, and nothing depends on hover.
+2. **shadcn first.** Use a shadcn component or a composition of them. A custom component is allowed only when no composition fits, and the design must say why.
+3. **Theme tokens only.** Colors, radius and fonts come from `globals.css` through Tailwind classes (`bg-background`, `text-muted-foreground`, `border`, `rounded-lg`, `font-heading`, `chart-1`...). No hex values, arbitrary colors, custom radii or new fonts in features. A theme change is a change to `globals.css`, in its own `chore/` PR.
+4. **Tailwind for layout.** Page structure, alignment, spacing and responsive behavior are Tailwind utilities on plain elements. No CSS files or inline styles in features.
+5. **Patterns before screens.** A screen is built from the patterns below. A new recurring need becomes a new pattern here (in its own PR), not a one-off screen.
+6. **Both themes, every width.** Every screen works in light and dark, from 360px up to wide desktop.
+7. **Money and dates** follow `docs/CONVENTIONS.md`: amounts in minor units, formatted only at the edge, right-aligned with `tabular-nums`. Currencies are `BRL` or `USD`; locales are `en-US` or `pt-BR`.
+8. **Accessibility:** WCAG 2.2 AA. Every pattern lists its keyboard and screen-reader rules.
 
 ## Patterns
 

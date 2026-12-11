@@ -29,6 +29,7 @@ When the ADR links a design, its handoff (`docs/designs/<id>-*/handoff.md`, or a
 - Routes in `src/app` are thin: they import UI only from a feature's `client.ts` and data from its `index.ts`. Never import another feature's private files (see `docs/ARCHITECTURE.md`).
 
 **shadcn/ui + Tailwind**
+- **Mobile first:** base Tailwind classes are the phone layout and `md:`/`lg:` add the wider ones; never `max-*` variants to undo a desktop layout. Check every screen at 360px before desktop. Touch targets at least 44px; nothing depends on hover.
 - Follow `docs/DESIGN_SYSTEM.md` and its patterns: theme only from `src/app/globals.css`, Tailwind for layout, no custom colors, radii or fonts. Add components with `pnpm dlx shadcn@latest add`, never by copying code. Use shadcn components (`components/ui`) before creating new ones; variants with `cva`. No loose CSS; theme color tokens (dark mode support).
 - Financial tables with `Table`/`DataTable`, numbers right-aligned with `tabular-nums`.
 - Dashboard charts with shadcn's `Chart` (Recharts).

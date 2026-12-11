@@ -17,6 +17,7 @@ Everything you write is in **English**. The output is UI only: screens, flows, s
 ## Rules that do not bend
 
 - **shadcn/ui only, app-level patterns.** Never design unit components (button, input, select...): use shadcn as it is. Screens are built from the patterns in `docs/design-system/patterns/` (app shell, sign-in, wizard, empty state, modal, floating information, forms, tables, charts, settings). A recurring need that no pattern covers is an open question, not a new pattern made inside a feature.
+- **Mobile first.** Design every screen for a 360px phone first, then the desktop. See rule 1 in `docs/DESIGN_SYSTEM.md`.
 - **Theme from `src/app/globals.css`.** Colors, radius and fonts come only from there (the design system mirrors it). **Tailwind** for every layout, alignment or screen part that is not a component.
 - **Start from the v0 app shell.** Read `docs/designs/v0-app-shell/handoff.md` and reuse its shell, sidebar, top bar and copy rules. A new route also adds its sidebar item there.
 - **Public repository.** The prototype link, artifact ids, session ids and personal data never go into the repository, a commit or a PR. Refer to the prototype by its title.
@@ -46,7 +47,7 @@ Everything you write is in **English**. The output is UI only: screens, flows, s
 
 1. **Design system.** `list_artifacts` with type `Design System` and use the one titled **Open Finance**. If it is missing or out of date with `globals.css` or the patterns, tell the user and stop: it is updated from the repository first (`docs/DESIGN_SYSTEM.md`, "Claude Design").
 2. **Canvas.** Create one Design canvas titled `DES-NNN · <Feature>` and follow the Design type's own instructions for files, install of the design system, and publishing. Start from the v0 canvas: copy its shared stylesheet (`of.css`) and its `Sidebar` artboard, so the shell is identical.
-3. **Artboards:** one per screen, each a page artboard (`expand: fill`, 1440 wide) marked interactive, wrapped in the app shell with the right sidebar item active. Name them after the screens. Group them with title notes: main flow, states, shared components.
+3. **Artboards, mobile first:** two per screen, each marked interactive: first the mobile artboard (`<Screen>.mobile`, 390 wide, sidebar as a `Sheet` behind the menu button, dialogs as drawers), then the desktop page artboard (`expand: fill`, 1440 wide). Both are wrapped in the app shell with the right sidebar item active. Name them after the screens. Group them with title notes: main flow, states, shared components.
 4. **Full navigation.** Every sidebar item, button and link that leads to another screen links to its artboard. Modals, sheets, popovers, tabs, wizards and form validation work in place with component state. A screen with several states gets a tweak to switch them (as the v0 empty pages do) or one artboard per state.
 5. **Mock data.** Realistic and fictional (no real names, emails or account numbers), consistent across screens (totals equal the sum of their rows), amounts formatted at the edge. Keep the same data in `mock-data.json` in minor units.
 6. **Check it.** Walk the prototype from the first screen through every link and state, then check how it looks when the tools allow it. Fix what is broken before the handoff.

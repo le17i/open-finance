@@ -247,7 +247,7 @@ flowchart TD
 - (assumed) Workspace name, default currency and default context are editable in Settings; SPEC-001 lists editing the workspace name as out of scope.
 - (assumed) Routes `/`, `/wallets`, `/transactions`, `/bills`, `/budgets`, `/goals`, `/reports`, `/settings`, `/sign-in`, `/onboarding`.
 - Open: is the context toggle (Me / Family) global in the top bar, or per page?
-- Not drawn: the empty state of Wallets and Transactions on first use, and mobile layouts (described per pattern; the prototype artboards are desktop pages that reflow).
+- Not drawn: the empty state of Wallets and Transactions on first use, and mobile artboards. The v0 predates the mobile-first rule: its artboards are desktop pages, and mobile behavior is only described per pattern. Mobile artboards are owed before these screens are implemented.
 
 ## 12. Handoff checklist
 
