@@ -10,5 +10,13 @@ export function createFakeEmailClient(): {
   client: EmailClient
   sent: EmailMessage[]
 } {
-  throw new Error("not implemented")
+  const sent: EmailMessage[] = []
+  return {
+    sent,
+    client: {
+      async send(message) {
+        sent.push(message)
+      },
+    },
+  }
 }

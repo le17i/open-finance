@@ -14,6 +14,10 @@ const schema = z.object({
   NEXT_PUBLIC_SITE_URL: url,
   LOG_LEVEL: z.enum(LOG_LEVELS).optional(),
   SERVICE_NAME: nonEmpty.optional(),
+  RESEND_API_KEY: nonEmpty.optional(),
+  EMAIL_FROM: nonEmpty.optional(),
+  INNGEST_EVENT_KEY: nonEmpty.optional(),
+  INNGEST_SIGNING_KEY: nonEmpty.optional(),
 })
 
 /** Validated environment variables. */

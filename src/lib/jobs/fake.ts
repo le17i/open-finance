@@ -10,5 +10,13 @@ export function createFakeJobsClient(): {
   client: JobsClient
   sent: JobEvent[]
 } {
-  throw new Error("not implemented")
+  const sent: JobEvent[] = []
+  return {
+    sent,
+    client: {
+      async send(event) {
+        sent.push(event)
+      },
+    },
+  }
 }
