@@ -47,6 +47,9 @@ const inputSchema = z.object({
 })
 const ACTOR = { type: "system" } as const
 
+const errorClass = (error: unknown) =>
+  error instanceof Error ? error.constructor.name : typeof error
+
 /**
  * Creates an email layer over a provider client.
  *
@@ -80,6 +83,9 @@ export function createEmailLayer(deps: {
     },
 
     async sendMail(input) {
+      if (!deps.from) {
+        return reject("email_not_configured", "EMAIL_FROM is not set.")
+      }
       const parsed = inputSchema.safeParse(input)
       if (!parsed.success) {
         return reject("email_invalid_input", "Invalid recipient or input.")
@@ -108,12 +114,13 @@ export function createEmailLayer(deps: {
           html,
           ...(text === undefined ? {} : { text }),
         })
-      } catch {
+      } catch (error) {
         log.error({
           action: "email.send.failed",
           actor: ACTOR,
           message: "Email could not be sent",
-          data: { template: name },
+          // The class only: provider messages can echo the recipient.
+          data: { template: name, errorName: errorClass(error) },
         })
         return err("email_provider_failed", "The email could not be sent.")
       }

@@ -77,7 +77,24 @@ const SERVER_FROM_LAYER = {
     "Tool layers may import only `@/server/env` and `@/server/observability`.",
 }
 
-const restricted = (...patterns) => ["error", { patterns }]
+/** Tool layers and the logger are used through their index only. */
+const LAYER_PRIVATE = {
+  group: [
+    "@/lib/email/*",
+    "!@/lib/email/index",
+    "@/lib/jobs/*",
+    "!@/lib/jobs/index",
+    "@/server/observability/*",
+    "!@/server/observability/index",
+  ],
+  message:
+    "Import a tool layer or the logger through its index: `@/lib/email`, `@/lib/jobs`, `@/server/observability`.",
+}
+
+const restricted = (...patterns) => [
+  "error",
+  { patterns: [...patterns, LAYER_PRIVATE] },
+]
 
 const eslintConfig = defineConfig([
   ...nextVitals,
