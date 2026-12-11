@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Empty page · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root of-app {{themeClass}}">
+<div class="of-shell-side"><dc-import name="Sidebar" active="{{ active }}" dark="{{ dark }}" hint-size="248px,900px"></dc-import></div>
+<main class="of-main">
+<header class="of-topbar">
+<h1 class="of-h" style="font-size: 22px; line-height: 28px; flex: 1">{{title}}</h1>
+<sc-if value="{{ hasAction }}" hint-placeholder-val="{{ true }}"><a class="of-btn" href="{{actionHref}}"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>{{actionLabel}}</a></sc-if>
+</header>
+<div class="of-content">
+<sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}">
+<div class="of-card" aria-busy="true" aria-label="Loading">
+<div class="of-skel" style="height: 20px; width: 30%"></div>
+<div class="of-skel" style="height: 44px"></div><div class="of-skel" style="height: 44px"></div><div class="of-skel" style="height: 44px"></div>
+</div>
+</sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+<div role="alert" class="of-card" style="border-color: var(--destructive); flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap">
+<span><b style="color: var(--destructive)">We couldn't load {{lowerTitle}}.</b><br><span class="of-muted">Check your connection and try again.</span></span>
+<button class="of-btn outline" type="button">Try again</button>
+</div>
+</sc-if>
+<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ true }}">
+<div class="of-empty" style="padding: 80px 24px">
+<div class="of-empty-icon"><svg class="of-icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="{{iconD}}"></path></svg></div>
+<h2 class="of-h" style="font-size: 20px; line-height: 28px">{{emptyTitle}}</h2>
+<p class="of-muted" style="margin: 0; max-width: 440px">{{desc}}</p>
+<sc-if value="{{ hasAction }}" hint-placeholder-val="{{ true }}"><a class="of-btn" href="{{actionHref}}">{{actionLabel}}</a></sc-if>
+<sc-if value="{{ noAction }}" hint-placeholder-val="{{ false }}"><a class="of-btn outline" href="Dashboard.dc.html">Back to dashboard</a></sc-if>
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":null},"pageTitle":{"editor":null},"emptyTitle":{"editor":null},"desc":{"editor":null},"actionLabel":{"editor":null},"actionHref":{"editor":null},"iconD":{"editor":null},"view":{"editor":"enum","options":["empty","loading","error"],"default":"empty"},"dark":{"editor":"boolean","default":false},"$preview":{"width":1192,"height":700}}'>
+class Component extends DCLogic {
+renderVals() {
+const p = this.props;
+const v = p.view ?? 'empty';
+const title = p.pageTitle ?? 'Bills';
+const label = p.actionLabel ?? '';
+return {
+themeClass: p.dark ? 'dark' : '', dark: !!p.dark,
+active: p.active ?? 'bills', title, lowerTitle: title.toLowerCase(),
+emptyTitle: p.emptyTitle ?? 'No bills yet',
+desc: p.desc ?? 'Track every bill and never pay late.',
+actionLabel: label, actionHref: p.actionHref ?? '#', hasAction: !!label, noAction: !label,
+iconD: p.iconD ?? 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+isLoading: v === 'loading', isError: v === 'error', isEmpty: v === 'empty'
+};
+}
+}
+</script>
+</body>
+</html>

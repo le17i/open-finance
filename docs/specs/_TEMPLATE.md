@@ -80,7 +80,7 @@ Rules that hold regardless of the screen. Number them so the ADR and tests can r
 
 ## 9. Experience (optional)
 
-Figma links, wireframes, or a description of the states: empty, loading, error, success.
+Figma links, wireframes, or a description of the states: empty, loading, error, success. For a feature with UI the detailed design is written afterwards with `/write-design <id>` (`docs/designs/`); keep this section at product level.
 
 ### Flow diagram
 

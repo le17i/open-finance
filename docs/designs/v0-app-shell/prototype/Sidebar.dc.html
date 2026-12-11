@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root of-side {{themeClass}}" style="min-height: 900px; height: 100%; background: var(--sidebar)">
+<a href="Dashboard.dc.html" class="of-row" style="padding: 8px; gap: 10px; flex-wrap: nowrap">
+<span style="width: 32px; height: 32px; border-radius: var(--radius-lg); background: var(--sidebar-primary); color: var(--sidebar-primary-foreground); display: grid; place-items: center; flex: none">
+<svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg></span>
+<span style="display: flex; flex-direction: column; line-height: 18px"><b class="of-h" style="font-size: 15px">Open Finance</b><span class="of-muted" style="font-size: 12px">Ana's finances</span></span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+<div class="of-nav-group">{{g.label}}</div>
+<sc-for list="{{ g.items }}" as="it" hint-placeholder-count="2">
+<a href="{{it.href}}" class="{{it.cls}}" aria-current="{{it.current}}">
+<svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{it.d}}"></path></svg>
+<span style="flex: 1">{{it.label}}</span>
+<sc-if value="{{ it.hasBadge }}" hint-placeholder-val="{{ false }}"><span class="of-badge solid">{{it.badge}}</span></sc-if>
+</a>
+</sc-for>
+</sc-for>
+</nav>
+<div style="border-top: 1px solid var(--sidebar-border); padding-top: 8px; display: flex; flex-direction: column; gap: 2px">
+<a href="Settings.dc.html" class="{{settingsCls}}" aria-current="{{settingsCurrent}}">
+<svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>
+<span>Settings</span></a>
+<div class="of-row" style="padding: 8px; gap: 10px; flex-wrap: nowrap">
+<span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: var(--sidebar-accent); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex: none">AS</span>
+<span style="display: flex; flex-direction: column; line-height: 18px; min-width: 0; flex: 1"><b style="font-size: 13px">Ana Souza</b><span class="of-muted" style="font-size: 12px">Owner</span></span>
+<a href="Main.dc.html" class="of-btn ghost icon" aria-label="Sign out" title="Sign out"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg></a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["dashboard","wallets","transactions","bills","budgets","goals","reports","settings"],"default":"dashboard"},"dark":{"editor":"boolean","default":false},"$preview":{"width":248,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.active ?? 'dashboard';
+const I = {
+dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+wallets: 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4',
+transactions: 'M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4',
+bills: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+budgets: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+goals: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+reports: 'M3 3v16a2 2 0 0 0 2 2h16M19 9l-5 5-4-4-3 3'
+};
+const item = (key, label, badge) => ({ label, href: key.charAt(0).toUpperCase() + key.slice(1) + '.dc.html', d: I[key], cls: a === key ? 'of-nav-item active' : 'of-nav-item', current: a === key ? 'page' : 'false', hasBadge: !!badge, badge: badge || '' });
+return {
+themeClass: this.props.dark ? 'dark' : '',
+groups: [
+{ label: 'Overview', items: [item('dashboard', 'Dashboard')] },
+{ label: 'Money', items: [item('wallets', 'Wallets'), item('transactions', 'Transactions'), item('bills', 'Bills')] },
+{ label: 'Plan', items: [item('budgets', 'Budgets'), item('goals', 'Goals')] },
+{ label: 'Insights', items: [item('reports', 'Reports')] }
+],
+settingsCls: a === 'settings' ? 'of-nav-item active' : 'of-nav-item',
+settingsCurrent: a === 'settings' ? 'page' : 'false'
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root of-app {{themeClass}}">
+<div class="of-shell-side"><dc-import name="Sidebar" active="dashboard" dark="{{ dark }}" hint-size="248px,900px"></dc-import></div>
+<main class="of-main">
+<header class="of-topbar">
+<h1 class="of-h" style="font-size: 22px; line-height: 28px; flex: 1">Dashboard</h1>
+<div class="of-tabs" role="group" aria-label="Context">
+<button class="of-tab" type="button" aria-selected="{{meSel}}" onClick="{{ setMe }}">Me</button>
+<button class="of-tab" type="button" aria-selected="{{famSel}}" onClick="{{ setFam }}">Family</button>
+</div>
+<span class="of-btn outline sm">December 2026</span>
+<a class="of-btn" href="Transactions.dc.html"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add transaction</a>
+</header>
+<div class="of-content">
+<section class="of-kpis" aria-label="Summary">
+<div class="of-card" style="gap: 6px; position: relative">
+<div class="of-row of-muted" style="justify-content: space-between">Money in hand
+<button class="of-btn ghost icon sm" type="button" aria-label="How is this calculated?" aria-expanded="{{popOpen}}" onClick="{{ togglePop }}" style="width: 28px; min-height: 28px"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg></button></div>
+<b class="of-h" style="font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums">{{d.hand}}</b>
+<span class="of-muted" style="font-size: 12px">Bank accounts only</span>
+<sc-if value="{{ popOpen }}" hint-placeholder-val="{{ false }}">
+<div class="of-pop" role="dialog" aria-label="How is this calculated?" style="position: absolute; top: 48px; left: 16px; width: 300px; z-index: 5; display: flex; flex-direction: column; gap: 8px">
+<b>How is this calculated?</b>
+<span class="of-muted">Money in hand counts bank accounts only. Card purchases count when you pay the invoice; investments are kept apart.</span>
+<sc-for list="{{ d.banks }}" as="bk" hint-placeholder-count="2"><div class="of-row" style="justify-content: space-between"><span>{{bk.name}}</span><span class="of-num">{{bk.amount}}</span></div></sc-for>
+<a href="Wallets.dc.html" style="text-decoration: underline">See wallets</a>
+</div>
+</sc-if>
+</div>
+<div class="of-card" style="gap: 6px"><span class="of-muted">Spent this month</span><b class="of-h" style="font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums">{{d.spent}}</b><span class="of-muted" style="font-size: 12px">{{d.spentDelta}}</span></div>
+<div class="of-card" style="gap: 6px"><span class="of-muted">Income this month</span><b class="of-h" style="font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums">{{d.income}}</b><span class="of-muted" style="font-size: 12px">{{d.incomeNote}}</span></div>
+<div class="of-card" style="gap: 6px"><span class="of-muted">Invested</span><b class="of-h" style="font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums">{{d.invested}}</b><span class="of-muted" style="font-size: 12px">↑ R$ 412.80 yield this month</span></div>
+</section>
+
+<section class="of-grid2">
+<div class="of-card">
+<div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Income and spending</h2><p class="of-muted" style="margin: 0">Last 6 months · {{ctxLabel}}</p></div>
+<div style="display: flex; align-items: flex-end; gap: 16px; height: 200px; border-bottom: 1px solid var(--border); padding: 0 4px" role="img" aria-label="{{barsAlt}}">
+<sc-for list="{{ d.months }}" as="m" hint-placeholder-count="6">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end">
+<div style="display: flex; gap: 3px; align-items: flex-end; height: 170px; width: 100%; justify-content: center">
+<div style="width: 40%; background: var(--chart-2); border-radius: var(--radius-sm) var(--radius-sm) 0 0; height: {{m.inH}}"></div>
+<div style="width: 40%; background: var(--chart-4); border-radius: var(--radius-sm) var(--radius-sm) 0 0; height: {{m.outH}}"></div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; padding: 0 4px; margin-top: -8px"><sc-for list="{{ d.months }}" as="m" hint-placeholder-count="6"><span class="of-muted" style="flex: 1; text-align: center; font-size: 12px">{{m.label}}</span></sc-for></div>
+<div class="of-row" style="font-size: 12px; gap: 16px"><span class="of-row" style="gap: 6px"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--chart-2)"></span>Income</span><span class="of-row" style="gap: 6px"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--chart-4)"></span>Spending</span></div>
+</div>
+
+<div class="of-card">
+<div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Spending by category</h2><p class="of-muted" style="margin: 0">December 2026 · {{ctxLabel}}</p></div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ d.cats }}" as="c" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) 100px; gap: 12px; align-items: center">
+<span>{{c.name}}</span>
+<div class="of-track" style="height: 12px"><div style="height: 12px; border-radius: 999px; background: var(--chart-3); width: {{c.w}}"></div></div>
+<span class="of-num">{{c.amount}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section class="of-grid2">
+<div class="of-card">
+<div class="of-row" style="justify-content: space-between"><h2 class="of-h" style="font-size: 16px; line-height: 24px">Recent transactions</h2><a href="Transactions.dc.html" class="of-btn ghost sm">View all</a></div>
+<div class="of-tablebox"><table class="of-table" style="min-width: 420px">
+<thead><tr><th>Date</th><th>Description</th><th class="of-num">Amount</th></tr></thead>
+<tbody><sc-for list="{{ d.recent }}" as="r" hint-placeholder-count="5"><tr><td class="of-muted">{{r.date}}</td><td>{{r.desc}}<br><span class="of-muted" style="font-size: 12px">{{r.wallet}}</span></td><td class="of-num">{{r.amount}}</td></tr></sc-for></tbody>
+</table></div>
+</div>
+<div class="of-card">
+<h2 class="of-h" style="font-size: 16px; line-height: 24px">Upcoming bills</h2>
+<div class="of-empty" style="padding: 32px 16px; flex: 1; justify-content: center">
+<div class="of-empty-icon"><svg class="of-icon lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path></svg></div>
+<b>No bills yet</b>
+<span class="of-muted" style="max-width: 320px">Add rent, utilities and subscriptions to see what is due this week.</span>
+<a class="of-btn outline sm" href="Bills.dc.html">Add a bill</a>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { ctx: 'me', pop: false }; }
+renderVals() {
+const fam = this.state.ctx === 'family';
+const mk = (vals) => vals.map(([label, i, o]) => ({ label, inH: Math.round(i / 12000 * 170) + 'px', outH: Math.round(o / 12000 * 170) + 'px' }));
+const me = {
+hand: 'R$ 12,480.00', spent: 'R$ 3,215.40', spentDelta: '↑ 8% vs November', income: 'R$ 9,800.00', incomeNote: '1 salary received', invested: 'R$ 25,300.00',
+banks: [{ name: 'Nubank checking', amount: 'R$ 8,230.00' }, { name: 'Itaú savings', amount: 'R$ 4,250.00' }],
+months: mk([['Jul', 9800, 6100], ['Aug', 9800, 7420], ['Sep', 10400, 6880], ['Oct', 9800, 8150], ['Nov', 9800, 6960], ['Dec', 9800, 3215]]),
+cats: [['Housing', 2400, '100%'], ['Groceries', 412.35, '17%'], ['Transport', 228.9, '10%'], ['Leisure', 124.15, '5%'], ['Health', 50, '2%']].map(([name, v, w]) => ({ name, w, amount: 'R$ ' + v.toLocaleString('en-US', { minimumFractionDigits: 2 }) })),
+recent: [['Dec 05', 'Rent', 'Nubank checking', '−R$ 2,400.00'], ['Dec 04', 'Supermarket', 'Itaú Visa', '−R$ 412.35'], ['Dec 03', 'Uber', 'Itaú Visa', '−R$ 38.90'], ['Dec 01', 'Salary', 'Nubank checking', '+R$ 9,800.00'], ['Nov 29', 'Cinema', 'Itaú Visa', '−R$ 64.00']].map(([date, desc, wallet, amount]) => ({ date, desc, wallet, amount }))
+};
+const family = Object.assign({}, me, {
+hand: 'R$ 21,940.00', spent: 'R$ 5,870.10', spentDelta: '↑ 3% vs November', income: 'R$ 16,300.00', incomeNote: '2 salaries received', invested: 'R$ 25,300.00',
+banks: [{ name: 'Nubank checking', amount: 'R$ 8,230.00' }, { name: 'Itaú savings', amount: 'R$ 4,250.00' }, { name: 'Family account (Bradesco)', amount: 'R$ 9,460.00' }],
+months: mk([['Jul', 16300, 11200], ['Aug', 16300, 12100], ['Sep', 16900, 10900], ['Oct', 16300, 11800], ['Nov', 16300, 11050], ['Dec', 16300, 5870]])
+});
+const d = fam ? family : me;
+return {
+themeClass: this.props.dark ? 'dark' : '', dark: !!this.props.dark, d,
+ctxLabel: fam ? 'family' : 'me',
+meSel: fam ? 'false' : 'true', famSel: fam ? 'true' : 'false',
+setMe: () => this.setState({ ctx: 'me' }), setFam: () => this.setState({ ctx: 'family' }),
+popOpen: this.state.pop, togglePop: () => this.setState({ pop: !this.state.pop }),
+barsAlt: 'Income and spending per month, ' + (fam ? 'family' : 'me') + '. December spending so far ' + d.spent + '.'
+};
+}
+}
+</script>
+</body>
+</html>

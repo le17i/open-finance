@@ -3,7 +3,7 @@
 Every feature is driven by the **`staff` agent**, from an approved spec to an open pull request. The staff agent plans, delegates to the specialist agents and verifies; it does not skip gates.
 
 ```
-SPEC ──► FEATURE PR (draft) ──► ADR (Draft) ──► human approval ──► ADR (Accepted), same PR
+SPEC ──► [DESIGN, manual, features with UI] ──► FEATURE PR (draft) ──► ADR (Draft) ──► human approval ──► ADR (Accepted), same PR
                                                                    │
   ┌──────────────────────────────────────────── for each ADR phase ┘
   ▼
@@ -23,14 +23,15 @@ SPEC ──► FEATURE PR (draft) ──► ADR (Draft) ──► human approval
 | # | Step | Owner | Input | Output | Gate |
 |---|---|---|---|---|---|
 | 1 | Spec | Human (product), using `/write-spec` | idea | spec per [`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md): in `repo` mode `docs/specs/SPEC-NNN-<slug>.md` on `feat/<feature>` with a **draft PR** opened right away; in `linear` mode the spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
-| 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `observability`, `qa` as needed) | spec in `Ready for ADR`: the spec PR/branch (`repo`) or a Linear id such as `staff LIN-123` (`linear`) | `docs/adr/NNNN-<slug>.md` with status `Draft`, committed on the feature branch (in `linear` mode `staff` creates the branch and opens the draft PR here): decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan, observability (signals, product metrics, alerts, dashboards) (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos, Mermaid diagrams for the data model, flows and statuses (`docs/DIAGRAMS.md`) | complete per the ADR checklist |
+| 1b | Design (features with a web UI) | Human, calling `/write-design <id>` **manually** after the spec is written | spec in `Ready for ADR`: the spec branch (`repo`) or a Linear id (`linear`) | a **prototype** in Claude Design (one artboard per screen, full navigation, mock data, on the Open Finance design system) and a **handoff** from `docs/designs/_TEMPLATE.md` (screens, flows, states, shadcn components, forms, copy, accessibility, Mermaid flows) with `mock-data.json` and the exported artboards. `repo`: `docs/designs/SPEC-NNN-<slug>/` on the spec's branch, linked in the draft PR; `linear`: a Linear document attached to the issue | handoff checklist, section 12, and the human's review of the prototype. Optional: skipped when the feature has no UI. `staff` and `/write-spec` never start it |
+| 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `observability`, `qa` as needed) | spec in `Ready for ADR`: the spec PR/branch (`repo`) or a Linear id such as `staff LIN-123` (`linear`), plus the design if step 1b was done | `docs/adr/NNNN-<slug>.md` with status `Draft`, committed on the feature branch (in `linear` mode `staff` creates the branch and opens the draft PR here): decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan, observability (signals, product metrics, alerts, dashboards) (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos, Mermaid diagrams for the data model, flows and statuses (`docs/DIAGRAMS.md`) | complete per the ADR checklist |
 | 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
 | 3b | Feature PR | `staff` | accepted ADR | the **draft** feature PR (`feat/<feature>` → `main`) already exists (opened with the spec in `repo` mode, with the Draft ADR in `linear` mode) and now holds the accepted ADR (`📝 docs(adr): ...` commit); `staff` updates its body (ADR link, phases, small PR list). It collects the small PRs; no implementation is pushed to it directly | PR title passes commitlint |
 | 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase, delivered as one or more **small PRs** | see 4a to 4f |
-| 4a | Tests (red) | `qa` | the phase's TDD plan | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
+| 4a | Tests (red) | `qa` | the phase's TDD plan, and the design's states when one exists | failing tests, one per AC/BR in the phase | tests fail **only** for the right reason |
 | 4b | Backend | `backend` | red tests | data layer (schema, migrations, RLS), authentication and authorization, Server Actions, service functions, Inngest, Resend | backend tests green |
 | 4c | MCP | `mcp` | red tests + backend services | MCP tools from ADR section 4.4 (new or extended), `docs/mcp/TOOLS.md` updated | MCP tests green |
-| 4d | Frontend | `frontend` | red tests + backend contracts | UI, UX, forms, accessibility | component and E2E tests green |
+| 4d | Frontend | `frontend` | red tests + backend contracts + the design, when one exists | UI, UX, forms, accessibility, matching the design's screens, states and components | component and E2E tests green |
 | 4e | Observability | `observability` | green phase + ADR section 8 | logs, spans, metrics, error reporting, alerts and dashboards for the phase's surfaces | observability tests green, no PII in telemetry |
 | 4f | Small PR | `staff` | green phase slice | small PR (`feat/<feature>-p<N>-<slug>` → `feat/<feature>`), about 400 changed lines at most, one concern, red-test commit before the implementation commit; a human reviews and merges it into the feature PR | checks green on the small PR; the feature PR's to-dos updated |
 | 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
@@ -64,7 +65,7 @@ Workflow checks on top of those:
 
 | Tool | What it enforces |
 |---|---|
-| `drizzle-kit check` | schema and migrations are consistent |
+| schema drift test (`src/db/schema/*.int.test.ts`) | the Drizzle schema matches the database built from `supabase/migrations` (migrations are hand-written SQL, see ADR-0001) |
 | `supabase db lint` | SQL and RLS issues |
 | `check:adr` script | every PR that creates `src/features/<x>` references an `Accepted` ADR |
 | `check:ac-coverage` script | every `AC-n` in the ADR appears in some test name |
@@ -72,6 +73,10 @@ Workflow checks on top of those:
 | commitlint (`commitlint-config-gitmoji`) | commit messages (husky `commit-msg` hook) and PR titles (CI) follow `docs/COMMITS.md` |
 
 `check:adr` and `check:ac-coverage` still need to be written. They can be the first platform feature to go through this workflow.
+
+## Where the design lives
+
+A feature with a web UI can have a design, made after the spec and before the ADR. The human runs `/write-design SPEC-012` (or `/write-design LIN-123`) by hand; nothing calls it automatically, so a feature without a design still goes through the workflow. It produces a clickable prototype in Claude Design and a handoff that agents implement: `docs/designs/SPEC-NNN-<slug>/handoff.md` with `mock-data.json` and `prototype/` on `feat/<feature>` in `repo` mode, a Linear document attached to the issue in `linear` mode ([`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md)). When it exists, `staff` bases ADR section 4.5 on the handoff, `qa` turns its states into tests, and `frontend` implements it. When the spec has a web UI and no design exists, `staff` says so in its Phase A report and continues. All UI is shadcn with the theme in `src/app/globals.css`, Tailwind for layout, and the app-level patterns in [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md); every design starts from the v0 app shell in [`docs/designs/v0-app-shell/`](designs/v0-app-shell/).
 
 ## Where the spec lives
 
@@ -103,7 +108,7 @@ supabase/
   migrations/
   tests/            # pgTAP
 e2e/                # Playwright
-docs/               # ARCHITECTURE, CONVENTIONS, DOMAIN, specs, adr, mcp, templates
+docs/               # ARCHITECTURE, CONVENTIONS, DOMAIN, DESIGN_SYSTEM, specs, designs, adr, mcp, templates
 .claude/agents/     # specialist agents
 .github/            # PR template, workflows
 ```
@@ -119,7 +124,7 @@ claude --agent staff
 > "staff SPEC-012"        (repo mode: finds the `feat/spec-012-*` branch `/write-spec` created and its draft PR, continues there)
 > "staff LIN-123"          (linear mode: fetches the spec from Linear, creates `feat/lin-123-<slug>` and the draft PR)
 
-`/write-spec` never starts `staff`: the human approves the spec first. In `linear` mode `/write-spec` creates no branch or PR; `staff` creates both.
+`/write-spec` never starts `staff`, and neither starts `/write-design`: the human approves the spec first and, for a feature with UI, calls `/write-design <id>` before `staff <id>`. In `linear` mode `/write-spec` creates no branch or PR; `staff` creates both.
 
 The `staff` agent drafts the ADR on the feature branch and **stops** for human approval. Once the ADR is `Accepted`, ask it to continue: it updates the draft feature PR, runs every phase through `qa` → `backend` → `mcp` / `frontend` → `observability`, opens a small PR per delivery and waits for you to review and merge it into the feature PR, checks the to-dos, runs the project checks, calls `auditor`, loops on findings, and marks the feature PR ready for review. It stops for the review of each small PR, for a decision the ADR does not cover, and for the final merge.
 
