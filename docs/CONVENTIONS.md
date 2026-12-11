@@ -38,6 +38,7 @@ Good practices for everyday code. Structure and import rules are in [`ARCHITECTU
 
 - Money is `bigint` minor units + ISO 4217 currency. Never `number` floats, never math on formatted strings.
 - Put money math in `rules.ts` or `src/lib/money.ts` and unit test it.
+- Supported currencies: `BRL` and `USD`. Supported locales: `en-US` and `pt-BR` (a user preference).
 - Format only in the UI with `Intl.NumberFormat(locale, { style: "currency", currency })`. Numbers in tables are right-aligned with `tabular-nums`.
 - Store timestamps as `timestamptz` (UTC). Store due dates and statement dates as `date` (no time). Compute "today" and month boundaries in the user's time zone.
 

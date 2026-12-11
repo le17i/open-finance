@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reports · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="min-height: 800px">
+<dc-import name="EmptyPage" active="reports" page-title="Reports" empty-title="Reports are coming soon" desc="Monthly reports written by AI agents, with your spending trends and what changed. They will also arrive by email." action-label="" action-href="" icon-d="M3 3v16a2 2 0 0 0 2 2h16M19 9l-5 5-4-4-3 3" view="{{ view }}" dark="{{ dark }}" hint-size="100%,800px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["empty","loading","error"],"default":"empty"},"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return { view: this.props.view ?? 'empty', dark: !!this.props.dark }; }
+}
+</script>
+</body>
+</html>

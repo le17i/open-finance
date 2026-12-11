@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bills · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="min-height: 800px">
+<dc-import name="EmptyPage" active="bills" page-title="Bills" empty-title="No bills yet" desc="Add rent, utilities and subscriptions with their due dates, and get a reminder before each one." action-label="Add bill" action-href="Transactions.dc.html" icon-d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" view="{{ view }}" dark="{{ dark }}" hint-size="100%,800px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["empty","loading","error"],"default":"empty"},"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return { view: this.props.view ?? 'empty', dark: !!this.props.dark }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transactions · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root of-app {{themeClass}}">
+<div class="of-shell-side"><dc-import name="Sidebar" active="transactions" dark="{{ dark }}" hint-size="248px,900px"></dc-import></div>
+<main class="of-main">
+<header class="of-topbar">
+<h1 class="of-h" style="font-size: 22px; line-height: 28px; flex: 1">Transactions</h1>
+<button class="of-btn" type="button"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add transaction</button>
+</header>
+<div class="of-content">
+<div class="of-card" style="padding: 16px">
+<div class="of-row" style="gap: 8px">
+<div style="position: relative; flex: 1 1 220px; max-width: 320px">
+<svg class="of-icon of-muted" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: 10px; top: 10px"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+<input class="of-input" style="padding-left: 34px" placeholder="Search transactions" aria-label="Search transactions" value="{{q}}" onInput="{{ setQ }}">
+</div>
+<div class="of-tabs" role="group" aria-label="Type">
+<sc-for list="{{ types }}" as="t" hint-placeholder-count="3"><button class="of-tab" type="button" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for>
+</div>
+<select class="of-input" aria-label="Wallet" style="width: auto" onChange="{{ setWallet }}">
+<option value="">All wallets</option><option>Nubank checking</option><option>Itaú savings</option><option>Itaú Visa</option>
+</select>
+<span class="of-btn outline sm">December 2026</span>
+</div>
+<sc-if value="{{ hasFilters }}" hint-placeholder-val="{{ false }}">
+<div class="of-row" style="gap: 6px"><span class="of-muted" style="font-size: 12px">Filters:</span>
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="1"><span class="of-badge solid">{{c}}</span></sc-for>
+<button class="of-btn ghost sm" type="button" onClick="{{ clear }}">Clear filters</button></div>
+</sc-if>
+<sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}">
+<div class="of-tablebox"><table class="of-table">
+<thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Wallet</th><th>Status</th><th class="of-num">Amount</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<tr class="clickable" onClick="{{r.open}}">
+<td class="of-muted" style="white-space: nowrap">{{r.date}}</td>
+<td><button type="button" onClick="{{r.open}}" style="all: unset; cursor: pointer; font-weight: 500">{{r.desc}}</button></td>
+<td>{{r.cat}}</td><td>{{r.wallet}}</td>
+<td><span class="{{r.statusCls}}">{{r.status}}</span></td>
+<td class="of-num">{{r.amount}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table></div>
+<div class="of-row of-muted" style="justify-content: space-between; font-size: 13px"><span>{{countText}}</span><span class="of-row"><button class="of-btn outline sm" type="button" disabled>Previous</button><button class="of-btn outline sm" type="button" disabled>Next</button></span></div>
+</sc-if>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
+<div class="of-empty" style="border-style: solid">
+<div class="of-empty-icon"><svg class="of-icon lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></div>
+<b class="of-h" style="font-size: 16px">No results</b>
+<span class="of-muted">No transactions match these filters in December 2026.</span>
+<button class="of-btn outline" type="button" onClick="{{ clear }}">Clear filters</button>
+</div>
+</sc-if>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+<div class="of-overlay" style="justify-content: flex-end; padding: 0" onClick="{{ closeSheet }}"></div>
+<aside class="of-sheet" role="dialog" aria-modal="true" aria-labelledby="tx-title">
+<div class="of-row" style="justify-content: space-between; flex-wrap: nowrap"><h2 id="tx-title" class="of-h" style="font-size: 18px">{{sel.desc}}</h2><button class="of-btn ghost icon" type="button" aria-label="Close" onClick="{{ closeSheet }}"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button></div>
+<b class="of-h" style="font-size: 28px; line-height: 36px; font-variant-numeric: tabular-nums">{{sel.amount}}</b>
+<dl style="margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 12px 16px">
+<dt class="of-muted">Date</dt><dd style="margin: 0">{{sel.date}}, 2026</dd>
+<dt class="of-muted">Wallet</dt><dd style="margin: 0">{{sel.wallet}}</dd>
+<dt class="of-muted">Category</dt><dd style="margin: 0">{{sel.cat}}</dd>
+<dt class="of-muted">Status</dt><dd style="margin: 0">{{sel.status}}</dd>
+<dt class="of-muted">Repeats</dt><dd style="margin: 0">{{sel.repeat}}</dd>
+<dt class="of-muted">Visible to</dt><dd style="margin: 0">Only me</dd>
+</dl>
+<div class="of-field"><label class="of-label" for="note">Note</label><textarea id="note" class="of-input" style="min-height: 80px; padding: 8px 12px"></textarea></div>
+<div class="of-row" style="margin-top: auto; justify-content: space-between"><button class="of-btn destructive" type="button" onClick="{{ askDelete }}">Delete</button><button class="of-btn" type="button" onClick="{{ closeSheet }}">Save changes</button></div>
+</aside>
+</sc-if>
+
+<sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
+<div class="of-overlay" style="z-index: 70">
+<div class="of-card" role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-desc" style="width: 100%; max-width: 420px">
+<h2 id="del-title" class="of-h" style="font-size: 18px">Delete “{{sel.desc}}”?</h2>
+<p id="del-desc" class="of-muted" style="margin: 0">The transaction is removed from {{sel.wallet}} and from your reports. This cannot be undone.</p>
+<div class="of-row" style="justify-content: flex-end"><button class="of-btn outline" type="button" onClick="{{ cancelDelete }}">Cancel</button><button class="of-btn destructive" type="button" onClick="{{ doDelete }}">Delete</button></div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+const T = (id, date, desc, cat, wallet, type, amount, status, repeat) => ({ id, date, desc, cat, wallet, type, amount, status, repeat });
+this.state = { q: '', type: 'all', wallet: '', sel: null, confirm: false, list: [
+T(1, 'Dec 05', 'Rent', 'Housing', 'Nubank checking', 'out', 2400, 'Paid', 'Monthly'),
+T(2, 'Dec 04', 'Supermarket', 'Groceries', 'Itaú Visa', 'out', 412.35, 'Paid', 'No'),
+T(3, 'Dec 03', 'Uber', 'Transport', 'Itaú Visa', 'out', 38.9, 'Paid', 'No'),
+T(4, 'Dec 03', 'Fuel', 'Transport', 'Itaú Visa', 'out', 190, 'Paid', 'No'),
+T(5, 'Dec 02', 'Pharmacy', 'Health', 'Nubank checking', 'out', 50, 'Paid', 'No'),
+T(6, 'Dec 01', 'Salary', 'Income', 'Nubank checking', 'in', 9800, 'Received', 'Monthly'),
+T(7, 'Dec 01', 'Streaming', 'Leisure', 'Itaú Visa', 'out', 60.15, 'Paid', 'Monthly'),
+T(8, 'Dec 01', 'Cinema', 'Leisure', 'Itaú Visa', 'out', 64, 'Paid', 'No'),
+T(9, 'Dec 01', 'Savings transfer', 'Internal movement', 'Itaú savings', 'in', 500, 'Received', 'Monthly')
+] };
+}
+renderVals() {
+const s = this.state;
+const fmt = (t) => (t.type === 'in' ? '+' : '−') + 'R$ ' + t.amount.toLocaleString('en-US', { minimumFractionDigits: 2 });
+const rows = s.list.filter((t) => (!s.q || t.desc.toLowerCase().includes(s.q.toLowerCase())) && (s.type === 'all' || t.type === s.type) && (!s.wallet || t.wallet === s.wallet))
+.map((t) => Object.assign({}, t, { amount: fmt(t), statusCls: t.status === 'Paid' ? 'of-badge' : 'of-badge solid', open: () => this.setState({ sel: t.id }) }));
+const chips = [];
+if (s.q) chips.push('Search: ' + s.q);
+if (s.type !== 'all') chips.push(s.type === 'in' ? 'Income' : 'Outcome');
+if (s.wallet) chips.push(s.wallet);
+const selT = s.list.find((t) => t.id === s.sel);
+return {
+themeClass: this.props.dark ? 'dark' : '', dark: !!this.props.dark,
+q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+setWallet: (e) => this.setState({ wallet: e.target.value }),
+types: [['all', 'All'], ['in', 'Income'], ['out', 'Outcome']].map(([k, l]) => ({ label: l, sel: s.type === k ? 'true' : 'false', pick: () => this.setState({ type: k }) })),
+hasFilters: chips.length > 0, chips, clear: () => this.setState({ q: '', type: 'all', wallet: '' }),
+rows, hasRows: rows.length > 0, noRows: rows.length === 0, countText: 'Showing ' + rows.length + ' of ' + s.list.length + ' transactions',
+sheetOpen: !!selT, sel: selT ? Object.assign({}, selT, { amount: fmt(selT) }) : { desc: '', amount: '', wallet: '' },
+closeSheet: () => this.setState({ sel: null }),
+confirmOpen: s.confirm, askDelete: () => this.setState({ confirm: true }), cancelDelete: () => this.setState({ confirm: false }),
+doDelete: () => this.setState({ confirm: false, sel: null, list: s.list.filter((t) => t.id !== s.sel) })
+};
+}
+}
+</script>
+</body>
+</html>

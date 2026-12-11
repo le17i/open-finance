@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings · Open Finance</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./of.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Roboto:wght@500;600&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="of-root of-app {{themeClass}}">
+<div class="of-shell-side"><dc-import name="Sidebar" active="settings" dark="{{ dark }}" hint-size="248px,900px"></dc-import></div>
+<main class="of-main">
+<header class="of-topbar"><h1 class="of-h" style="font-size: 22px; line-height: 28px; flex: 1">Settings</h1></header>
+<div class="of-content" style="max-width: 880px; margin: 0">
+<div class="of-tabs" role="tablist" aria-label="Settings sections">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><button class="of-tab" role="tab" type="button" aria-selected="{{t.sel}}" onClick="{{t.pick}}">{{t.label}}</button></sc-for>
+</div>
+
+<sc-if value="{{ isProfile }}" hint-placeholder-val="{{ true }}">
+<section class="of-card" role="tabpanel" aria-label="Profile">
+<div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Profile</h2><p class="of-muted" style="margin: 0">From your Google account. Change it there.</p></div>
+<div class="of-row" style="gap: 16px"><span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 999px; background: var(--muted); display: grid; place-items: center; font-weight: 600">AS</span>
+<span style="display: flex; flex-direction: column"><b>Ana Souza</b><span class="of-muted">ana.souza@example.com</span></span></div>
+<div class="of-row" style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: 16px"><span class="of-muted">Signed in with Google</span><a class="of-btn outline" href="Main.dc.html">Sign out</a></div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isWorkspace }}" hint-placeholder-val="{{ false }}">
+<form class="of-card" role="tabpanel" aria-label="Workspace" onSubmit="{{ save }}">
+<div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Workspace</h2><p class="of-muted" style="margin: 0">Shared settings for everyone in this workspace.</p></div>
+<div class="of-field"><label class="of-label" for="wsn">Name</label><input id="wsn" class="of-input" value="{{wsName}}" onInput="{{ setWsName }}"></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<div class="of-field"><label class="of-label" for="cur">Default currency</label><select id="cur" class="of-input" onChange="{{ dirty }}"><option>BRL · Brazilian real</option><option>USD · US dollar</option></select></div>
+<div class="of-field"><label class="of-label" for="ctx">Default context</label><select id="ctx" class="of-input" onChange="{{ dirty }}"><option>Me</option><option>Family</option></select><span class="of-muted" style="font-size: 12px">What the dashboard and reports show first.</span></div>
+</div>
+<div class="of-row" style="justify-content: flex-end"><button class="of-btn" type="submit" disabled="{{ notDirty }}">Save changes</button></div>
+</form>
+<section class="of-card" style="border-color: var(--destructive)">
+<div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Danger zone</h2><p class="of-muted" style="margin: 0">Deleting the workspace removes every wallet, transaction and report. Not available yet.</p></div>
+<div><button class="of-btn destructive" type="button" disabled style="opacity: .5">Delete workspace</button></div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isMembers }}" hint-placeholder-val="{{ false }}">
+<section class="of-card" role="tabpanel" aria-label="Members">
+<div class="of-row" style="justify-content: space-between"><div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Members</h2><p class="of-muted" style="margin: 0">Who can open this workspace and what they can do.</p></div><button class="of-btn outline" type="button" disabled title="Invites come later">Invite member</button></div>
+<div class="of-tablebox"><table class="of-table" style="min-width: 480px"><thead><tr><th>Member</th><th>Role</th><th>Can</th></tr></thead><tbody>
+<tr><td><b style="font-weight: 500">Ana Souza</b> <span class="of-muted">(you)</span></td><td><span class="of-badge primary">Owner</span></td><td class="of-muted">Everything, including members and deletion</td></tr>
+</tbody></table></div>
+<p class="of-muted" style="margin: 0; font-size: 12px">Roles: owner, admin (manages members and family data), viewer (reads family data, manages their own).</p>
+</section>
+</sc-if>
+
+<sc-if value="{{ isNotif }}" hint-placeholder-val="{{ false }}">
+<section class="of-card" role="tabpanel" aria-label="Notifications">
+<div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Notifications</h2><p class="of-muted" style="margin: 0">Emails sent to ana.souza@example.com. Saved as you change them.</p></div>
+<sc-for list="{{ notifs }}" as="n" hint-placeholder-count="3">
+<div class="of-row" style="justify-content: space-between; flex-wrap: nowrap; gap: 16px; border-top: 1px solid var(--border); padding-top: 16px">
+<span id="{{n.id}}"><b style="font-weight: 500">{{n.label}}</b><br><span class="of-muted">{{n.desc}}</span></span>
+<button class="of-switch" type="button" role="switch" aria-checked="{{n.on}}" aria-labelledby="{{n.id}}" onClick="{{n.toggle}}"><span></span></button>
+</div>
+</sc-for>
+</section>
+</sc-if>
+
+<sc-if value="{{ isAppearance }}" hint-placeholder-val="{{ false }}">
+<section class="of-card" role="tabpanel" aria-label="Appearance">
+<div><h2 class="of-h" style="font-size: 16px; line-height: 24px">Appearance</h2><p class="of-muted" style="margin: 0">Theme and language for your account.</p></div>
+<span class="of-label">Theme</span>
+<div class="of-row" style="gap: 12px; align-items: stretch">
+<sc-for list="{{ themes }}" as="th" hint-placeholder-count="3"><label class="{{th.cls}}"><input type="radio" name="theme" checked="{{th.on}}" onChange="{{th.pick}}"><span><b style="font-weight: 500">{{th.label}}</b></span></label></sc-for>
+</div>
+<div class="of-field" style="border-top: 1px solid var(--border); padding-top: 16px; max-width: 360px"><label class="of-label" for="loc">Language and format</label>
+<select id="loc" class="of-input" onChange="{{ setLocale }}"><option value="en-US">English (United States)</option><option value="pt-BR">Português (Brasil)</option></select>
+<span class="of-muted" style="font-size: 12px">Example: {{localeSample}}</span></div>
+</section>
+</sc-if>
+</div>
+</main>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div class="of-toast of-pop of-row" role="status" style="gap: 12px"><svg class="of-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{toastText}}<button class="of-btn ghost sm" type="button" onClick="{{ hideToast }}">Dismiss</button></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { tab: 'profile', ws: "Ana's finances", dirty: false, theme: 'system', locale: 'en-US', toast: '', n: { bills: true, weekly: false, budget: true } }; }
+renderVals() {
+const s = this.state;
+const tabs = [['profile', 'Profile'], ['workspace', 'Workspace'], ['members', 'Members'], ['notifications', 'Notifications'], ['appearance', 'Appearance']];
+const N = [['bills', 'Bill reminders', 'An email 3 days before a bill is due.'], ['weekly', 'Weekly report', 'A summary of last week every Monday morning.'], ['budget', 'Budget alerts', 'When a budget reaches 80% and 100%.']];
+const dark = this.props.dark || s.theme === 'dark';
+return {
+themeClass: dark ? 'dark' : '', dark: !!dark,
+tabs: tabs.map(([k, l]) => ({ label: l, sel: s.tab === k ? 'true' : 'false', pick: () => this.setState({ tab: k }) })),
+isProfile: s.tab === 'profile', isWorkspace: s.tab === 'workspace', isMembers: s.tab === 'members', isNotif: s.tab === 'notifications', isAppearance: s.tab === 'appearance',
+wsName: s.ws, setWsName: (e) => this.setState({ ws: e.target.value, dirty: true }), dirty: () => this.setState({ dirty: true }), notDirty: !s.dirty,
+save: (e) => { e.preventDefault(); this.setState({ dirty: false, toast: 'Workspace saved' }); },
+notifs: N.map(([k, label, desc]) => ({ id: 'n-' + k, label, desc, on: s.n[k] ? 'true' : 'false', toggle: () => this.setState({ n: Object.assign({}, s.n, { [k]: !s.n[k] }), toast: label + (s.n[k] ? ' off' : ' on') }) })),
+themes: [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']].map(([k, l]) => ({ label: l, on: s.theme === k, cls: s.theme === k ? 'of-choice on' : 'of-choice', pick: () => this.setState({ theme: k }) })),
+setLocale: (e) => this.setState({ locale: e.target.value, toast: e.target.value === 'pt-BR' ? 'Idioma alterado para português' : 'Language changed to English' }),
+localeSample: s.locale === 'pt-BR' ? 'R$ 12.480,00 · 5 de dez. de 2026' : 'R$ 12,480.00 · Dec 5, 2026',
+toast: !!s.toast, toastText: s.toast, hideToast: () => this.setState({ toast: '' })
+};
+}
+}
+</script>
+</body>
+</html>
