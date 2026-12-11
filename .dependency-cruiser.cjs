@@ -31,6 +31,44 @@ const levelRules = Object.entries(FEATURE_LEVELS).flatMap(([name, level]) => {
   ]
 })
 
+/**
+ * Every tool SDK has one importer: its layer (docs/ARCHITECTURE.md, section 8).
+ * `module` matches a resolved package under node_modules or an unresolved name.
+ */
+const TOOL_LAYERS = [
+  {
+    name: "tool-resend-only-in-email-layer",
+    module: "resend",
+    allowed: ["^src/lib/email/"],
+  },
+  {
+    name: "tool-supabase-only-in-supabase-layer",
+    module: "@supabase/[^/]+",
+    allowed: ["^src/lib/supabase/"],
+  },
+  {
+    name: "tool-inngest-only-in-jobs",
+    module: "inngest",
+    allowed: [
+      "^src/lib/jobs/",
+      "^src/features/[^/]+/jobs/",
+      "^src/features/[^/]+/jobs\\.ts$",
+      "^src/server/inngest/",
+    ],
+  },
+  {
+    name: "tool-observability-only-in-observability",
+    module: "(pino|@opentelemetry/[^/]+)",
+    allowed: ["^src/server/observability/"],
+  },
+].map(({ name, module, allowed }) => ({
+  name,
+  severity: "error",
+  comment: `Only the tool's layer imports it; everything else calls the layer (docs/ARCHITECTURE.md, section 8).`,
+  from: { path: "^src/", pathNot: [...allowed, "\\.test\\.tsx?$"] },
+  to: { path: `(^|node_modules/)${module}(/|$)` },
+}))
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -106,13 +144,28 @@ module.exports = {
       },
       to: { path: "^src/features/" },
     },
+    ...TOOL_LAYERS,
     {
       name: "shared-is-domain-free",
       severity: "error",
       comment:
-        "lib, hooks and shared components must not depend on features, server code or the database.",
-      from: { path: "^src/(lib|hooks|components)/" },
+        "lib, hooks and shared components must not depend on features, server code or the database (tool layers excepted, see lib-layer-server-access).",
+      from: {
+        path: "^src/(lib|hooks|components)/",
+        pathNot: "^src/lib/(email|jobs|supabase)/",
+      },
       to: { path: "^src/(features|server|db|app)/" },
+    },
+    {
+      name: "lib-layer-server-access",
+      severity: "error",
+      comment:
+        "Tool layers in src/lib may import only src/server/env.ts and the observability public door.",
+      from: { path: "^src/lib/(email|jobs|supabase)/" },
+      to: {
+        path: "^src/(features|server|db|app)/",
+        pathNot: "^src/server/(env\\.ts|observability/index\\.ts)$",
+      },
     },
     {
       name: "db-only-in-queries",

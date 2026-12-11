@@ -147,7 +147,7 @@ The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs)
 | Formatting | Prettier + Tailwind class sorting | `pnpm format:check` |
 | Every feature has a README and a level | `scripts/check-features.mjs` | `pnpm check:features` |
 | The rules above actually fire | `tests/architecture/*.test.mjs` | `pnpm test:architecture` |
-| Every tool SDK is imported only by its layer (section 8) | dependency-cruiser rule `tool-only-in-layer` + ESLint `no-restricted-imports` | `pnpm lint:deps`, `pnpm lint` |
+| Every tool SDK is imported only by its layer (section 8) | dependency-cruiser rules `tool-*-only-in-*` and `lib-layer-server-access` + ESLint `no-restricted-imports` | `pnpm lint:deps`, `pnpm lint` |
 | No `console.*` in `src` (use the logger) | ESLint `no-console` | `pnpm lint` |
 | Feature graph picture | dependency-cruiser + Graphviz | `pnpm lint:graph` (SVG uploaded by CI) |
 
