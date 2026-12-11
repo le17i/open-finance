@@ -26,6 +26,16 @@ export const SENSITIVE_KEYS = [
   "iban",
   "description",
   "note",
+  "notes",
+  "memo",
+  "merchant",
+  "payee",
+  "pixKey",
+  "cvv",
+  "jwt",
+  "street",
+  "cep",
+  "birthDate",
   "token",
   "accessToken",
   "refreshToken",
@@ -67,6 +77,13 @@ const KEY_PARTS = [
   "cardnumber",
   "accountnumber",
   "description",
+  "merchant",
+  "payee",
+  "pixkey",
+  "cvv",
+  "jwt",
+  "street",
+  "birthdate",
 ]
 // `ownerName`, `displayName`, ...: a name of a person; `errorName` is a class name.
 const NAME_SUFFIX = "name"
@@ -84,12 +101,16 @@ function isSensitiveKey(key: string): boolean {
 // `id`, `userId`, `wallet_id`: keys that name a thing by its id.
 const isIdKey = (key: string) =>
   key === "id" || /[a-z0-9]Id$/.test(key) || /[_.-]id$/i.test(key)
-// An id is a short token of letters, digits and `_ . : -`: no spaces, no `@`.
-const ID_VALUE = /^[A-Za-z0-9_.:-]{1,128}$/
+// An id is a short token of letters, digits and `_ : -`: no spaces, no `@`, no dots
+// (a dotted value is a JWT or a name).
+const ID_VALUE = /^[A-Za-z0-9_:-]{1,128}$/
+// `cardId`, `cpf_id`, `tokenId` name a sensitive thing: its value is not an opaque id.
+const isSensitiveIdKey = (key: string) =>
+  isSensitiveKey(key.replace(/[_.-]?id$/i, ""))
 
 // Eleven or more digits (any script), optionally separated by spaces, dots, dashes, slashes
 // or brackets: cards, accounts, documents and phones, formatted or not.
-const LONG_NUMBER = /\(?\p{Nd}(?:[\s.\-/()]{0,2}\p{Nd}){10,}/gu
+const LONG_NUMBER = /\(?\p{Nd}(?:[\s.\-/()]{0,3}\p{Nd}){10,}/gu
 const EMAIL_CHAR = /[\p{L}\p{N}._%+'-]/u
 
 // Replaces every email in the text, scanning once from left to right.
@@ -141,8 +162,9 @@ function walk(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   for (const [key, item] of Object.entries(value)) {
     const safeKey = scrubText(key)
     // An id key keeps an id-shaped value: ids identify, they do not describe a person.
-    if (isIdKey(key) && typeof item === "string" && ID_VALUE.test(item)) {
-      out[safeKey] = item
+    if (isIdKey(key) && !isSensitiveIdKey(key)) {
+      if (typeof item !== "string") out[safeKey] = walk(item, depth + 1, seen)
+      else out[safeKey] = ID_VALUE.test(item) ? item : REDACTED
     } else if (isSensitiveKey(key)) out[safeKey] = REDACTED
     else out[safeKey] = walk(item, depth + 1, seen)
   }

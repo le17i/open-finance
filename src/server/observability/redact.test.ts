@@ -172,4 +172,34 @@ describe("redact", () => {
       })
     })
   })
+
+  it.each([
+    "notes",
+    "memo",
+    "merchant",
+    "payee",
+    "pixKey",
+    "cvv",
+    "jwt",
+    "street",
+    "cep",
+    "birthDate",
+  ])("R-9: finance key %s is redacted", (key) => {
+    expect(redact({ [key]: "value" })).toEqual({ [key]: REDACTED })
+  })
+
+  it.each([
+    ["cardId", "4111111111111111"],
+    ["cpfId", "12345678909"],
+    ["tokenId", "eyJhbGciOi.eyJzdWIiOiIx.c2ln"],
+    ["a-id", "joao.silva.souza"],
+  ])("R-9: id key %s does not keep a personal-looking value", (key, value) => {
+    expect(redact({ [key]: value })).toEqual({ [key]: REDACTED })
+  })
+
+  it("R-9: a number with spaces around dashes is redacted", () => {
+    expect(redact({ text: "4111 - 1111 - 1111 - 1111" })).toEqual({
+      text: REDACTED,
+    })
+  })
 })
