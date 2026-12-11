@@ -38,7 +38,7 @@ A person who signs in with Google for the first time has a user but no workspace
 - First-run onboarding in the web app, mobile first, in three steps: (1) language and default currency, (2) first bank account, required, which becomes the default wallet, (3) done, with a summary and next-step links.
 - User settings: one settings record per user, created at first sign-in, holding `preferred_locale`, `onboarding_complete_at` and `default_wallet`.
 - The default wallet: set to the first wallet, changeable later, used for credit card invoice payments and investment movements when no wallet is chosen.
-- A negative opening balance is accepted and emits an event.
+- A negative opening balance is accepted. A wallet balance that becomes negative emits an event that says where it came from: `onboarding` (the opening balance) or `after_onboarding` (a later change).
 - Users without a workspace are always sent to onboarding; users with one never see it again.
 - Onboarding progress is kept for the session and resumes where the user stopped.
 - The user's locale, `en-US` or `pt-BR`: chosen in step 1 (pre-selected from the browser language, assumed), changeable later by the user, applied to all text, amounts and dates in the app.
@@ -154,7 +154,22 @@ Then the account is created with that negative balance
 # AC-35 (US-6)
 Given an account created with a negative opening balance
 When onboarding finishes
-Then exactly one "negative opening balance" event is emitted, carrying the workspace, the wallet, the currency and the amount, and no event is emitted for a zero or positive balance
+Then exactly one "wallet balance negative" event is emitted with source "onboarding", carrying the workspace, the wallet, the currency and the amount, and no event is emitted for a zero or positive balance
+```
+
+```gherkin
+# AC-41 (US-6)
+Given a wallet whose balance is zero or positive
+When a later change makes its balance negative
+Then one "wallet balance negative" event is emitted with source "after_onboarding"
+And no further event is emitted while the balance stays negative
+```
+
+```gherkin
+# AC-42 (US-6)
+Given a wallet whose balance is negative
+When a later change brings it back to zero or positive
+Then one "wallet balance recovered" event is emitted, so the time spent negative can be measured
 ```
 
 ```gherkin
@@ -363,7 +378,8 @@ Then it is unchanged (locale and currency are independent)
 - **BR-11:** the first account is a bank account in the default currency chosen in the same onboarding; its opening balance is an exact amount in minor units, and zero or negative is allowed.
 - **BR-16:** a user has exactly one settings record: `preferred_locale` (`en-US` or `pt-BR`), `onboarding_complete_at` (empty until onboarding finishes) and `default_wallet` (empty or a bank account wallet of the user's workspace). Users can read and change only their own, and permissions never depend on it.
 - **BR-17:** the default wallet is only a bank account wallet; it is the default source for credit card invoice payments and investment movements, and the user can choose another wallet on each transaction (assumed).
-- **BR-18:** a negative opening balance emits an internal event for later use (for example offering secondary products); the event is not sent to third parties and no marketing use happens without its own spec and the user's consent.
+- **BR-18:** a wallet balance going from zero or positive to negative emits an internal "wallet balance negative" event with its source (`onboarding` or `after_onboarding`); going back to zero or positive emits "wallet balance recovered". The events exist so later features can act on them (for example a credit offer in onboarding, an alert after onboarding, or an offer when a balance stays negative for weeks). They are not sent to third parties, and any such use needs its own spec and the user's consent.
+- **BR-19:** this spec defines the events and emits them for the opening balance; the wallets and transactions features emit them for later changes, using the same rules.
 - **BR-12:** the supported locales are `en-US` and `pt-BR`, defined in one place; every user has exactly one, never empty.
 - **BR-13:** locale is a per-user preference, not a workspace setting; it changes only how things are shown (language, number and date format), never what is stored.
 - **BR-14:** locale and default currency are independent: a `pt-BR` user can have a `USD` workspace and the reverse.
@@ -384,7 +400,7 @@ Then it is unchanged (locale and currency are independent)
 | User refreshes mid-way | resumes at the step they were on (AC-19) |
 | Double click on Finish | one workspace, one account (AC-4, AC-20) |
 | User opens onboarding with a workspace already | sent to the dashboard (AC-18) |
-| Opening balance is zero or negative | both allowed; negative emits an event (AC-34, AC-35) |
+| Opening balance is zero or negative | both allowed; negative emits the event with source "onboarding" (AC-34, AC-35) |
 | Default wallet is deleted or archived later | default wallet becomes empty and the user is asked to choose another when needed (assumed; owned by the wallets spec) |
 | Family option clicked | disabled, nothing happens |
 | Account name or institution blank | validation error on the step (AC-25) |
@@ -452,7 +468,7 @@ stateDiagram-v2
 ## 13. Open questions
 
 - [ ] Confirm the user settings in this spec: `preferred_locale`, `onboarding_complete_at`, `default_wallet` only (my recommendation; Settings in the v0 prototype also shows notifications, theme and default context, which can arrive with their own features).
-- [ ] Should the negative-balance event also fire for balances that turn negative later, and does its payload include the amount? (assumed here: opening balance only, amount included, internal only)
+- [ ] The negative-balance events carry the amount and stay internal (assumed). Which actions use them (credit offer, alert) are future specs.
 - [ ] The default wallet is per user; with one workspace per user this is the same as per workspace (assumed).
 - [ ] Emails and reports follow the user's locale later (assumed; decided in their own specs).
 - [ ] Confirm the seven currencies (`USD`, `EUR`, `BRL`, `GBP`, `JPY`, `CAD`, `AUD`; the last four are my pick), and that `docs/DOMAIN.md` and `docs/CONVENTIONS.md`, which still say BRL and USD only, are updated with this feature.
@@ -460,7 +476,7 @@ stateDiagram-v2
 Notes for the ADR (not product decisions):
 - Column as `text` with a check or a Postgres enum, for seven currencies; one `SUPPORTED_CURRENCIES` constant and Zod schema shared with a test proving it matches storage.
 - Onboarding completion saved in the user's settings as `settings.onboarding_complete_at` (nullable date), set when the finish action creates the workspace and the first wallet, atomically; progress before that is kept for the session. The settings record is created at first sign-in and also for existing users; `settings.default_wallet` references a bank account wallet with a check.
-- The negative-balance event goes through the project's event layer (Inngest), with no names or institution in the payload.
+- The "wallet balance negative" and "wallet balance recovered" events, with a `source` field, go through the project's event layer (Inngest), with no names or institution in the payload.
 - Locale saved in the user's settings as `settings.preferred_locale` (never read from `user_metadata` for permissions); follow the Next.js internationalization guide for routing and message catalogs, with a check that both languages have every key; formatting through `Intl`.
 - Extend `create_workspace` with an optional currency, and add a settings update service and Server Action with a role check and RLS.
 - Expose the currency in the context. No MCP work in this spec.
