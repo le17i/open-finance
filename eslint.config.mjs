@@ -179,6 +179,24 @@ const eslintConfig = defineConfig([
     },
   })),
 
+  // The browser client ships to the browser: no server code, not even env.
+  {
+    files: ["src/lib/supabase/browser.ts"],
+    rules: {
+      "no-restricted-imports": restricted(
+        FEATURE_PRIVATE,
+        DB_ACCESS,
+        ADMIN_DB,
+        SERVER_FROM_CLIENT,
+        {
+          group: ["server-only"],
+          message: "The browser client must stay client-safe.",
+        },
+        ...toolsExcept("supabase")
+      ),
+    },
+  },
+
   // Server-only files and Server Action location
   {
     files: ["src/**/*.{ts,tsx}"],
