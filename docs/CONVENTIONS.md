@@ -55,7 +55,7 @@ Good practices for everyday code. Structure and import rules are in [`ARCHITECTU
 - TDD: write the failing test first (see `WORKFLOW.md`).
 - Place tests next to the code: `rules.test.ts` (unit), `service.int.test.ts` (integration with local Supabase), `wallet-card.test.tsx` (component). pgTAP in `supabase/tests/`, Playwright in `e2e/`.
 - Name tests after behavior, with the spec id when there is one: `it("AC-2: shows the closed card statement")`.
-- Mock only external edges (Resend, LLM provider, clock). Test the database and RLS for real.
+- Mock only external edges, through the layer's fake (email, jobs, LLM provider, clock). Test the database and RLS for real.
 
 ## Comments and docs
 
@@ -107,6 +107,12 @@ await tx.execute(sql`select set_config('request.jwt.claims', ${claims}, true)`)
 - Update the feature README in the same PR that changes the feature's behavior.
 - Behavior and decisions live in the spec and the ADR, not in comments.
 - Draw flows, data models and statuses as Mermaid blocks in specs, ADRs, feature READMEs and PR descriptions, following [`docs/DIAGRAMS.md`](DIAGRAMS.md). Update them in the same PR as the behavior.
+
+## Tools and logging
+
+- Never import a tool SDK (`resend`, `@supabase/*`, `inngest`, `drizzle-orm`, `@opentelemetry/*`, `pino`) outside its layer. See `ARCHITECTURE.md`, section 8. Inngest functions are the exception and import `inngest` directly. **(lint)**
+- Log only through the logger, with `context`, `action`, `actor` and `message`; put details in `data`. No `console.*`. **(lint)**
+- In tests, fake the layer (its `fake.ts`), not the vendor SDK.
 
 ## Dependencies
 

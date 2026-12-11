@@ -22,7 +22,7 @@ You are called by the `staff` agent, which owns the ADR and the plan.
 ## Stack expertise
 **Foundation (decided once in the platform ADR; flag it if missing)**
 - Next.js `instrumentation.ts` with OpenTelemetry for traces and metrics; `onRequestError` for server errors.
-- One structured JSON logger (shared in `src/lib/observability/`) with levels, `requestId`/`traceId` correlation and the redaction helper.
+- One structured JSON logger on pino in `src/server/observability/` (the only importer of `pino`), emitting `id`, `timestamp`, `level`, `context`, `action`, `actor`, `message`, `data`, `traceId`, `spanId` and `service` (`docs/ARCHITECTURE.md`, section 8), with the redaction helper. Features log only through it; no `console.*`.
 - An error tracking tool for client and server errors, with PII scrubbing and source maps uploaded privately.
 
 **Per surface**

@@ -46,7 +46,8 @@ What we will do, in affirmative sentences. E.g. "Bills will be modeled as `bills
 ### 4.3 Backend
 - Server Actions / Route Handlers (signature, authorization, errors).
 - Inngest functions (event or cron, idempotency, retries).
-- Resend emails (React Email template, trigger, opt-out).
+- Resend emails (React Email template, trigger, opt-out). Sent through the email layer, never the SDK.
+- Tool layers (`ARCHITECTURE.md`, section 8) this feature uses or needs to add: email, jobs, Supabase, observability.
 - Service functions shared by Server Actions and MCP tools.
 
 ### 4.4 MCP
@@ -183,7 +184,7 @@ Map **every** acceptance criterion and business rule from the spec to a test, gr
 
 ## 8. Observability
 
-Written by `staff` with the `observability` agent, from the spec's success metrics (section 3), ACs and edge cases, and every surface in section 4. Implemented by `observability`. **Never** log, trace or tag amounts, balances, account or card numbers, names, emails, transaction descriptions or tokens: use `userId` and resource ids only.
+Written by `staff` with the `observability` agent, from the spec's success metrics (section 3), ACs and edge cases, and every surface in section 4. Implemented by `observability`. Logs follow the structured log in `ARCHITECTURE.md` (section 8): name each `context` and `action`. **Never** log, trace or tag amounts, balances, account or card numbers, names, emails, transaction descriptions or tokens: use `userId` and resource ids only.
 
 ### 8.1 Signals per surface
 

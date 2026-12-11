@@ -18,14 +18,16 @@ src/
     env.ts              # Zod-validated environment
     db/                 # Drizzle client, withUserDb, admin client
     auth/               # session → Ctx
-    supabase/           # Supabase clients (server, browser)
-    inngest/            # client + registry.ts (imports each feature's jobs.ts)
+    inngest/            # registry.ts (imports each feature's jobs.ts) + function serving
     mcp/                # server + registry.ts (imports each feature's mcp.ts)
-    resend/             # client
+    observability/      # logger (pino), tracing and metrics helpers (section 8)
   components/ui/        # shadcn components (generated; do not edit by hand)
   components/           # shared, domain-free UI (app shell, empty states)
   hooks/                # shared, domain-free client hooks
-  lib/                  # pure, client-safe utilities: money, dates, Result, errors
+  lib/                  # utilities (money, dates, Result, errors) and the layers of external tools (section 8)
+    email/              # Resend layer
+    jobs/               # Inngest layer for sending events
+    supabase/           # Supabase layer (Auth, Storage, Realtime)
 supabase/migrations/    supabase/tests/ (pgTAP)
 e2e/                    # Playwright
 tests/architecture/     # tests that prove the lint and graph rules work
@@ -145,8 +147,51 @@ The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs)
 | Formatting | Prettier + Tailwind class sorting | `pnpm format:check` |
 | Every feature has a README and a level | `scripts/check-features.mjs` | `pnpm check:features` |
 | The rules above actually fire | `tests/architecture/*.test.mjs` | `pnpm test:architecture` |
+| Every tool SDK is imported only by its layer (section 8) | dependency-cruiser rule `tool-only-in-layer` + ESLint `no-restricted-imports` | `pnpm lint:deps`, `pnpm lint` |
+| No `console.*` in `src` (use the logger) | ESLint `no-console` | `pnpm lint` |
 | Feature graph picture | dependency-cruiser + Graphviz | `pnpm lint:graph` (SVG uploaded by CI) |
 
 `pnpm check` runs everything except the build. CI (`.github/workflows/ci.yml`) runs it plus `pnpm build` on every PR.
 
 When you change a rule, add or update a case in `tests/architecture/` so the test proves the rule still fires.
+
+## 8. Tool boundaries
+
+Every tool is reached through a layer. Features, routes, Server Actions, MCP tools and jobs never import a tool's SDK; each SDK has exactly one importer, its layer module. A layer exposes plain exported functions with typed, vendor-free signatures, validates its input with Zod and returns a `Result`. Callers can read it as a namespace: `import * as email from "@/lib/email"` then `email.sendMail(...)`.
+
+Why: the vendor can change without touching features, call sites stay uniform, and tests fake the layer instead of the vendor.
+
+| Tool | Kind | Layer | Location | Only importer of |
+|---|---|---|---|---|
+| Resend | external | email (`sendMail`) | `src/lib/email/` | `resend` |
+| Supabase (Auth, Storage, Realtime) | external | auth and storage | `src/lib/supabase/` | `@supabase/*` |
+| Inngest, sending events | external | jobs (`sendEvent`) | `src/lib/jobs/` | the `inngest` client |
+| Drizzle | internal | data layer | `src/server/db/`, plus each feature's `queries.ts` | `drizzle-orm`, `postgres` |
+| OpenTelemetry, pino | internal | observability | `src/server/observability/` | `@opentelemetry/*`, `pino` |
+| Inngest, writing functions | internal | none, used directly | `src/features/*/jobs/**`, `jobs.ts`, `src/server/inngest/**` | may import `inngest` |
+
+Rules:
+- **External tools live in `src/lib/<tool>/`; internal tools live where their context is** (the data layer in `src/server`).
+- A layer folder in `src/lib` is server-only (`import "server-only"`), except `src/lib/supabase/browser.ts`, the single client-safe Supabase file.
+- A layer reads its own configuration from `src/server/env` (the only allowed import from `src/lib` into `src/server`), so callers never pass secrets.
+- Each layer ships a fake (`fake.ts`) for tests.
+- The layers are built when the first technical or product work needs them, with the minimum surface that work uses.
+
+### Structured logs
+
+The logger in `src/server/observability/` is the only importer of `pino`. Every line is one JSON object:
+
+| Field | Meaning |
+|---|---|
+| `id` | unique id of the line (UUID v7) |
+| `timestamp` | ISO 8601 UTC |
+| `level` | `trace`, `debug`, `info`, `warn`, `error`, `fatal` |
+| `context` | where the log comes from, `<feature>.<layer>`, e.g. `transactions.service` |
+| `action` | what is being done, `<entity>.<verb>`, e.g. `statement.close` |
+| `actor` | who is doing it: `{ type: "user" \| "mcp" \| "job" \| "system", id? }`, opaque ids only |
+| `message` | human readable text, no personal data |
+| `data` | payload or other useful information, redacted by the logger |
+| `traceId`, `spanId` | from the active OpenTelemetry span, or `null` |
+| `service` | the deployable, from configuration |
+
+`id`, `timestamp`, `level`, `traceId`, `spanId` and `service` are filled by the logger; callers set `context`, `action`, `actor`, `message` and `data`. A Zod schema defines the shape, so a call without `context`, `action` or `message` fails the type check. Never log amounts, balances, account or card numbers, names, emails, descriptions or tokens; use ids.
