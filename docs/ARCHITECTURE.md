@@ -194,4 +194,4 @@ The logger in `src/server/observability/` is the only importer of `pino`. Every 
 | `traceId`, `spanId` | from the active OpenTelemetry span, or `null` |
 | `service` | the deployable, from configuration |
 
-`id`, `timestamp`, `level`, `traceId`, `spanId` and `service` are filled by the logger; callers set `context`, `action`, `actor`, `message` and `data`. A Zod schema defines the shape, so a call without `context`, `action` or `message` fails the type check. Never log amounts, balances, account or card numbers, names, emails, descriptions or tokens; use ids.
+`id`, `timestamp`, `level`, `traceId`, `spanId` and `service` are filled by the logger; callers set `context`, `action`, `actor`, `message` and `data`. A Zod schema defines the shape, so a call without `context`, `action` or `message` fails the type check. Log ids (`userId`, `workspaceId`, `walletId`, ...) and values tied to them, such as an amount or a balance. Never log personal data (names, emails, phones, addresses, document, card or account numbers), free-text descriptions or secrets.

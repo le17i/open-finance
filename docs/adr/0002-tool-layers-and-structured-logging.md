@@ -32,7 +32,7 @@ Requirements:
 - **R-6** · `@/lib/supabase` exposes the server client factory (`server.ts`, server-only) and the browser client factory (`browser.ts`, the only client-safe layer file).
 - **R-7** · The logger emits one JSON object per line with `id`, `timestamp`, `level`, `context`, `action`, `actor`, `message`, `data`, `traceId`, `spanId`, `service`. A call missing `context`, `action` or `message` fails the type check.
 - **R-8** · `traceId` and `spanId` come from the active OpenTelemetry span and are `null` when there is none.
-- **R-9** · Logs identify people and things **by id only** (`userId`, `workspaceId`, `walletId`, `transactionId`, ...). Personal and financial information never reaches the output: names, emails, phone numbers, addresses, document numbers, card and account numbers, balances and amounts, transaction descriptions, and secrets (`token`, `password`, `authorization`, `apikey`, `secret`, `cookie`). The type of `data` steers callers to ids (`*Id` keys, numbers and booleans), and the logger redacts by key and by value as a backstop. This keeps logs safe to keep and share for debugging.
+- **R-9** · Logs identify people and things **by id only** (`userId`, `workspaceId`, `walletId`, `transactionId`, ...). Personal information never reaches the output: names, emails, phone numbers, addresses, document numbers, card and account numbers, free-text descriptions, and secrets (`token`, `password`, `authorization`, `apikey`, `secret`, `cookie`). The type of `data` steers callers to ids (`*Id` keys, numbers and booleans), and the logger redacts by key and by value as a backstop. Amounts and balances may be logged because they are tied to an id, not to a person. This keeps logs safe to keep and share for debugging.
 - **R-10** · Each layer reads its configuration from `@/server/env` (extended with the new variables); callers never pass secrets. The only imports from `src/lib` into `src/server` are the layers importing `env` and `observability`.
 - **R-11** · Every layer ships a fake (`fake.ts`) usable in tests, and tests of other code mock nothing vendor-specific.
 - **R-12** · `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md` and the feature README template stay consistent with the implemented rules, and their "(lint)" claims are true.
@@ -80,7 +80,7 @@ src/server/
 
 - **Result handling:** layers return `Result<T, LayerError>` with codes such as `email_invalid_input`, `email_provider_failed`, `job_unknown_event`, `job_invalid_payload`, `job_send_failed`. Provider messages are logged (redacted) and not returned.
 - **Logger usage:** `const log = createLogger("transactions.service")`; `log.info({ action: "statement.close", actor, message, data })`. The factory fills `id` (UUID v7), `timestamp` (ISO UTC), `level`, `service`, `traceId`, `spanId`.
-- **Pino:** `messageKey: "message"`, custom timestamp, `mixin` for the filled fields, a recursive `redact` step on `data` (nested objects and arrays): a key denylist (`name`, `fullName`, `email`, `phone`, `address`, `document`, `cpf`, `card`, `cardNumber`, `account`, `accountNumber`, `iban`, `balance`, `amount`, `description`, `note`, plus the secret keys in R-9) and a value scrubber for emails and for digit sequences of 11 or more digits (card, account and document numbers, with or without separators). Redacted values become `"[redacted]"`; the key stays so the gap is visible. `pino` goes in `serverExternalPackages` of `next.config.ts`. Output is JSON on stdout; pretty printing only through a dev pipe.
+- **Pino:** `messageKey: "message"`, custom timestamp, `mixin` for the filled fields, a recursive `redact` step on `data` (nested objects and arrays): a key denylist (`name`, `fullName`, `email`, `phone`, `address`, `document`, `cpf`, `card`, `cardNumber`, `account`, `accountNumber`, `iban`, `description`, `note`, plus the secret keys in R-9) and a value scrubber for emails and for digit sequences of 11 or more digits (card, account and document numbers, with or without separators). Redacted values become `"[redacted]"`; the key stays so the gap is visible. `pino` goes in `serverExternalPackages` of `next.config.ts`. Output is JSON on stdout; pretty printing only through a dev pipe.
 - **Lint and graph:**
   - dependency-cruiser rule `tool-only-in-layer`, one entry per package group, with the Inngest-function paths as the exception.
   - ESLint `no-restricted-imports` groups for the same packages in the matching file sets, and `no-console` without allowances.
@@ -138,7 +138,7 @@ No auth, RLS or data model changes. It touches secrets, logs and the outbound em
 
 | ID | Threat | Vector | Mitigation | Test that proves it |
 |---|---|---|---|---|
-| T-1 | Information disclosure | personal or financial data (name, email, card or account number, amount, description) or secrets in `data` or `message` of a log line | ids-only convention enforced by the `data` type, key and value redaction, no free text from users in `message` | `redact.test.ts` (R-9) and the layer tests |
+| T-1 | Information disclosure | personal data (name, email, phone, address, card or account number, description) or secrets in `data` or `message` of a log line | ids-only convention enforced by the `data` type, key and value redaction, no free text from users in `message` | `redact.test.ts` (R-9) and the layer tests |
 | T-2 | Information disclosure | server secrets bundled to the browser through `src/lib` | layers `server-only`; only `browser.ts` is client-safe and reads only `NEXT_PUBLIC_*` | lint rule test + `pnpm build` check |
 | T-3 | Tampering | feature bypasses a layer and calls the SDK, skipping validation and redaction | `tool-only-in-layer` | graph and ESLint fixture tests (R-1, R-2) |
 | T-4 | Tampering | header injection through `to` or `subject` | Zod: single-line `subject`, valid emails only | `email.test.ts` |
@@ -146,7 +146,7 @@ No auth, RLS or data model changes. It touches secrets, logs and the outbound em
 | T-6 | Repudiation | actions without an actor in logs | `actor` required by type | type test |
 
 ### 5.2 Data and privacy
-No new personal data stored. Logs carry opaque ids only (`userId`, `workspaceId`, `walletId`, ...): never a name, email, card or account number, balance, amount or description, which also keeps logs usable for debugging by the team; emails are sent to the recipient the caller names (data minimization: no balances in subject, per existing rules). New secrets: `RESEND_API_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY`; never `NEXT_PUBLIC_*`.
+No new personal data stored. Logs carry opaque ids only (`userId`, `workspaceId`, `walletId`, ...): never a name, email, card or account number or description (amounts and balances tied to an id are fine), which also keeps logs usable for debugging by the team; emails are sent to the recipient the caller names (data minimization: no balances in subject, per existing rules). New secrets: `RESEND_API_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_EVENT_KEY`; never `NEXT_PUBLIC_*`.
 
 ### 5.3 Review focus
 - R-1 · the redaction function and its tests: nested objects and arrays, keys in different cases, card and account numbers with spaces or dashes, emails inside strings, and `message` text built from user input.
@@ -158,7 +158,7 @@ No new personal data stored. Logs carry opaque ids only (`userId`, `workspaceId`
 - S-2 · layers never log the recipient, subject or body of an email, or raw provider errors.
 - S-3 · no direct `resend`, `@supabase/*`, `pino` or `@opentelemetry/*` import outside the layers (grep).
 - S-4 · `console.*` absent from `src` outside tests.
-- S-5 · no call site puts a name, email, card or account number, amount or description in `data` or `message`; they pass ids.
+- S-5 · no call site puts a name, email, phone, address, card or account number or description in `data` or `message`; they pass ids.
 
 ### 5.5 Pentest scenarios (dynamic)
 
@@ -227,9 +227,9 @@ Goal: one place for Supabase clients. Covers: R-6, R-10.
 | 1 | R-11 | arch | `tests/architecture/eslint-rules.test.mjs` | a layer file without `server-only` fails, `browser.ts` is exempt | red |
 | 2 | R-7 | unit | `src/server/observability/logger.test.ts` | one JSON line with every field; `id` unique; missing `message` fails typecheck (`expectTypeOf`) | red |
 | 2 | R-8 | unit | `src/server/observability/trace.test.ts` | inside a span `traceId` and `spanId` are set; outside, `null` | red |
-| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | personal keys (`name`, `email`, `phone`, `address`, `cpf`, `cardNumber`, `accountNumber`, `balance`, `amount`, `description`) and secret keys are redacted at any depth, in arrays and in any letter case | red |
+| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | personal keys (`name`, `email`, `phone`, `address`, `cpf`, `cardNumber`, `accountNumber`, `description`) and secret keys are redacted at any depth, in arrays and in any letter case | red |
 | 2 | R-9 | unit | `src/server/observability/redact.test.ts` | an email or a 11+ digit number (card, account, document, with spaces or dashes) inside a string value is scrubbed | red |
-| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | `userId`, `workspaceId`, `walletId` and other `*Id` values pass through unchanged | red |
+| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | `userId`, `workspaceId`, `walletId`, other `*Id` values, `amount` and `balance` pass through unchanged | red |
 | 2 | R-9 | type | `src/server/observability/logger.test.ts` | `data` accepts ids, numbers and booleans; a string-valued `name` or `email` key fails the type check (`expectTypeOf`) | red |
 | 2 | R-10 | unit | `src/server/env.test.ts` | new variables validated; missing required one lists names only | red |
 | 2 | R-11 | unit | `src/server/observability/fake.test.ts` | the fake collects entries in order | red |
