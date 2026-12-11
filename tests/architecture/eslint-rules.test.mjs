@@ -283,7 +283,7 @@ const cases = [
   {
     name: "console.log in a service",
     filePath: "src/features/budgets/service.ts",
-    code: `${SERVER_ONLY}export const y = () => console.log("x");\n`,
+    code: `${SERVER_ONLY}console.log("x");\nexport const y = 1;\n`,
     expect: ["no-console"],
   },
   {
