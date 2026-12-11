@@ -2,6 +2,35 @@
 
 Good practices for everyday code. Structure and import rules are in [`ARCHITECTURE.md`](ARCHITECTURE.md); business rules are in [`DOMAIN.md`](DOMAIN.md). Items marked **(lint)** fail `pnpm check`.
 
+## Design principles
+
+Reviewed by humans and by the `auditor` (not lint). Apply them with judgment; do not add a pattern the code does not need.
+
+**SOLID, as it applies here**
+- **Single responsibility:** one reason to change per module. Adapters, services, queries and rules already split by role (`ARCHITECTURE.md`); keep each function to one job.
+- **Open/closed:** extend by adding, not by editing branches. Prefer a lookup table or a strategy over a growing `if`/`switch` (e.g. one handler per transaction type or recurrence kind).
+- **Liskov:** anything that replaces another (a fake for a tool layer, a different strategy) honors the same contract, inputs and `Result` shapes.
+- **Interface segregation:** small, focused function signatures and types; do not pass a whole `Ctx` or entity when two fields are needed.
+- **Dependency inversion:** features depend on the layer's contract (`@/lib/email`), not on the vendor. Pass collaborators in (arguments, factory) so tests can fake them.
+
+**Clean code**
+- Names say intent (`closeStatement`, `isOverdue`); no abbreviations or comments that restate the code.
+- Small functions, early returns, no deep nesting; at most three or four parameters, otherwise an object with a Zod type.
+- No duplicated knowledge (DRY), but do not merge code that only looks alike. No dead code, no commented-out code, no speculative generality (YAGNI).
+- Pure functions for logic (`rules.ts`); keep I/O at the edges.
+- Make illegal states unrepresentable: discriminated unions and Zod instead of flags and optional fields.
+
+**JavaScript and TypeScript patterns**
+Use a known pattern when it removes a real problem, and name it in the code or JSDoc.
+- **Factory / `createX(deps)`** to build layers and services with injected collaborators.
+- **Strategy (map of functions)** instead of conditionals on a type or kind.
+- **Adapter** for every external tool (`ARCHITECTURE.md`, section 8).
+- **Result (`Ok`/`Err`)** for expected failures instead of exceptions.
+- **Builder / options object** for functions with many optional inputs.
+- **Pure function composition, `map`/`filter`/`reduce`,** and immutability (`const`, spreads, `readonly`) over loops that mutate.
+- **Module singleton only for stateless or configured-once clients** (logger, db client); never for request state.
+- **Observer through events** (Inngest events) for upward communication between features.
+
 ## TypeScript
 
 - `strict` is on. No `any` **(lint)**: use `unknown` and narrow it, or derive the type from a Zod schema.
@@ -55,7 +84,7 @@ Good practices for everyday code. Structure and import rules are in [`ARCHITECTU
 - TDD: write the failing test first (see `WORKFLOW.md`).
 - Place tests next to the code: `rules.test.ts` (unit), `service.int.test.ts` (integration with local Supabase), `wallet-card.test.tsx` (component). pgTAP in `supabase/tests/`, Playwright in `e2e/`.
 - Name tests after behavior, with the spec id when there is one: `it("AC-2: shows the closed card statement")`.
-- Mock only external edges (Resend, LLM provider, clock). Test the database and RLS for real.
+- Mock only external edges, through the layer's fake (email, jobs, LLM provider, clock). Test the database and RLS for real.
 
 ## Comments and docs
 
@@ -107,6 +136,12 @@ await tx.execute(sql`select set_config('request.jwt.claims', ${claims}, true)`)
 - Update the feature README in the same PR that changes the feature's behavior.
 - Behavior and decisions live in the spec and the ADR, not in comments.
 - Draw flows, data models and statuses as Mermaid blocks in specs, ADRs, feature READMEs and PR descriptions, following [`docs/DIAGRAMS.md`](DIAGRAMS.md). Update them in the same PR as the behavior.
+
+## Tools and logging
+
+- Never import a tool SDK (`resend`, `@supabase/*`, `inngest`, `drizzle-orm`, `@opentelemetry/*`, `pino`) outside its layer. See `ARCHITECTURE.md`, section 8. Inngest functions are the exception and import `inngest` directly. **(lint)**
+- Log only through the logger, with `context`, `action`, `actor` and `message`; put details in `data`. No `console.*`. **(lint)**
+- In tests, fake the layer (its `fake.ts`), not the vendor SDK.
 
 ## Dependencies
 
