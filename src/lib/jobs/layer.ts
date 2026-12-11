@@ -17,6 +17,9 @@ export type JobsLayer = {
 
 const ACTOR = { type: "system" } as const
 
+const errorClass = (error: unknown) =>
+  error instanceof Error ? error.constructor.name : typeof error
+
 /**
  * Creates a jobs layer over a provider client.
  *
@@ -57,12 +60,13 @@ export function createJobsLayer(deps: {
       }
       try {
         await deps.client.send({ name: event.name, data: parsed.data })
-      } catch {
+      } catch (error) {
         log.error({
           action: "job.send.failed",
           actor: ACTOR,
           message: "Event could not be sent",
-          data: { event: event.name },
+          // The class only: provider messages can echo the payload.
+          data: { event: event.name, errorName: errorClass(error) },
         })
         return err("job_send_failed", "The event could not be sent.")
       }

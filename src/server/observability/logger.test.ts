@@ -143,4 +143,40 @@ describe("logger", () => {
     // @ts-expect-error functions are not loggable values
     log.info({ ...call, data: { run: () => 1 } })
   })
+
+  describe("audit findings", () => {
+    it("M-3: actor ids are scrubbed and extra actor properties are dropped", () => {
+      const { createLogger, entries } = setup()
+      createLogger("a.b").info({
+        ...call,
+        actor: {
+          type: "user",
+          id: "maria@example.com",
+          email: "x@y.co",
+        } as never,
+      })
+      expect(entries()[0].actor).toEqual({ type: "user", id: "[redacted]" })
+    })
+
+    it("M-4: a logger never throws, even for hostile input", () => {
+      const { createLogger, lines } = setup()
+      const log = createLogger("a.b")
+      const hostile = {
+        get boom(): string {
+          throw new Error("getter")
+        },
+      }
+      const badMessage = {
+        toString() {
+          throw new Error("toString")
+        },
+      }
+      expect(() => log.info({ ...call, data: hostile as never })).not.toThrow()
+      expect(() =>
+        log.info({ ...call, message: badMessage as never })
+      ).not.toThrow()
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines.join("")).not.toContain("getter")
+    })
+  })
 })

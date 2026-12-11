@@ -292,6 +292,25 @@ const cases = [
     expect: ["no-restricted-imports"],
   },
 
+  {
+    name: "private file of the email layer",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { createResendClient } from "@/lib/email/resend";\nexport const y = createResendClient;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "private file of the logger",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { redact } from "@/server/observability/redact";\nexport const y = redact;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "public door of the email layer",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { sendMail } from "@/lib/email";\nexport const y = sendMail;\n`,
+    expect: [],
+  },
+
   // The logger replaces console
   {
     name: "console.log in a service",

@@ -91,4 +91,14 @@ describe("sendEvent", () => {
     })
     expect(JSON.stringify(ok.logs.entries)).not.toContain("t1")
   })
+
+  it("L-3: a provider failure logs the error class, not its message", async () => {
+    const { layer, logs } = setup(new TypeError("down t1"))
+    await layer.sendEvent(event)
+    expect(logs.entries[0]).toMatchObject({
+      level: "error",
+      data: { event: event.name, errorName: "TypeError" },
+    })
+    expect(JSON.stringify(logs.entries)).not.toContain("t1")
+  })
 })

@@ -37,6 +37,13 @@ export type LoggerConfig = {
   destination: { write(line: string): void }
 }
 
+// Keeps only `type` and a scrubbed `id`: an actor id could be an email by mistake.
+function safeActor(actor: Actor): Actor {
+  return actor.id === undefined
+    ? { type: actor.type }
+    : { type: actor.type, id: scrubText(String(actor.id)) }
+}
+
 /**
  * Builds a logger factory from explicit settings.
  *
@@ -68,10 +75,24 @@ export function buildLoggerFactory(
     const logger = {} as Logger
     for (const level of LOG_LEVELS) {
       logger[level] = ({ action, actor, message, data }) => {
-        const fields: Record<string, unknown> = { action, actor }
-        if (data !== undefined) fields.data = redact(data)
         // A logger never throws, even when a caller bypasses the types.
-        bound[level](fields, scrubText(String(message ?? "")))
+        try {
+          const fields: Record<string, unknown> = {
+            action,
+            actor: safeActor(actor),
+          }
+          if (data !== undefined) fields.data = redact(data)
+          bound[level](fields, scrubText(String(message ?? "")))
+        } catch {
+          try {
+            bound.error(
+              { action: "log.failed", actor: { type: "system" } },
+              "A log call failed and was dropped"
+            )
+          } catch {
+            // Nothing more to do: dropping a log line must not break the caller.
+          }
+        }
       }
     }
     return logger

@@ -185,34 +185,34 @@ No new personal data stored. Logs carry opaque ids only (`userId`, `workspaceId`
 ### Phase 1 · Enforcement
 Goal: the rules fail the build when broken. Covers: R-1, R-2, R-3, R-10 (graph exception), R-12 (docs match).
 
-- [ ] `qa` · red fixtures and cases in `tests/architecture/` (SDK imports from a feature, action, component, `console.log`, layer without `server-only`)
-- [ ] `backend` · dependency-cruiser `tool-only-in-layer` and the `shared-is-domain-free` exception
-- [ ] `backend` · ESLint `no-restricted-imports` groups, `no-console`, `require-server-only` paths
-- [ ] `staff` · docs aligned; small PR merged
+- [x] `qa` · red fixtures and cases in `tests/architecture/` (SDK imports from a feature, action, component, `console.log`, layer without `server-only`)
+- [x] `backend` · dependency-cruiser `tool-only-in-layer` and the `shared-is-domain-free` exception
+- [x] `backend` · ESLint `no-restricted-imports` groups, `no-console`, `require-server-only` paths
+- [x] `staff` · docs aligned; small PR merged
 
 ### Phase 2 · Structured logger
 Goal: a typed logger with redaction and trace ids. Covers: R-7, R-8, R-9, R-10, R-11.
 
-- [ ] `qa` · red tests (shape, level filter, redaction, null trace ids, fake)
-- [ ] `observability` · `src/server/observability/*`, `pino`, `@opentelemetry/api`, env variables, `next.config.ts`
-- [ ] `staff` · small PR merged
+- [x] `qa` · red tests (shape, level filter, redaction, null trace ids, fake)
+- [x] `observability` · `src/server/observability/*`, `pino`, `@opentelemetry/api`, env variables, `next.config.ts`
+- [x] `staff` · small PR merged
 
 ### Phase 3 · Email and jobs layers
 Goal: `sendMail` and `sendEvent` behind validated, faked layers. Covers: R-4, R-5, R-10, R-11.
 
-- [ ] `qa` · red tests (validation, `Result` mapping, no recipient in logs, unknown event)
-- [ ] `backend` · `src/lib/email`, `src/lib/jobs`, `resend`, `inngest`, env variables
-- [ ] `staff` · small PR merged
+- [x] `qa` · red tests (validation, `Result` mapping, no recipient in logs, unknown event)
+- [x] `backend` · `src/lib/email`, `src/lib/jobs`, `resend`, `inngest`, env variables
+- [x] `staff` · small PR merged
 
 ### Phase 4 · Supabase layer
 Goal: one place for Supabase clients. Covers: R-6, R-10.
 
-- [ ] `qa` · red tests (server-only on the server factory, browser factory client-safe by graph test)
-- [ ] `backend` · `src/lib/supabase/{server,browser}.ts`; ADR-0001 phase 0 consumes them
-- [ ] `staff` · small PR merged
+- [x] `qa` · red tests (server-only on the server factory, browser factory client-safe by graph test)
+- [x] `backend` · `src/lib/supabase/{server,browser}.ts`; ADR-0001 phase 0 consumes them
+- [x] `staff` · small PR merged
 
 ### Final phase · Verification
-- [ ] `staff` · every to-do checked; docs and rules consistent (R-12); `pnpm check`, `pnpm test`, `pnpm build` green
+- [x] `staff` · every to-do checked; docs and rules consistent (R-12); `pnpm check`, `pnpm test`, `pnpm build` green
 - [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
 - [ ] `staff` · feature PR marked ready for review
 
@@ -220,23 +220,23 @@ Goal: one place for Supabase clients. Covers: R-6, R-10.
 
 | Phase | Req | Level | Test file | Scenario | Status |
 |---|---|---|---|---|---|
-| 1 | R-1 | arch | `tests/architecture/dependency-graph.test.mjs` | `resend`, `@supabase/*`, `inngest` imported from a feature, action and component are violations; the layer files and Inngest function paths are not | red |
-| 1 | R-1, R-2 | arch | `tests/architecture/eslint-rules.test.mjs` | same cases fail `no-restricted-imports`; `pino` and `@opentelemetry/*` outside observability fail | red |
-| 1 | R-3 | arch | `tests/architecture/eslint-rules.test.mjs` | `console.log`, `console.warn` and `console.error` in `src` fail; in `*.test.ts` they pass | red |
-| 1 | R-10 | arch | `tests/architecture/dependency-graph.test.mjs` | `src/lib/email` importing `src/server/env.ts` passes; `src/lib/money.ts` importing `src/server/env.ts` fails | red |
-| 1 | R-11 | arch | `tests/architecture/eslint-rules.test.mjs` | a layer file without `server-only` fails, `browser.ts` is exempt | red |
-| 2 | R-7 | unit | `src/server/observability/logger.test.ts` | one JSON line with every field; `id` unique; missing `message` fails typecheck (`expectTypeOf`) | red |
-| 2 | R-8 | unit | `src/server/observability/trace.test.ts` | inside a span `traceId` and `spanId` are set; outside, `null` | red |
-| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | personal keys (`name`, `email`, `phone`, `address`, `cpf`, `cardNumber`, `accountNumber`, `description`) and secret keys are redacted at any depth, in arrays and in any letter case | red |
-| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | an email or a 11+ digit number (card, account, document, with spaces or dashes) inside a string value is scrubbed | red |
-| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | `userId`, `workspaceId`, `walletId`, other `*Id` values, `amount` and `balance` pass through unchanged | red |
-| 2 | R-9 | type | `src/server/observability/logger.test.ts` | `data` accepts ids, numbers and booleans; a string-valued `name` or `email` key fails the type check (`expectTypeOf`) | red |
-| 2 | R-10 | unit | `src/server/env.test.ts` | new variables validated; missing required one lists names only | red |
-| 2 | R-11 | unit | `src/server/observability/fake.test.ts` | the fake collects entries in order | red |
-| 3 | R-4 | unit | `src/lib/email/index.test.ts` | invalid email and CRLF subject rejected; provider failure returns `Err`; no recipient in logs | red |
-| 3 | R-5 | unit | `src/lib/jobs/index.test.ts` | unknown event and invalid payload rejected before sending; valid event sent once | red |
-| 3 | R-11 | unit | `src/lib/email/fake.test.ts`, `src/lib/jobs/fake.test.ts` | fakes record calls | red |
-| 4 | R-6 | arch | `tests/architecture/dependency-graph.test.mjs` | `browser.ts` has no `server-only` and imports no server code | red |
+| 1 | R-1 | arch | `tests/architecture/dependency-graph.test.mjs` | `resend`, `@supabase/*`, `inngest` imported from a feature, action and component are violations; the layer files and Inngest function paths are not | green |
+| 1 | R-1, R-2 | arch | `tests/architecture/eslint-rules.test.mjs` | same cases fail `no-restricted-imports`; `pino` and `@opentelemetry/*` outside observability fail | green |
+| 1 | R-3 | arch | `tests/architecture/eslint-rules.test.mjs` | `console.log`, `console.warn` and `console.error` in `src` fail; in `*.test.ts` they pass | green |
+| 1 | R-10 | arch | `tests/architecture/dependency-graph.test.mjs` | `src/lib/email` importing `src/server/env.ts` passes; `src/lib/money.ts` importing `src/server/env.ts` fails | green |
+| 1 | R-11 | arch | `tests/architecture/eslint-rules.test.mjs` | a layer file without `server-only` fails, `browser.ts` is exempt | green |
+| 2 | R-7 | unit | `src/server/observability/logger.test.ts` | one JSON line with every field; `id` unique; missing `message` fails typecheck (`expectTypeOf`) | green |
+| 2 | R-8 | unit | `src/server/observability/trace.test.ts` | inside a span `traceId` and `spanId` are set; outside, `null` | green |
+| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | personal keys (`name`, `email`, `phone`, `address`, `cpf`, `cardNumber`, `accountNumber`, `description`) and secret keys are redacted at any depth, in arrays and in any letter case | green |
+| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | an email or a 11+ digit number (card, account, document, with spaces or dashes) inside a string value is scrubbed | green |
+| 2 | R-9 | unit | `src/server/observability/redact.test.ts` | `userId`, `workspaceId`, `walletId`, other `*Id` values, `amount` and `balance` pass through unchanged | green |
+| 2 | R-9 | type | `src/server/observability/logger.test.ts` | `data` accepts ids, numbers and booleans; a string-valued `name` or `email` key fails the type check (`expectTypeOf`) | green |
+| 2 | R-10 | unit | `src/server/env.test.ts` | new variables validated; missing required one lists names only | green |
+| 2 | R-11 | unit | `src/server/observability/fake.test.ts` | the fake collects entries in order | green |
+| 3 | R-4 | unit | `src/lib/email/index.test.ts` | invalid email and CRLF subject rejected; provider failure returns `Err`; no recipient in logs | green |
+| 3 | R-5 | unit | `src/lib/jobs/index.test.ts` | unknown event and invalid payload rejected before sending; valid event sent once | green |
+| 3 | R-11 | unit | `src/lib/email/fake.test.ts`, `src/lib/jobs/fake.test.ts` | fakes record calls | green |
+| 4 | R-6 | arch | `tests/architecture/dependency-graph.test.mjs` | `browser.ts` has no `server-only` and imports no server code | green |
 | all | R-12 | check | `pnpm check` | docs claims match rules (reviewed in the final phase) | red |
 
 ## 8. Observability
