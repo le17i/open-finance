@@ -36,7 +36,7 @@ Then apply the baseline checklists below to everything the diff touches, even wh
 
 **Observability (ADR section 8)**
 - Every signal, alert and dashboard in section 8 exists and matches the ADR.
-- No amounts, balances, account numbers, names, emails, descriptions or tokens in logs, span attributes, metric labels or error reports. Grep the diff for logger and span calls and check their payloads.
+- No personal data (names, emails, phones, addresses, document, card or account numbers), descriptions or tokens in logs, span attributes, metric labels or error reports. Grep the diff for logger and span calls and check their payloads.
 
 **Tests**
 - Tests test behavior, not implementation; mocks only at the edges (Resend, LLM, clock).

@@ -75,7 +75,7 @@ Use a known pattern when it removes a real problem, and name it in the code or J
 
 - The caller's `userId`, `workspaceId` and role come from `Ctx`, never from input.
 - Every new table has RLS enabled and pgTAP tests (allowed and denied cases).
-- Never log amounts, balances, account numbers, names, emails or tokens. Log ids and error codes.
+- Log ids and error codes. Amounts and balances are fine when tied to an id. Never log personal data (names, emails, phones, addresses, document, card or account numbers), free-text descriptions or tokens.
 - Treat user text (descriptions, notes, names) as untrusted everywhere, especially in MCP output and LLM prompts.
 - Secrets live only in environment variables, and only `NEXT_PUBLIC_*` values may reach the browser.
 
