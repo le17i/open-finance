@@ -4,7 +4,7 @@ The feature PR is a **draft** from the start of the feature: `/write-spec` opens
 
 Every PR uses a template; GitHub fills in the default one automatically, and agents opening PRs through the API must copy the right one into the body themselves.
 
-- **Feature PR of a feature delivered in phases** (the main PR, opened first with the spec): [`.github/PULL_REQUEST_TEMPLATE/feature.md`](../.github/PULL_REQUEST_TEMPLATE/feature.md). Three parts: the feature name as the heading, a short description of the feature (with the spec and ADR links), and the list of phases with their small PRs. Nothing else: the details live in the spec, the ADR and the small PRs. The PR title still follows `docs/COMMITS.md`.
+- **Feature PR of a feature delivered in phases** (the main PR, opened first with the spec): [`.github/PULL_REQUEST_TEMPLATE/feature.md`](../.github/PULL_REQUEST_TEMPLATE/feature.md). Five parts, in this order: the feature name as the heading, a short description (with the spec and ADR links), the phases with their small PR numbers, the spec details (scope, user stories, flow diagram, AC and BR ids, open questions) and the preview link ("Not available yet" until a deployed preview of the feature branch exists; never a design tool or private link). The ACs' test mapping and the audit report live in the small PRs. The PR title still follows `docs/COMMITS.md`.
 - **Every other PR** (small PRs, single-PR features, fixes, chores): [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md). Keep the sections in this order and write "None" rather than deleting one.
 
 When the ADR decides a feature is a single PR, `staff` replaces the feature PR body with the default template.
