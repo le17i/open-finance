@@ -89,4 +89,26 @@ describe("parseEnv", () => {
       "SERVICE_NAME"
     )
   })
+
+  it("R-10: provider variables are optional and accepted when set", () => {
+    const providers = {
+      RESEND_API_KEY: "re_key",
+      EMAIL_FROM: "Open Finance <noreply@example.com>",
+      INNGEST_EVENT_KEY: "event-key",
+      INNGEST_SIGNING_KEY: "signing-key",
+    }
+    expect(parseEnv({ ...valid, ...providers })).toEqual({
+      ...valid,
+      ...providers,
+    })
+  })
+
+  it.each([
+    "RESEND_API_KEY",
+    "EMAIL_FROM",
+    "INNGEST_EVENT_KEY",
+    "INNGEST_SIGNING_KEY",
+  ])("R-10: an empty %s is rejected and named, without its value", (name) => {
+    expect(() => parseEnv({ ...valid, [name]: "" })).toThrow(name)
+  })
 })
