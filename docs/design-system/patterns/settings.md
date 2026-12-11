@@ -12,9 +12,9 @@ Where the user manages the profile view, the workspace, members, notifications a
 | Section | Content |
 |---|---|
 | Profile | name, email and avatar from Google (read-only), sign out |
-| Workspace | name, default currency, context default (me/family) |
+| Workspace | name, default currency (BRL or USD), context default (me/family) |
 | Members | table of members and roles (owner, admin, viewer); invites later |
 | Notifications | bill reminders, weekly report email, budget alerts |
-| Appearance | theme light, dark or system |
+| Appearance | theme light, dark or system; language and format (`en-US` or `pt-BR`) |
 
 Profile data comes from the Supabase Auth user (SPEC-001); it is shown, not edited.

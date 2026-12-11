@@ -29,11 +29,11 @@
 <sc-if value="{{ isStep1 }}" hint-placeholder-val="{{ true }}">
 <section style="display: flex; flex-direction: column; gap: 16px">
 <div><h1 class="of-h" style="font-size: 22px; line-height: 28px">Your workspace is ready</h1>
-<p class="of-muted" style="margin: 6px 0 0">Pick the currency you use most. Each wallet can still have its own.</p></div>
+<p class="of-muted" style="margin: 6px 0 0">Pick the currency for this workspace. Totals and new wallets use it.</p></div>
 <fieldset class="of-field" style="border: 0; padding: 0; margin: 0">
 <legend class="of-label" style="margin-bottom: 8px">Default currency</legend>
 <div class="of-row" style="gap: 12px; align-items: stretch">
-<sc-for list="{{ currencies }}" as="c" hint-placeholder-count="3">
+<sc-for list="{{ currencies }}" as="c" hint-placeholder-count="2">
 <label class="{{c.cls}}"><input type="radio" name="currency" checked="{{c.on}}" onChange="{{c.pick}}"><span><b>{{c.code}}</b><br><span class="of-muted" style="font-size: 13px">{{c.name}}</span></span></label>
 </sc-for>
 </div>
@@ -94,7 +94,7 @@ constructor(p) { super(p); this.state = { step: 1, currency: 'BRL', skipped: fal
 renderVals() {
 const st = this.state.step;
 const labels = ['Currency', 'First account', 'Done'];
-const list = [['BRL', 'Brazilian real'], ['USD', 'US dollar'], ['EUR', 'Euro']];
+const list = [['BRL', 'Brazilian real'], ['USD', 'US dollar']];
 return {
 themeClass: this.props.dark ? 'dark' : '',
 stepNo: st, progress: Math.round(st / 3 * 100) + '%',

@@ -18,7 +18,7 @@ Open Finance's design system works at the **app level**. Unit components (button
 3. **Tailwind for layout.** Page structure, alignment, spacing and responsive behavior are Tailwind utilities on plain elements. No CSS files or inline styles in features.
 4. **Patterns before screens.** A screen is built from the patterns below. A new recurring need becomes a new pattern here (in its own PR), not a one-off screen.
 5. **Both themes and all widths.** Every screen works in light and dark, and from 360px wide.
-6. **Money and dates** follow `docs/CONVENTIONS.md`: amounts in minor units, formatted only at the edge, right-aligned with `tabular-nums`.
+6. **Money and dates** follow `docs/CONVENTIONS.md`: amounts in minor units, formatted only at the edge, right-aligned with `tabular-nums`. Currencies are `BRL` or `USD`; locales are `en-US` or `pt-BR`.
 7. **Accessibility:** WCAG 2.2 AA. Every pattern lists its keyboard and screen-reader rules.
 
 ## Patterns

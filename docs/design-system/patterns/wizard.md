@@ -18,7 +18,7 @@ Three to five steps, each with one decision. One decision fits a dialog (see `mo
 - Finish pending: Finish shows a spinner and is disabled; on error, an `Alert` on the summary step.
 
 ## Onboarding (first run)
-1. Welcome: the workspace is ready; choose the default currency.
+1. Welcome: the workspace is ready; choose the default currency (BRL or USD).
 2. Add your first bank account (name, institution, opening balance); skippable.
 3. Done: what to do next (add a card, import transactions, set a budget) as links.
 

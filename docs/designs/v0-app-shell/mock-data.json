@@ -1,6 +1,6 @@
 {
   "$comment": "Fictional data used by the v0 prototype. Amounts are integer minor units (cents) with an ISO 4217 currency, as in docs/DOMAIN.md. Reuse it for UI fixtures and E2E seeds.",
-  "user": { "name": "Ana Souza", "email": "ana.souza@example.com", "role": "owner" },
+  "user": { "name": "Ana Souza", "email": "ana.souza@example.com", "role": "owner", "locale": "en-US" },
   "workspace": { "name": "Ana's finances", "currency": "BRL", "defaultContext": "me" },
   "wallets": [
     { "id": "w1", "name": "Nubank checking", "institution": "Nubank", "kind": "bank_account", "scope": "individual", "balance": 823000, "currency": "BRL" },

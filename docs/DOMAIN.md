@@ -6,6 +6,7 @@ The business rules every feature must respect. Feature layout and import rules a
 
 - **A workspace is the tenant.** Every table that holds user data has `workspace_id`.
 - A user can belong to **many workspaces**. The active one is chosen in the UI and re-checked on every request.
+- A workspace has a **default currency**, `BRL` or `USD` (the only supported currencies for now). Totals and new wallets use it.
 - Each membership has a **role**:
 
 | Role | Can |

@@ -74,7 +74,7 @@ Sign-in is `/sign-in` (`prototype/Main.dc.html`), onboarding `/onboarding` (`pro
 | Artboard | `prototype/Onboarding.dc.html` |
 | Patterns | wizard, forms |
 | Layout | `bg-muted`, centered `Card` `max-w-xl`; header with "Step N of 3", step labels and `Progress`; footer with Back (ghost) left, Skip (link) and Continue right |
-| Steps | 1 Currency: `RadioGroup` as cards (BRL, USD, EUR). 2 First account: name, institution, opening balance (`InputGroup` with currency addon), scope as radio cards "Only me" / "Family"; skippable. 3 Done: summary `dl` and "What's next" links (add a credit card, track a bill, set a budget) |
+| Steps | 1 Currency: `RadioGroup` as cards (BRL, USD; the only supported currencies). 2 First account: name, institution, opening balance (`InputGroup` with currency addon), scope as radio cards "Only me" / "Family"; skippable. 3 Done: summary `dl` and "What's next" links (add a credit card, track a bill, set a budget) |
 | Interactions | Continue moves forward, Back returns, Skip jumps to Done with "Skipped" in the summary, "Go to dashboard" finishes |
 | States | validation keeps the step; finish pending disables the button (not drawn) |
 | Accessibility | "Step N of 3" in a polite live region; the current step label has `aria-current="step"`; focus to the step heading on change |
@@ -152,7 +152,7 @@ Same template, "not available" kind: "Reports are coming soon" · "Monthly repor
 | Workspace | name, default currency, default context; "Save changes" enabled only when dirty; "Danger zone" card with disabled "Delete workspace" (not available yet) |
 | Members | table Member / Role (`Badge`) / Can; "Invite member" disabled (invites come later); roles explained below |
 | Notifications | `Switch` rows (Bill reminders, Weekly report, Budget alerts), saved on change with a toast |
-| Appearance | Light / Dark / System radio cards; switches the theme at once |
+| Appearance | Theme: Light / Dark / System radio cards, switches at once. "Language and format" `Select`: English (United States) `en-US` or Português (Brasil) `pt-BR`, with a live example of an amount and a date; saved on change with a toast |
 
 ## 4. Flows
 
@@ -216,13 +216,15 @@ flowchart TD
 | Add wallet | Closing day, due day | Select 1–31 | cards only | — | 8, 15 |
 | Add wallet | Opening balance | InputGroup | no | "Enter a valid amount." (assumed) | 0 |
 | Add wallet | Who can see it | Select | yes | — | Only me |
-| Settings workspace | Name, currency, context | Input, Select, Select | name yes | "Enter a workspace name." (assumed) | current |
+| Settings workspace | Name, currency (BRL or USD), context | Input, Select, Select | name yes | "Enter a workspace name." (assumed) | current |
+| Settings appearance | Language and format | Select (`en-US`, `pt-BR`) | yes | — | browser language if supported, else `en-US` (assumed) |
 
 ## 8. Money, dates and copy rules
 
-- Amounts formatted with `Intl.NumberFormat('en-US', { style: 'currency', currency })`, shown as `R$ 12,480.00` (assumed locale, see 11), right-aligned, `tabular-nums`, Roboto for KPI amounts.
+- Supported currencies: `BRL` and `USD` (the workspace default currency is one of them). Supported locales: `en-US` and `pt-BR`.
+- Amounts formatted with `Intl.NumberFormat(locale, { style: 'currency', currency })`: `en-US` shows `R$ 12,480.00` / `$12,480.00`, `pt-BR` shows `R$ 12.480,00` / `US$ 12.480,00`. Right-aligned, `tabular-nums`, Roboto for KPI amounts.
 - Income `+`, outcome `−` (U+2212). Card wallet balance shows the open invoice as negative.
-- Dates in tables `MMM dd`; in details `MMM dd, yyyy`.
+- Dates with `Intl.DateTimeFormat(locale)`: in tables month + day (`Dec 5` / `5 de dez.`), in details with the year (`Dec 5, 2026` / `5 de dez. de 2026`).
 - Sentence case everywhere; buttons are verb + object.
 
 ## 9. Accessibility
@@ -239,7 +241,8 @@ flowchart TD
 
 ## 11. Assumptions and open questions
 
-- (assumed) English UI copy with BRL amounts in `en-US` format. Open: is the first locale `pt-BR` (`R$ 12.480,00`)? The copy is English per the project's language rule; i18n is not designed yet.
+- (decided) Workspace default currency is BRL or USD; locales are `en-US` and `pt-BR`.
+- (assumed) The locale is a per-user preference (Settings, Appearance), not per workspace; it changes number and date format and, once translations exist, the UI language. The prototype copy is English; the `pt-BR` translation is not designed yet.
 - (assumed) Onboarding asks for a default currency and a first bank account, and is skippable after step 1. SPEC-001 only creates the workspace; onboarding needs its own spec.
 - (assumed) Workspace name, default currency and default context are editable in Settings; SPEC-001 lists editing the workspace name as out of scope.
 - (assumed) Routes `/`, `/wallets`, `/transactions`, `/bills`, `/budgets`, `/goals`, `/reports`, `/settings`, `/sign-in`, `/onboarding`.
