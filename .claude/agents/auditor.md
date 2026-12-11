@@ -26,6 +26,8 @@ Then apply the baseline checklists below to everything the diff touches, even wh
 - Server Action results follow `{ ok: true, data } | { ok: false, error }` and never leak internals.
 
 **Design and conventions**
+- Tool SDKs imported only by their layer (`docs/ARCHITECTURE.md`, section 8); logs go through the structured logger.
+- SOLID, clean code and justified JS patterns per `docs/CONVENTIONS.md` (design principles); flag speculative abstractions as well as missing ones.
 - Feature boundaries: no imports of another feature's internals; database access only through the feature's queries/actions.
 - Zod schemas shared between form, Server Action, MCP and Inngest, not duplicated.
 - Server Components by default; `"use client"` only where needed.
