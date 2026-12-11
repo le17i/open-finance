@@ -1,4 +1,4 @@
-# SPEC-002 · Workspace default currency
+# SPEC-002 · Onboarding and workspace default currency
 
 | Field | Value |
 |---|---|
@@ -14,18 +14,20 @@
 
 ## 1. Problem
 
-Totals, balances and new wallets need to know which currency to use. Today a workspace has no currency, so every feature that shows or creates money would have to guess or ask again. This spec gives each workspace one default currency, chosen once and changeable later, so every feature starts from the same answer. It is backend only: the onboarding and Settings screens are designed and built separately and call what this spec delivers.
+A person who signs in with Google for the first time has a user but no workspace (SPEC-001), so the app has nothing to show and no way to know which currency to use. Without a guided first run, they face an empty app and every feature would have to guess or ask for the currency again. This spec defines the first-run onboarding that creates the workspace and gives it a default currency, plus the default currency setting itself (chosen once, changeable later, never converting existing money).
 
 ## 2. Who it is for
 
-- **Primary persona:** a person managing their own finances in their own workspace (in v0 one person has one workspace and is its only member).
+- **Primary persona:** a new user signing in for the first time, who will manage their own finances in their own workspace (in v0 one person has one workspace and is its only member).
 - **Secondary persona:** the engineers and agents who build wallets, transactions, budgets and reports. They need one trusted place to read the workspace's default currency.
-- **Context of use:** when the workspace is created during onboarding, when the owner edits workspace settings, and every time a feature totals amounts or creates a wallet.
+- **Context of use:** the first sign-in, on a phone or a desktop (mobile first); later, when the owner edits workspace settings, and when the owner edits workspace settings, and every time a feature totals amounts or creates a wallet.
 
 ## 3. Goal and success metrics
 
 | Goal | Metric | Target |
 |---|---|---|
+| New users finish onboarding in the same visit | % of new users that end onboarding with a workspace within 1 hour of first sign-in | >= 90% in the first 30 days after launch |
+| New users end with real data | % of new users with at least one bank account within 24 hours of first sign-in (assumed) | >= 70% in the first 30 days after launch |
 | Every workspace has a valid default currency | workspaces whose default currency is missing or not `BRL` or `USD` (automated checks) | 0, checked on every release |
 | Changing the default never alters existing money | existing amounts whose value or currency changed after a default currency change (automated tests) | 0, checked on every release |
 | Only people allowed to manage the workspace can change it | successful changes by a viewer or from another workspace (automated tests and audit) | 0, checked on every release |
@@ -33,6 +35,10 @@ Totals, balances and new wallets need to know which currency to use. Today a wor
 ## 4. Scope
 
 ### In scope
+- First-run onboarding in the web app, mobile first, in three steps: (1) default currency, (2) first bank account (skippable) (assumed), (3) done, with a summary and next-step links.
+- Users without a workspace are always sent to onboarding; users with one never see it again.
+- Onboarding progress is kept for the session and resumes where the user stopped.
+- Creating the workspace, with its default currency, when onboarding finishes.
 - A default currency on every workspace. Allowed values: `BRL` and `USD`.
 - Choosing it when the workspace is created; `BRL` when none is given.
 - Changing it later, by the workspace owner or an admin.
@@ -41,7 +47,9 @@ Totals, balances and new wallets need to know which currency to use. Today a wor
 - The MCP surface: an LLM client can read the default currency and, as owner or admin, change it.
 
 ### Out of scope
-- Any screen (onboarding currency step, Settings, Workspace tab); they have their own design.
+- The Settings screen and its Workspace tab; the currency change is delivered as behavior here, the screen has its own design.
+- Naming the workspace, language and format, invites and workspace switching (one person, one workspace).
+- Creating cards, investments or transactions during onboarding; only the first bank account.
 - Converting or rewriting existing amounts, and exchange rates.
 - Currencies other than `BRL` and `USD`.
 - Locale, language and number or date format: a per-user UI preference, handled elsewhere.
@@ -52,6 +60,8 @@ Totals, balances and new wallets need to know which currency to use. Today a wor
 
 | ID | As a… | I want… | So that… |
 |---|---|---|---|
+| US-0 | new user | to be guided through a short first-run onboarding | I get a usable workspace and know what to do next |
+| US-6 | new user | to add my first bank account during onboarding, or skip it | I start with real data without being forced |
 | US-1 | new user | to pick a default currency when my workspace is created, or get `BRL` if I do not pick | totals and new wallets start in the right currency |
 | US-2 | workspace owner or admin | to change the default currency later | the workspace follows my needs without losing history |
 | US-3 | workspace viewer | to read the default currency but not change it | I see correct totals and cannot alter settings |
@@ -59,6 +69,69 @@ Totals, balances and new wallets need to know which currency to use. Today a wor
 | US-5 | LLM client (MCP) | to read the default currency and, as owner or admin, change it | assistants report and create money in the right currency |
 
 ## 6. Acceptance criteria
+
+```gherkin
+# AC-17 (US-0)
+Given a signed-in user with no workspace
+When they open any page of the app
+Then they are sent to onboarding at step 1
+```
+
+```gherkin
+# AC-18 (US-0)
+Given a signed-in user who already has a workspace
+When they open onboarding
+Then they are sent to the dashboard and nothing is created
+```
+
+```gherkin
+# AC-19 (US-0)
+Given a user at step 2 of onboarding who closes the app
+When they come back in the same session
+Then onboarding resumes at step 2 with their earlier choices
+```
+
+```gherkin
+# AC-20 (US-0)
+Given a user who completes the currency step and the account step (or skips it)
+When they finish on the done step
+Then their workspace is created with the chosen currency, they are its owner, and they land on the dashboard
+```
+
+```gherkin
+# AC-21 (US-0)
+Given a user at the done step
+When creating the workspace fails
+Then they stay on the done step with a clear error, can retry, and nothing is half created
+```
+
+```gherkin
+# AC-22 (US-0)
+Given a user using a 360px wide phone
+When they go through the three steps
+Then every step is usable without horizontal scrolling and is reachable by keyboard and screen reader
+```
+
+```gherkin
+# AC-23 (US-6)
+Given a user at step 2
+When they enter a name, an institution and an opening balance and choose "Only me" or "Family"
+Then the account is created in the new workspace in the default currency with that opening balance when onboarding finishes
+```
+
+```gherkin
+# AC-24 (US-6)
+Given a user at step 2
+When they choose "Skip for now"
+Then no account is created and the done step says the account was skipped
+```
+
+```gherkin
+# AC-25 (US-6)
+Given a user at step 2 with an empty name or an invalid balance
+When they continue
+Then they stay on step 2 with an error on the field
+```
 
 ```gherkin
 # AC-1 (US-1)
@@ -189,6 +262,9 @@ Then the tool returns a forbidden error and nothing changes
 - **BR-6:** the workspace to read or change always comes from the session, never from input.
 - **BR-7:** the supported currencies are defined in one place and every layer (validation and storage) agrees with it.
 - **BR-8:** a currency change is recorded as a workspace event without personal data (for the observability section of the ADR).
+- **BR-9:** the workspace and its default currency are created together, in one go, when the user finishes onboarding; abandoning onboarding creates nothing.
+- **BR-10:** a user has one workspace in v0, so onboarding runs at most once per user.
+- **BR-11:** the first account uses the default currency chosen in the same onboarding, and its opening balance is stored as an exact amount in minor units.
 - **Term:** "default currency" means the workspace setting; "locale" (language and format) is a separate per-user preference.
 
 ## 8. Edge cases and errors
@@ -202,32 +278,50 @@ Then the tool returns a forbidden error and nothing changes
 | Workspace has wallets in other currencies than the new default | nothing is converted (AC-7) |
 | Existing workspace before this feature | `BRL` (BR-2) |
 | MCP client user has no workspace | tool error asking them to finish onboarding in the app (SPEC-001) |
+| User refreshes mid-way | resumes at the step they were on (AC-19) |
+| Double click on Finish | one workspace, one account (AC-4, AC-20) |
+| User opens onboarding with a workspace already | sent to the dashboard (AC-18) |
+| Opening balance is zero or negative | zero allowed; negative allowed only if the wallets spec allows it (assumed: rejected in onboarding) |
+| Account name or institution blank | validation error on the step (AC-25) |
 | Stored value somehow outside the supported list | blocked by storage rules, so it cannot exist (BR-7) |
 
 ## 9. Experience
 
-No screens here. The onboarding currency step and the Settings, Workspace tab (`docs/designs/v0-app-shell/handoff.md`, 3.2 and 3.9) call this behavior.
+Mobile first: designed for a 360px phone, then wider screens. The detailed design is written afterwards with `/write-design SPEC-002`, starting from the v0 prototype and handoff (`docs/designs/v0-app-shell/handoff.md`, 3.2). Steps: currency, first account (skippable), done with next-step links (add a card, track a bill, set a budget). Back and Continue on each step; Skip on step 2.
 
 ### Flow diagram
 
 ```mermaid
 flowchart TD
-  A([Workspace creation]) --> B{Currency given?}
-  B -- no --> C[Default currency BRL]
-  B -- yes --> D{BRL or USD?}
-  D -- no --> E[Rejected, nothing created]
-  D -- yes --> F[Default currency as chosen]
-  C --> G([Workspace ready])
-  F --> G
-  G --> H[Owner or admin changes currency]
+  A([First sign-in, no workspace]) --> B[Step 1: choose currency]
+  B --> C[Step 2: first account]
+  C -- Skip --> D[Step 3: done]
+  C -- Continue --> D
+  D --> E{Finish}
+  E -- error --> D
+  E -- ok --> F[Workspace created with currency, optional account]
+  F --> G([Dashboard])
+  G --> H[Owner or admin changes currency later]
   H --> I{Role allows and value valid?}
   I -- no --> J[Rejected, nothing changes]
   I -- yes --> K[New default; existing amounts untouched]
 ```
 
+```mermaid
+stateDiagram-v2
+  [*] --> NoWorkspace: first sign-in
+  NoWorkspace --> Currency: open app
+  Currency --> FirstAccount: Continue
+  FirstAccount --> Currency: Back
+  FirstAccount --> Done: Continue or Skip
+  Done --> FirstAccount: Back
+  Done --> HasWorkspace: Finish
+  HasWorkspace --> [*]
+```
+
 ## 10. Affected surfaces
 
-- [ ] Web app (dashboard / screens): no screens built here; the onboarding and Settings screens call this
+- [x] Web app (dashboard / screens): the onboarding flow (AC-17 to AC-25); the Settings currency field has its own design and calls AC-5 to AC-10
 - [x] MCP server (tools for LLMs): read the default currency; owner and admin can change it (AC-14 to AC-16); the ADR decides whether to extend an existing workspace tool or add one
 - [ ] Emails (Resend)
 - [ ] Scheduled jobs / events (Inngest)
@@ -235,7 +329,7 @@ flowchart TD
 
 ## 11. Privacy, security and data
 
-- **Data:** one setting per workspace (`BRL` or `USD`). It is not personal data.
+- **Data:** one setting per workspace (`BRL` or `USD`, not personal data) and, during onboarding, the user's first account name, institution and opening balance (financial data, visible only to the workspace).
 - **Access:** members read it; owner and admin change it; a viewer cannot; nobody outside the workspace can read or change it.
 - **Third parties:** none. LLM clients see it only through MCP as the signed-in member.
 - **Retention:** it lives and is deleted with the workspace.
@@ -244,15 +338,18 @@ flowchart TD
 ## 12. Dependencies and risks
 
 - **Depends on:** SPEC-001 (workspaces, context, roles; ADR-0001 owns workspace creation). If ADR-0001 is not implemented yet, this lands right after its data-model phase.
+- **Also depends on:** the wallets spec (not written yet) for creating the first account (step 2). Until it exists, the ADR delivers steps 1 and 3 first and step 2 in a later phase.
 - **Used by (later):** wallets, transactions, budgets, reports.
 - **Risks:** the setting can be read as "convert my money", so the UI must say that existing amounts keep their currency (UI copy, in the design). Features that total mixed currencies must decide their own rule.
 
 ## 13. Open questions
 
+- [ ] Confirm that step 2 (first account) belongs in v0 onboarding, and that a negative opening balance is rejected (both assumed from the v0 prototype).
 - [ ] MCP write access to the currency (AC-15) is assumed; confirm it, and whether it needs an explicit user confirmation.
 
 Notes for the ADR (not product decisions):
 - Column as `text` with a check or a Postgres enum; one `SUPPORTED_CURRENCIES` constant and Zod schema shared with a test proving it matches storage.
+- Onboarding session persistence and the finish action creating workspace plus first account atomically.
 - Extend `create_workspace` with an optional currency, and add a settings update service and Server Action with a role check and RLS.
 - Expose the currency in the context; decide the MCP tool shape and update `docs/mcp/TOOLS.md`.
 - Audit plan: currency tampering, viewer updates, cross-workspace updates. Observability: an event on change, no personal data.
