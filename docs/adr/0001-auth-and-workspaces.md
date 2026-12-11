@@ -435,11 +435,11 @@ Goal: a working local stack and the server core every later phase uses. Covers: 
 ### Phase 1 · Data model and RLS
 Goal: the tables, the policies and the creation function work in the database, with no application code. Covers: AC-1, AC-3, AC-4, AC-14, BR-1, BR-2, BR-3 (data level).
 
-- [ ] `qa` · pgTAP red tests: positive and negative select for both tables, denied direct writes, `create_workspace` idempotency and parallel calls, `anon` denied, last-owner trigger, `search_path` setting, role check constraint
-- [ ] `qa` · Drizzle versus database drift test (columns and types)
-- [ ] `backend` · migration `workspaces` (tables, constraints, indexes, trigger, helpers, policies, revoked privileges)
-- [ ] `backend` · migration `create_workspace`
-- [ ] `backend` · `src/db/schema/workspaces.ts`
+- [x] `qa` · pgTAP red tests: positive and negative select for both tables, denied direct writes, `create_workspace` idempotency and parallel calls, `anon` denied, last-owner trigger, `search_path` setting, role check constraint
+- [x] `qa` · Drizzle versus database drift test (columns and types)
+- [x] `backend` · migration `workspaces` (tables, constraints, indexes, trigger, helpers, policies, revoked privileges)
+- [x] `backend` · migration `create_workspace`
+- [x] `backend` · `src/db/schema/workspaces.ts`
 - [ ] `staff` · `supabase db lint` clean; small PR `-p1-schema` opened, reviewed and merged
 
 ### Phase 2 · Rules and services
@@ -495,14 +495,14 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 |---|---|---|---|---|---|
 | 0 | BR-6 | unit | `src/server/config.test.ts` | `supabase/config.toml` does not override session lifetime or enable other sign-in providers | red |
 | 0 | BR-2 | int | `src/server/db/with-user-db.int.test.ts` | `withUserDb` sets `auth.uid()` to the verified user id, scoped to the transaction | red |
-| 1 | AC-1 | db | `supabase/tests/workspaces.test.sql` | `create_workspace` creates the workspace and an `owner` membership together | red |
-| 1 | AC-3 | db | `supabase/tests/workspaces.test.sql` | a second call returns the same workspace, still one membership | red |
-| 1 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | parallel calls for one user leave exactly one workspace (also in 2) | red |
-| 1 | AC-14 | db | `supabase/tests/workspaces.test.sql` | user B selects nothing of user A's rows in either table | red |
-| 1 | BR-1 | db | `supabase/tests/workspaces.test.sql` | deleting or demoting the only owner is rejected | red |
-| 1 | BR-2 | int | `src/db/schema/workspaces.int.test.ts` | Drizzle schema matches the database; no profile or credential table exists | red |
-| 1 | BR-3 | db | `supabase/tests/workspaces.test.sql` | the model accepts two memberships for one user and two members in one workspace | red |
-| 1 | RLS | db | `supabase/tests/workspaces.test.sql` | direct insert, update and delete are denied for `authenticated`; `anon` cannot execute `create_workspace`; definer functions have `search_path` set | red |
+| 1 | AC-1 | db | `supabase/tests/workspaces.test.sql` | `create_workspace` creates the workspace and an `owner` membership together | green |
+| 1 | AC-3 | db | `supabase/tests/workspaces.test.sql` | a second call returns the same workspace, still one membership | green |
+| 1 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | parallel calls for one user leave exactly one workspace (also in 2) | green |
+| 1 | AC-14 | db | `supabase/tests/workspaces.test.sql` | user B selects nothing of user A's rows in either table | green |
+| 1 | BR-1 | db | `supabase/tests/workspaces.test.sql` | deleting or demoting the only owner is rejected | green |
+| 1 | BR-2 | int | `src/db/schema/workspaces.int.test.ts` | Drizzle schema matches the database; no profile or credential table exists | green |
+| 1 | BR-3 | db | `supabase/tests/workspaces.test.sql` | the model accepts two memberships for one user and two members in one workspace | green |
+| 1 | RLS | db | `supabase/tests/workspaces.test.sql` | direct insert, update and delete are denied for `authenticated`; `anon` cannot execute `create_workspace`; definer functions have `search_path` set | green |
 | 2 | AC-1 | int | `src/features/workspaces/service.int.test.ts` | `AC-1: createWorkspace makes the user the owner of a new workspace` | red |
 | 2 | AC-2 | unit | `src/features/workspaces/rules.test.ts` | `AC-2: defaultWorkspaceName derives from the display name; falls back to "My workspace"; trimmed to 80` | red |
 | 2 | AC-2 | int | `src/features/workspaces/service.int.test.ts` | `AC-2: name and email are not stored in any public table` | red |
