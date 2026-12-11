@@ -1,6 +1,7 @@
 ---
 name: write-design
 description: Design the UI of a Ready-for-ADR Open Finance spec in Claude Design - a prototype canvas with full navigation and mock data on the Open Finance design system - and write the handoff spec agents implement. Use when the user types /write-design <SPEC-id or LIN-id> after the spec is written.
+model: opus
 ---
 
 # Write design

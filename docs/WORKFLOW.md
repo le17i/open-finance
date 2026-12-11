@@ -134,7 +134,7 @@ Each agent and skill pins its model in the `model` frontmatter field, so cost an
 
 | Model | Agents and skills | Why |
 |---|---|---|
-| `opus` | `staff`, `/write-spec` | Planning and judgment: the spec, the ADR, the phase plan and the coordination of the specialists. |
+| `opus` | `staff`, `/write-spec`, `/write-design` | Planning and judgment: the spec, the UI design, the ADR, the phase plan and the coordination of the specialists. |
 | `sonnet` | `qa`, `backend`, `frontend`, `mcp`, `observability`, `auditor` | Well-scoped work against an accepted ADR: tests, implementation, instrumentation and audits. |
 
 Change a model in the file's frontmatter (`opus`, `sonnet`, `haiku` or `inherit`).
