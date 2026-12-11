@@ -1,4 +1,4 @@
-# SPEC-002 · Onboarding and workspace default currency
+# SPEC-002 · Onboarding, default currency and locale
 
 | Field | Value |
 |---|---|
@@ -14,7 +14,7 @@
 
 ## 1. Problem
 
-A person who signs in with Google for the first time has a user but no workspace (SPEC-001), so the app has nothing to show and no way to know which currency to use. Without a guided first run, they face an empty app and every feature would have to guess or ask for the currency again. This spec defines the first-run onboarding that creates the workspace and gives it a default currency, plus the default currency setting itself (chosen once, changeable later, never converting existing money).
+A person who signs in with Google for the first time has a user but no workspace (SPEC-001), so the app has nothing to show and no way to know which currency to use. Without a guided first run, they face an empty app and every feature would have to guess or ask for the currency again. This spec defines the first-run onboarding that creates the workspace and gives it a default currency, plus two settings: the workspace default currency (chosen once, changeable later, never converting existing money) and the user's locale, English (United States) or Portuguese (Brazil), which sets the language and the number and date format.
 
 ## 2. Who it is for
 
@@ -35,9 +35,10 @@ A person who signs in with Google for the first time has a user but no workspace
 ## 4. Scope
 
 ### In scope
-- First-run onboarding in the web app, mobile first, in three steps: (1) default currency, (2) first bank account (skippable) (assumed), (3) done, with a summary and next-step links.
+- First-run onboarding in the web app, mobile first, in three steps: (1) language and default currency, (2) first bank account (skippable) (assumed), (3) done, with a summary and next-step links.
 - Users without a workspace are always sent to onboarding; users with one never see it again.
 - Onboarding progress is kept for the session and resumes where the user stopped.
+- The user's locale, `en-US` or `pt-BR`: chosen in step 1 (pre-selected from the browser language, assumed), changeable later by the user, applied to all text, amounts and dates in the app.
 - Creating the workspace, with its default currency, when onboarding finishes.
 - A default currency on every workspace. Allowed values: `BRL` and `USD`.
 - Choosing it when the workspace is created; `BRL` when none is given.
@@ -47,12 +48,13 @@ A person who signs in with Google for the first time has a user but no workspace
 - The MCP surface: an LLM client can read the default currency and, as owner or admin, change it.
 
 ### Out of scope
-- The Settings screen and its Workspace tab; the currency change is delivered as behavior here, the screen has its own design.
-- Naming the workspace, language and format, invites and workspace switching (one person, one workspace).
+- The Settings screen (Workspace and Appearance tabs); the currency change is delivered as behavior here, the screen has its own design.
+- Naming the workspace, invites and workspace switching (one person, one workspace).
 - Creating cards, investments or transactions during onboarding; only the first bank account.
 - Converting or rewriting existing amounts, and exchange rates.
 - Currencies other than `BRL` and `USD`.
-- Locale, language and number or date format: a per-user UI preference, handled elsewhere.
+- Locales other than `en-US` and `pt-BR`, and translating user-written content (wallet names, notes).
+- Locale in emails and agent reports, and in MCP tool output (assumed: decided in their own specs).
 - Per-wallet or per-transaction currency rules; they belong to the wallets and transactions specs.
 - Members, invites and role assignment (SPEC-001).
 
@@ -62,6 +64,8 @@ A person who signs in with Google for the first time has a user but no workspace
 |---|---|---|---|
 | US-0 | new user | to be guided through a short first-run onboarding | I get a usable workspace and know what to do next |
 | US-6 | new user | to add my first bank account during onboarding, or skip it | I start with real data without being forced |
+| US-7 | user | to use the app in English (United States) or Portuguese (Brazil) | text, amounts and dates read naturally to me |
+| US-8 | user | to change my language and format later | I am not locked into my first choice |
 | US-1 | new user | to pick a default currency when my workspace is created, or get `BRL` if I do not pick | totals and new wallets start in the right currency |
 | US-2 | workspace owner or admin | to change the default currency later | the workspace follows my needs without losing history |
 | US-3 | workspace viewer | to read the default currency but not change it | I see correct totals and cannot alter settings |
@@ -252,6 +256,62 @@ When it tries to change the default currency
 Then the tool returns a forbidden error and nothing changes
 ```
 
+```gherkin
+# AC-26 (US-7)
+Given a new user whose browser language is Portuguese (Brazil)
+When onboarding step 1 opens
+Then "Português (Brasil)" is pre-selected and the step is shown in Portuguese
+```
+
+```gherkin
+# AC-27 (US-7)
+Given a new user whose browser language is neither English nor Portuguese
+When onboarding step 1 opens
+Then "English (United States)" is pre-selected
+```
+
+```gherkin
+# AC-28 (US-7)
+Given a user at step 1
+When they pick another language
+Then the onboarding text switches to it at once, and their choice is saved with their account when onboarding finishes
+```
+
+```gherkin
+# AC-29 (US-7)
+Given a user with locale "pt-BR" and a wallet balance of 1234.56 in "USD"
+When the amount is shown
+Then it reads "US$ 1.234,56", and with "en-US" it reads "$1,234.56"
+```
+
+```gherkin
+# AC-30 (US-7)
+Given a user with locale "pt-BR" and another with "en-US" in the same workspace
+When both open the same screen
+Then each sees their own language and format, and the same stored amounts and dates
+```
+
+```gherkin
+# AC-31 (US-8)
+Given a signed-in user
+When they change their locale in Settings
+Then the app switches language and format at once and keeps it on every device they sign in on
+```
+
+```gherkin
+# AC-32 (US-8)
+Given a signed-in user
+When they try to save a locale other than "en-US" or "pt-BR"
+Then the request is rejected with a validation error and the locale does not change
+```
+
+```gherkin
+# AC-33 (US-7)
+Given a user changes their locale
+When the workspace default currency is read
+Then it is unchanged (locale and currency are independent)
+```
+
 ## 7. Business rules
 
 - **BR-1:** every workspace has exactly one default currency, always `BRL` or `USD`. A workspace never has none.
@@ -265,7 +325,11 @@ Then the tool returns a forbidden error and nothing changes
 - **BR-9:** the workspace and its default currency are created together, in one go, when the user finishes onboarding; abandoning onboarding creates nothing.
 - **BR-10:** a user has one workspace in v0, so onboarding runs at most once per user.
 - **BR-11:** the first account uses the default currency chosen in the same onboarding, and its opening balance is stored as an exact amount in minor units.
-- **Term:** "default currency" means the workspace setting; "locale" (language and format) is a separate per-user preference.
+- **BR-12:** the supported locales are `en-US` and `pt-BR`, defined in one place; every user has exactly one, never empty.
+- **BR-13:** locale is a per-user preference, not a workspace setting; it changes only how things are shown (language, number and date format), never what is stored.
+- **BR-14:** locale and default currency are independent: a `pt-BR` user can have a `USD` workspace and the reverse.
+- **BR-15:** every user-facing string exists in both languages; a missing translation fails the checks instead of showing the other language.
+- **Term:** "default currency" means the workspace setting; "locale" means the per-user language and format preference.
 
 ## 8. Edge cases and errors
 
@@ -283,6 +347,8 @@ Then the tool returns a forbidden error and nothing changes
 | User opens onboarding with a workspace already | sent to the dashboard (AC-18) |
 | Opening balance is zero or negative | zero allowed; negative allowed only if the wallets spec allows it (assumed: rejected in onboarding) |
 | Account name or institution blank | validation error on the step (AC-25) |
+| Unsupported locale from the browser or input | falls back to `en-US` when pre-selecting (AC-27); rejected when saved (AC-32) |
+| User has no saved locale yet (existing user) | `en-US` until they choose (assumed) |
 | Stored value somehow outside the supported list | blocked by storage rules, so it cannot exist (BR-7) |
 
 ## 9. Experience
@@ -321,7 +387,7 @@ stateDiagram-v2
 
 ## 10. Affected surfaces
 
-- [x] Web app (dashboard / screens): the onboarding flow (AC-17 to AC-25); the Settings currency field has its own design and calls AC-5 to AC-10
+- [x] Web app (dashboard / screens): the onboarding flow (AC-17 to AC-30); the Settings currency field has its own design and calls AC-5 to AC-10 and AC-31 to AC-33
 - [x] MCP server (tools for LLMs): read the default currency; owner and admin can change it (AC-14 to AC-16); the ADR decides whether to extend an existing workspace tool or add one
 - [ ] Emails (Resend)
 - [ ] Scheduled jobs / events (Inngest)
@@ -329,7 +395,7 @@ stateDiagram-v2
 
 ## 11. Privacy, security and data
 
-- **Data:** one setting per workspace (`BRL` or `USD`, not personal data) and, during onboarding, the user's first account name, institution and opening balance (financial data, visible only to the workspace).
+- **Data:** the user's locale (a preference, not sensitive), one setting per workspace (`BRL` or `USD`, not personal data) and, during onboarding, the user's first account name, institution and opening balance (financial data, visible only to the workspace).
 - **Access:** members read it; owner and admin change it; a viewer cannot; nobody outside the workspace can read or change it.
 - **Third parties:** none. LLM clients see it only through MCP as the signed-in member.
 - **Retention:** it lives and is deleted with the workspace.
@@ -345,11 +411,13 @@ stateDiagram-v2
 ## 13. Open questions
 
 - [ ] Confirm that step 2 (first account) belongs in v0 onboarding, and that a negative opening balance is rejected (both assumed from the v0 prototype).
+- [ ] Confirm `en-US` as the locale for users with no saved choice, and that emails and reports follow the user's locale later (both assumed).
 - [ ] MCP write access to the currency (AC-15) is assumed; confirm it, and whether it needs an explicit user confirmation.
 
 Notes for the ADR (not product decisions):
 - Column as `text` with a check or a Postgres enum; one `SUPPORTED_CURRENCIES` constant and Zod schema shared with a test proving it matches storage.
 - Onboarding session persistence and the finish action creating workspace plus first account atomically.
+- Locale stored per user (never read from `user_metadata` for permissions), with message catalogs and a check that both languages have every key; formatting through `Intl` with the user's locale.
 - Extend `create_workspace` with an optional currency, and add a settings update service and Server Action with a role check and RLS.
 - Expose the currency in the context; decide the MCP tool shape and update `docs/mcp/TOOLS.md`.
 - Audit plan: currency tampering, viewer updates, cross-workspace updates. Observability: an event on change, no personal data.
