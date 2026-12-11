@@ -38,8 +38,8 @@ SPEC ──► [DESIGN, manual, features with UI] ──► FEATURE PR (draft) �
 | 5 | ADR conformance | `staff` | all phases done | every to-do in the ADR checked; no deviation from the ADR | 100% of to-dos checked, every AC/BR mapped to a green test |
 | 6 | Project checks | `staff` | finished code | output of `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e` and the `check:*` scripts | all green |
 | 7 | Audit | `auditor` | ADR section 5, full diff, running build | one report: code review, security review, pentest | verdict **pass**: zero open Blocking, Critical or High findings |
-| 8 | Ready for review | `staff` | all small PRs merged, green checks, clean audit | feature PR body completed (template sections, AC → test mapping, small PR list, audit report) and marked **ready for review** | — |
-| 9 | Merge | Human | feature PR (from `.github/PULL_REQUEST_TEMPLATE.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
+| 8 | Ready for review | `staff` | all small PRs merged, green checks, clean audit | feature PR "Phases" table completed (every small PR with its status, audit report link) and marked **ready for review** | — |
+| 9 | Merge | Human | feature PR (from `.github/PULL_REQUEST_TEMPLATE/feature.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
 
 Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it (in a small PR into the feature PR), then steps 5 to 7 run again. No fix without a test that proves it.
 
@@ -90,7 +90,7 @@ Every feature has one **feature PR** and, when it is complex, several **small PR
 ## Commits, pull requests and releases
 
 - **Commits:** `<gitmoji> <type>(<scope>): <subject>`, full rules in [`docs/COMMITS.md`](COMMITS.md). Each workflow step commits with the matching gitmoji: ✅ `test` for red tests, ✨ `feat` / 🐛 `fix` for green code, ♻️ `refactor` for refactor, 📝 `docs` for specs/ADRs/READMEs.
-- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The draft feature PR exists from the spec (`repo` mode) or from the Draft ADR (`linear` mode); the `staff` agent keeps it up to date at step 3b, delivers every phase as small PRs into it, and completes every section of the feature PR at step 8; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
+- **Pull requests:** body from [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md) (the feature PR of a multi-phase feature uses [`.github/PULL_REQUEST_TEMPLATE/feature.md`](../.github/PULL_REQUEST_TEMPLATE/feature.md): feature name, short description, list of phases with their PRs), guidance in [`docs/PULL_REQUESTS.md`](PULL_REQUESTS.md). The draft feature PR exists from the spec (`repo` mode) or from the Draft ADR (`linear` mode); the `staff` agent keeps it up to date at step 3b, delivers every phase as small PRs into it, and completes the feature PR's phases table at step 8; the `qa` coverage checklist and the `auditor` report are linked in the checklist.
 - **Releases:** squash merge to `main` → semantic-release reads the gitmoji of the squash commit (the PR title) → 💥 major, ✨ minor, 🐛 🚑️ 🔒️ ⚡️ patch, anything else no release.
 
 ## Folder conventions

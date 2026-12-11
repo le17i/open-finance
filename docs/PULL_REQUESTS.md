@@ -2,7 +2,12 @@
 
 The feature PR is a **draft** from the start of the feature: `/write-spec` opens it with the spec (`repo` mode) or `staff` opens it with the Draft ADR (`linear` mode, see [`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md)). It is marked ready for review only after every small PR is merged into it and the checks and the audit pass (`docs/WORKFLOW.md`, steps 3b and 8). Complex features reach it through small PRs (see below).
 
-Every PR uses [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md). GitHub fills it in automatically; agents opening PRs through the API must copy it into the body themselves. Keep the sections in this order and write "None" rather than deleting one.
+Every PR uses a template; GitHub fills in the default one automatically, and agents opening PRs through the API must copy the right one into the body themselves.
+
+- **Feature PR of a feature delivered in phases** (the main PR, opened first with the spec): [`.github/PULL_REQUEST_TEMPLATE/feature.md`](../.github/PULL_REQUEST_TEMPLATE/feature.md). Three parts: the feature name as the heading, a short description of the feature (with the spec and ADR links), and the list of phases with their small PRs. Nothing else: the details live in the spec, the ADR and the small PRs. The PR title still follows `docs/COMMITS.md`.
+- **Every other PR** (small PRs, single-PR features, fixes, chores): [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md). Keep the sections in this order and write "None" rather than deleting one.
+
+When the ADR decides a feature is a single PR, `staff` replaces the feature PR body with the default template.
 
 ## Public repository
 
@@ -47,10 +52,10 @@ main
 3. **Keep each small PR reviewable by a human in about 15 minutes:** one concern, about 400 changed lines at most. If it grows, split it.
 4. **A small PR can depend on another one that is not merged yet.** Then its base is the lower small PR's branch (a stack). Merge bottom-up. When the lower PR is merged and its branch deleted, GitHub retargets the next PR to the feature branch; if it does not, change the base by hand.
 5. **Every small PR is green on its own:** `pnpm check`, tests and `pnpm build` pass at its head, and it contains its red tests first, then the implementation (test commit before implementation commit).
-6. **Title and body follow this guide.** The title uses the gitmoji format (for example `✨ feat(wallets): add wallet schema and RLS`). The body uses the template, links the feature PR and the ADR phase (`Part of #<feature PR number>`), and lists the to-dos it completes.
+6. **Title and body follow this guide.** The title uses the gitmoji format (for example `✨ feat(wallets): add wallet schema and RLS`). The body uses the default template, links the feature PR and the ADR phase (`Part of #<feature PR number>`), and lists the to-dos it completes.
 7. **A human reviews and merges each small PR into the feature branch** while `staff` starts the next one (on top of it, if it depends on it). Small PRs are merged **keeping their commits** (merge commit or rebase and merge), so the test-first history stays visible. They are never merged into `main`.
-8. **After each merge `staff` updates the feature PR:** checks the ADR to-dos, and adds the small PR to the feature PR's "Files changed" table.
-9. **When the last small PR is merged,** `staff` runs the ADR conformance check, the project checks and the `auditor` on the full feature branch. Findings are fixed through more small PRs. Then `staff` completes the feature PR body and marks it ready for review.
+8. **After each merge `staff` updates the feature PR:** checks the ADR to-dos, and adds the small PR and its status to the feature PR's "Phases" table.
+9. **When the last small PR is merged,** `staff` runs the ADR conformance check, the project checks and the `auditor` on the full feature branch. Findings are fixed through more small PRs. Then `staff` completes the "Phases" table (including a link to the audit report as the last row) and marks the feature PR ready for review.
 10. **The final review of the feature PR is about the whole:** ADR conformance, integration, the audit report, risks. Lines already reviewed in the small PRs are not reviewed again.
 
 **Branch names:** feature `feat/<feature>`, small PR `feat/<feature>-p<N>-<slug>` (phase number, then what it delivers). Do not nest them (`feat/x/y`). All branch names follow [`docs/BRANCHES.md`](BRANCHES.md), checked by a pre-push hook and CI.
