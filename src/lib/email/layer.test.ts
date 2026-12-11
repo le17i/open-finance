@@ -144,4 +144,30 @@ describe("sendMail", () => {
       data: { template: "welcome" },
     })
   })
+
+  it("L-4: a missing sender address is reported as not configured", async () => {
+    const { client, sent } = createFakeEmailClient()
+    const logs = createFakeLoggerFactory()
+    const layer = createEmailLayer({
+      client,
+      from: "",
+      createLogger: logs.createLogger,
+    })
+    layer.registerTemplates({ welcome })
+    expect(await layer.sendMail(input)).toMatchObject({
+      ok: false,
+      error: { code: "email_not_configured" },
+    })
+    expect(sent).toHaveLength(0)
+  })
+
+  it("L-3: a provider failure logs the error class, not its message", async () => {
+    const { layer, logs } = setup(new TypeError("boom jane@example.com"))
+    await layer.sendMail(input)
+    expect(logs.entries[0]).toMatchObject({
+      level: "error",
+      data: { template: "welcome", errorName: "TypeError" },
+    })
+    expect(JSON.stringify(logs.entries)).not.toContain("jane@example.com")
+  })
 })
