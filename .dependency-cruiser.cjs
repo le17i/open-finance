@@ -157,11 +157,22 @@ module.exports = {
       to: { path: "^src/(features|server|db|app)/" },
     },
     {
+      name: "lib-browser-client-is-client-safe",
+      severity: "error",
+      comment:
+        "The browser Supabase client ships to the browser: it imports nothing from src/server, features, db or app.",
+      from: { path: "^src/lib/supabase/browser\\.ts$" },
+      to: { path: "^src/(features|server|db|app)/" },
+    },
+    {
       name: "lib-layer-server-access",
       severity: "error",
       comment:
         "Tool layers in src/lib may import only src/server/env.ts and the observability public door.",
-      from: { path: "^src/lib/(email|jobs|supabase)/" },
+      from: {
+        path: "^src/lib/(email|jobs|supabase)/",
+        pathNot: "^src/lib/supabase/browser\\.ts$",
+      },
       to: {
         path: "^src/(features|server|db|app)/",
         pathNot: "^src/server/(env\\.ts|observability/index\\.ts)$",
