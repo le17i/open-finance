@@ -1,5 +1,6 @@
 import "server-only"
 import { z } from "zod"
+import { LOG_LEVELS } from "./observability/schema"
 
 const nonEmpty = z.string().trim().min(1)
 
@@ -11,6 +12,8 @@ const schema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: nonEmpty,
   DATABASE_URL: nonEmpty.regex(/^postgres(ql)?:\/\/.+/),
   NEXT_PUBLIC_SITE_URL: url,
+  LOG_LEVEL: z.enum(LOG_LEVELS).optional(),
+  SERVICE_NAME: nonEmpty.optional(),
 })
 
 /** Validated environment variables. */

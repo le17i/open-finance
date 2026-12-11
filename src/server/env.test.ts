@@ -64,4 +64,29 @@ describe("parseEnv", () => {
     const m = message({})
     for (const name of names) expect(m).toContain(name)
   })
+
+  it("R-10: LOG_LEVEL and SERVICE_NAME are optional", () => {
+    expect(parseEnv(valid)).toEqual(valid)
+    expect(
+      parseEnv({
+        ...valid,
+        LOG_LEVEL: "debug",
+        SERVICE_NAME: "open-finance-web",
+      })
+    ).toEqual({
+      ...valid,
+      LOG_LEVEL: "debug",
+      SERVICE_NAME: "open-finance-web",
+    })
+  })
+
+  it("R-10: an unknown LOG_LEVEL is rejected and named", () => {
+    expect(() => parseEnv({ ...valid, LOG_LEVEL: "loud" })).toThrow("LOG_LEVEL")
+  })
+
+  it("R-10: an empty SERVICE_NAME is rejected and named", () => {
+    expect(() => parseEnv({ ...valid, SERVICE_NAME: "" })).toThrow(
+      "SERVICE_NAME"
+    )
+  })
 })
