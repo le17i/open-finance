@@ -279,6 +279,19 @@ const cases = [
     expect: ["no-restricted-imports"],
   },
 
+  {
+    name: "browser supabase client importing env",
+    filePath: "src/lib/supabase/browser.ts",
+    code: `import { env } from "@/server/env";\nexport const y = env;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "browser supabase client importing server-only",
+    filePath: "src/lib/supabase/browser.ts",
+    code: `import "server-only";\nexport const y = 1;\n`,
+    expect: ["no-restricted-imports"],
+  },
+
   // The logger replaces console
   {
     name: "console.log in a service",
