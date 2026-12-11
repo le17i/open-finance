@@ -103,6 +103,7 @@ describe("logger", () => {
     const { createLogger, lines, entries } = setup()
     createLogger("a.b").info({
       ...call,
+      // @ts-expect-error the types forbid `email`; the runtime still redacts it
       data: { walletId: "w1", amount: 10, email: "jane@example.com" },
     })
     expect(entries()[0].data).toEqual({

@@ -19,6 +19,7 @@ describe("createFakeLoggerFactory", () => {
       action: "x.y",
       actor: { type: "system" },
       message: "m",
+      // @ts-expect-error the types forbid `email`; the runtime still redacts it
       data: { email: "a@b.co", walletId: "w1" },
     })
     expect(entries[0].data).toEqual({ email: "[redacted]", walletId: "w1" })
