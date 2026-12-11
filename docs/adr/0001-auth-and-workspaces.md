@@ -424,13 +424,13 @@ Run against localhost with `supabase start` and `pnpm dev`, or a preview.
 ### Phase 0 · Platform foundation
 Goal: a working local stack and the server core every later phase uses. Covers: BR-6 (config check), groundwork for BR-2.
 
-- [ ] `qa` · red test for `withUserDb` (claims are scoped to the transaction, role is `authenticated`, a failed fn rolls back) and for `env.ts` (rejects missing and malformed values)
-- [ ] `qa` · test helpers: create a user and mint a real session through the Auth admin API; seed a membership with a given role by SQL
-- [ ] `backend` · dependencies (`@supabase/supabase-js`, `@supabase/ssr`, `drizzle-orm`, `postgres`, `zod`, `@modelcontextprotocol/sdk`, `vitest`, `@vitest/coverage-v8`) and the `supabase/` directory; `supabase/config.toml` enables only the Google sign-in provider, with the callback URL allowlist
-- [ ] `backend` · `pnpm test`, `pnpm test:db` scripts; Vitest projects for unit and integration; coverage threshold 90% for `src/features/**`
-- [ ] `backend` · `src/server/env.ts`, `src/lib/result.ts`, `src/server/db/*` (client, `withUserDb`), `src/server/supabase/*`
-- [ ] `staff` · CI runs `supabase start`, `pnpm check`, `pnpm test`, `pnpm test:db` and `pnpm build`; `docs/WORKFLOW.md` drops the `drizzle-kit check` row in favor of the drift test
-- [ ] `staff` · two small PRs (`-p0-tooling`, `-p0-server-core`) opened, reviewed and merged
+- [x] `qa` · red test for `withUserDb` (claims are scoped to the transaction, role is `authenticated`, a failed fn rolls back) and for `env.ts` (rejects missing and malformed values)
+- [x] `qa` · test helpers: create a user and mint a real session through the Auth admin API; seed a membership with a given role by SQL
+- [x] `backend` · dependencies (`@supabase/supabase-js`, `@supabase/ssr`, `drizzle-orm`, `postgres`, `zod`, `@modelcontextprotocol/sdk`, `vitest`, `@vitest/coverage-v8`) and the `supabase/` directory; `supabase/config.toml` enables only the Google sign-in provider, with the callback URL allowlist
+- [x] `backend` · `pnpm test`, `pnpm test:db` scripts; Vitest projects for unit and integration; coverage threshold 90% for `src/features/**`
+- [x] `backend` · `src/server/env.ts`, `src/lib/result.ts`, `src/server/db/*` (client, `withUserDb`), `src/lib/supabase/*` (moved by ADR-0002)
+- [x] `staff` · CI runs `supabase start`, `pnpm check`, `pnpm test`, `pnpm test:db` and `pnpm build`; `docs/WORKFLOW.md` drops the `drizzle-kit check` row in favor of the drift test
+- [x] `staff` · two small PRs (`-p0-tooling`, `-p0-server-core`) opened, reviewed and merged
 
 ### Phase 1 · Data model and RLS
 Goal: the tables, the policies and the creation function work in the database, with no application code. Covers: AC-1, AC-3, AC-4, AC-14, BR-1, BR-2, BR-3 (data level).
