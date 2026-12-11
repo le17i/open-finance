@@ -37,28 +37,99 @@ export const SENSITIVE_KEYS = [
 ] as const
 
 const MAX_DEPTH = 8
-const normalize = (key: string) => key.toLowerCase().replace(/[\s_-]/g, "")
-const SENSITIVE = new Set(SENSITIVE_KEYS.map(normalize))
-const EMAIL = /[^\s@<>()[\]",;:]+@[^\s@<>()[\]",;:]+\.[^\s@<>()[\]",;:]+/g
-// Eleven or more digits, optionally separated by spaces or dashes: cards, accounts, documents.
-const LONG_NUMBER = /\d(?:[ -]?\d){10,}/g
-const ID_KEY = /id$/i
+// Bounds both the cost of scrubbing and the size of a log line.
+const MAX_STRING = 2_000
+const TRUNCATED = "…[truncated]"
+
+// Letters and digits only, in a canonical form: `E.mail`, `e\u200bmail` and `ｅmail` all become `email`.
+const normalizeKey = (key: string) =>
+  key
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "")
+
+const EXACT_KEYS = new Set(SENSITIVE_KEYS.map(normalizeKey))
+// Keys that merely contain these words are sensitive too: `customerEmail`, `phoneNumber`, `userPassword`.
+const KEY_PARTS = [
+  "email",
+  "phone",
+  "address",
+  "document",
+  "cpf",
+  "cnpj",
+  "iban",
+  "password",
+  "token",
+  "secret",
+  "cookie",
+  "authorization",
+  "apikey",
+  "cardnumber",
+  "accountnumber",
+  "description",
+]
+// `ownerName`, `displayName`, ...: a name of a person; `errorName` is a class name.
+const NAME_SUFFIX = "name"
+const NOT_PERSONAL = new Set(["errorname"])
+
+// Whether a key holds a value that must not be logged, whatever its content.
+function isSensitiveKey(key: string): boolean {
+  const normalized = normalizeKey(key)
+  if (EXACT_KEYS.has(normalized)) return true
+  if (NOT_PERSONAL.has(normalized)) return false
+  if (normalized.endsWith(NAME_SUFFIX)) return true
+  return KEY_PARTS.some((part) => normalized.includes(part))
+}
+
+// `id`, `userId`, `wallet_id`: keys that name a thing by its id.
+const isIdKey = (key: string) =>
+  key === "id" || /[a-z0-9]Id$/.test(key) || /[_.-]id$/i.test(key)
+// An id is a short token of letters, digits and `_ . : -`: no spaces, no `@`.
+const ID_VALUE = /^[A-Za-z0-9_.:-]{1,128}$/
+
+// Eleven or more digits (any script), optionally separated by spaces, dots, dashes, slashes
+// or brackets: cards, accounts, documents and phones, formatted or not.
+const LONG_NUMBER = /\(?\p{Nd}(?:[\s.\-/()]{0,2}\p{Nd}){10,}/gu
+const EMAIL_CHAR = /[\p{L}\p{N}._%+'-]/u
+
+// Replaces every email in the text, scanning once from left to right.
+function scrubEmails(text: string): string {
+  let out = ""
+  let cursor = 0
+  for (let at = text.indexOf("@"); at !== -1; at = text.indexOf("@", at + 1)) {
+    let left = at
+    while (left > cursor && EMAIL_CHAR.test(text[left - 1])) left--
+    let right = at + 1
+    while (right < text.length && EMAIL_CHAR.test(text[right])) right++
+    // A dot ending a sentence is not part of the address.
+    while (right > at + 1 && text[right - 1] === ".") right--
+    const domain = text.slice(at + 1, right)
+    if (left < at && domain.indexOf(".") > 0 && !domain.endsWith(".")) {
+      out += text.slice(cursor, left) + REDACTED
+      cursor = right
+      at = right - 1
+    }
+  }
+  return out + text.slice(cursor)
+}
 
 /**
- * Removes emails and long digit sequences from free text.
+ * Removes emails and long digit sequences from free text and caps its length.
  *
  * @param text - A string that may contain personal data.
- * @returns The text with those parts replaced by `[redacted]`.
+ * @returns The text with those parts replaced by `[redacted]`, at most about 2,000 characters.
  */
 export function scrubText(text: string): string {
-  return text.replace(EMAIL, REDACTED).replace(LONG_NUMBER, REDACTED)
+  const bounded =
+    text.length > MAX_STRING ? text.slice(0, MAX_STRING) + TRUNCATED : text
+  return scrubEmails(bounded).replace(LONG_NUMBER, REDACTED)
 }
 
 function walk(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   if (typeof value === "string") return scrubText(value)
   if (value === null || typeof value !== "object") return value
   if (value instanceof Error) {
-    return { name: value.name, message: scrubText(value.message) }
+    return { name: scrubText(value.name), message: scrubText(value.message) }
   }
   if (depth >= MAX_DEPTH) return "[truncated]"
   if (seen.has(value)) return "[circular]"
@@ -68,10 +139,12 @@ function walk(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   }
   const out: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(value)) {
-    if (SENSITIVE.has(normalize(key))) out[key] = REDACTED
-    // Ids pass as they are: they identify, they do not describe a person.
-    else if (ID_KEY.test(key) && typeof item === "string") out[key] = item
-    else out[key] = walk(item, depth + 1, seen)
+    const safeKey = scrubText(key)
+    // An id key keeps an id-shaped value: ids identify, they do not describe a person.
+    if (isIdKey(key) && typeof item === "string" && ID_VALUE.test(item)) {
+      out[safeKey] = item
+    } else if (isSensitiveKey(key)) out[safeKey] = REDACTED
+    else out[safeKey] = walk(item, depth + 1, seen)
   }
   seen.delete(value)
   return out

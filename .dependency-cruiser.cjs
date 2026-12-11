@@ -157,6 +157,25 @@ module.exports = {
       to: { path: "^src/(features|server|db|app)/" },
     },
     {
+      name: "layer-public-door",
+      severity: "error",
+      comment:
+        "Tool layers and the logger are used through their index only; their other files are private.",
+      from: {
+        path: "^src/",
+        pathNot: [
+          "^src/lib/(email|jobs)/",
+          "^src/server/observability/",
+          // env.ts shares the log level names with the logger's schema.
+          "^src/server/env\\.ts$",
+        ],
+      },
+      to: {
+        path: "^src/(lib/(email|jobs)|server/observability)/",
+        pathNot: "/index\\.ts$",
+      },
+    },
+    {
       name: "lib-browser-client-is-client-safe",
       severity: "error",
       comment:
