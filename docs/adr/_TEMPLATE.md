@@ -1,5 +1,7 @@
 # ADR-NNNN · <Decision title>
 
+> **Product ADR:** `staff` writes it from a spec. **Technical ADR** (refactor, tooling, logger, infrastructure; no product behavior): a human creates it with `/write-adr`. It has no spec, so section 1 carries the problem, the goals and numbered requirements `R-1`, `R-2`, ... that take the place of AC and BR in the test plan; sections that do not apply (4.4, 4.5, product metrics) say `N/A` with a reason.
+>
 > **How to use:** the `staff` agent creates `docs/adr/NNNN-<slug>.md` (sequential, 4 digits) from a spec in `Ready for ADR` status, with status `Draft`.
 > The ADR turns the spec into technical decisions, an implementation plan, a TDD plan and phases with to-dos. A human approves it (`Draft` → `Accepted`). No production code is written before the ADR is `Accepted`.
 > During implementation, the only edits allowed to an accepted ADR are checking to-dos and filling the test status column.
@@ -8,8 +10,9 @@
 | Field | Value |
 |---|---|
 | Status | Draft · Accepted · Rejected · Superseded by ADR-XXXX · Deprecated |
+| Type | product · technical |
 | Date | YYYY-MM-DD |
-| Spec | SPEC-XXX (<Linear link>) |
+| Spec | SPEC-XXX (<Linear link>), or `none (technical)` for a technical ADR |
 | Design | DES-XXX (`docs/designs/SPEC-XXX-<slug>/handoff.md` or Linear id), or none |
 | Feature | `src/features/<feature>/` |
 | Authors | @ (human) · agent: staff (consulted: backend / frontend / qa) |
@@ -173,7 +176,7 @@ Goal: … Covers: …
 
 ## 7. Test plan (TDD)
 
-Map **every** acceptance criterion and business rule from the spec to a test, grouped by phase. This table is written before any code, and each phase's tests must exist and fail (red) before that phase is implemented.
+Map **every** acceptance criterion and business rule from the spec (or every requirement `R-n` of a technical ADR) to a test, grouped by phase. This table is written before any code, and each phase's tests must exist and fail (red) before that phase is implemented.
 
 | Phase | AC / BR | Level | Test file | Scenario | Status |
 |---|---|---|---|---|---|

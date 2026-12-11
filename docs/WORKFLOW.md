@@ -25,6 +25,7 @@ SPEC ──► [DESIGN, manual, features with UI] ──► FEATURE PR (draft) �
 | 1 | Spec | Human (product), using `/write-spec` | idea | spec per [`docs/SPEC_SOURCES.md`](SPEC_SOURCES.md): in `repo` mode `docs/specs/SPEC-NNN-<slug>.md` on `feat/<feature>` with a **draft PR** opened right away; in `linear` mode the spec in Linear (`docs/specs/_TEMPLATE.md`) | spec checklist, section 14 |
 | 1b | Design (features with a web UI) | Human, calling `/write-design <id>` **manually** after the spec is written | spec in `Ready for ADR`: the spec branch (`repo`) or a Linear id (`linear`) | a **prototype** in Claude Design (one artboard per screen, full navigation, mock data, on the Open Finance design system) and a **handoff** from `docs/designs/_TEMPLATE.md` (screens, flows, states, shadcn components, forms, copy, accessibility, Mermaid flows) with `mock-data.json` and the exported artboards. `repo`: `docs/designs/SPEC-NNN-<slug>/` on the spec's branch, linked in the draft PR; `linear`: a Linear document attached to the issue | handoff checklist, section 12, and the human's review of the prototype. Optional: skipped when the feature has no UI. `staff` and `/write-spec` never start it |
 | 2 | ADR draft | `staff` (consults `backend`, `mcp`, `frontend`, `observability`, `qa` as needed) | spec in `Ready for ADR`: the spec PR/branch (`repo`) or a Linear id such as `staff LIN-123` (`linear`), plus the design if step 1b was done | `docs/adr/NNNN-<slug>.md` with status `Draft`, committed on the feature branch (in `linear` mode `staff` creates the branch and opens the draft PR here): decision, MCP tools (new or extend existing, from the spec's goals and behavior), security and audit plan, observability (signals, product metrics, alerts, dashboards) (threats, review focus, security checklist, pentest scenarios), implementation plan, TDD plan, phases with to-dos, Mermaid diagrams for the data model, flows and statuses (`docs/DIAGRAMS.md`) | complete per the ADR checklist |
+| 2b | Technical ADR (work with no product behavior: refactor, tooling, logger, infrastructure) | Human, calling `/write-adr <idea>` **manually**; replaces steps 1 and 2 | idea | `docs/adr/NNNN-<slug>.md` with status `Draft` and `Type: technical` (problem, goals, requirements `R-n`, design, plan, test plan, phases), on `<type>/adr-NNNN-<slug>` with a draft PR | complete per the ADR checklist. `staff` and `/write-adr` never start each other |
 | 3 | ADR approval | Human | `Draft` ADR | status `Accepted` | explicit human approval; no code before this |
 | 3b | Feature PR | `staff` | accepted ADR | the **draft** feature PR (`feat/<feature>` → `main`) already exists (opened with the spec in `repo` mode, with the Draft ADR in `linear` mode) and now holds the accepted ADR (`📝 docs(adr): ...` commit); `staff` updates its body (ADR link, phases, small PR list). It collects the small PRs; no implementation is pushed to it directly | PR title passes commitlint |
 | 4 | Implementation, per phase | `staff` coordinating specialists | accepted ADR | code, tests and checked to-dos for the phase, delivered as one or more **small PRs** | see 4a to 4f |
@@ -122,6 +123,7 @@ claude --agent staff
 ```
 
 > "staff SPEC-012"        (repo mode: finds the `feat/spec-012-*` branch `/write-spec` created and its draft PR, continues there)
+> "staff ADR-0007"        (technical ADR written with `/write-adr`: finds its branch and draft PR, requires status `Accepted`, then implements)
 > "staff LIN-123"          (linear mode: fetches the spec from Linear, creates `feat/lin-123-<slug>` and the draft PR)
 
 `/write-spec` never starts `staff`, and neither starts `/write-design`: the human approves the spec first and, for a feature with UI, calls `/write-design <id>` before `staff <id>`. In `linear` mode `/write-spec` creates no branch or PR; `staff` creates both.
@@ -134,7 +136,7 @@ Each agent and skill pins its model in the `model` frontmatter field, so cost an
 
 | Model | Agents and skills | Why |
 |---|---|---|
-| `opus` | `staff`, `/write-spec`, `/write-design` | Planning and judgment: the spec, the UI design, the ADR, the phase plan and the coordination of the specialists. |
+| `opus` | `staff`, `/write-spec`, `/write-design`, `/write-adr` | Planning and judgment: the spec, the UI design, the ADR, the phase plan and the coordination of the specialists. |
 | `sonnet` | `qa`, `backend`, `frontend`, `mcp`, `observability`, `auditor` | Well-scoped work against an accepted ADR: tests, implementation, instrumentation and audits. |
 
 Change a model in the file's frontmatter (`opus`, `sonnet`, `haiku` or `inherit`).
