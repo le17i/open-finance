@@ -155,6 +155,150 @@ const cases = [
     expect: [],
   },
 
+  // Tool boundaries: each SDK is imported only by its layer (docs/ARCHITECTURE.md, section 8)
+  {
+    name: "resend in an action",
+    filePath: "src/features/budgets/actions.ts",
+    code: `"use server";\nimport { Resend } from "resend";\nexport const r = Resend;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "resend in the email layer",
+    filePath: "src/lib/email/resend.ts",
+    code: `${SERVER_ONLY}import { Resend } from "resend";\nexport const r = Resend;\n`,
+    expect: [],
+  },
+  {
+    name: "resend in the jobs layer",
+    filePath: "src/lib/jobs/index.ts",
+    code: `${SERVER_ONLY}import { Resend } from "resend";\nexport const r = Resend;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "supabase in a service",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { createClient } from "@supabase/supabase-js";\nexport const c = createClient;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "supabase in a component",
+    filePath: "src/components/user-menu.tsx",
+    code: `import { createBrowserClient } from "@supabase/ssr";\nexport const c = createBrowserClient;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "supabase in the supabase layer",
+    filePath: "src/lib/supabase/server.ts",
+    code: `${SERVER_ONLY}import { createServerClient } from "@supabase/ssr";\nexport const c = createServerClient;\n`,
+    expect: [],
+  },
+  {
+    name: "inngest in a service",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { Inngest } from "inngest";\nexport const i = Inngest;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "inngest in a job function",
+    filePath: "src/features/budgets/jobs/recalculate.ts",
+    code: `import { Inngest } from "inngest";\nexport const i = Inngest;\n`,
+    expect: [],
+  },
+  {
+    name: "inngest in a feature's jobs.ts",
+    filePath: "src/features/budgets/jobs.ts",
+    code: `import { Inngest } from "inngest";\nexport const i = Inngest;\n`,
+    expect: [],
+  },
+  {
+    name: "inngest in the jobs layer",
+    filePath: "src/lib/jobs/inngest-client.ts",
+    code: `${SERVER_ONLY}import { Inngest } from "inngest";\nexport const i = Inngest;\n`,
+    expect: [],
+  },
+  {
+    name: "pino in an action",
+    filePath: "src/features/budgets/actions.ts",
+    code: `"use server";\nimport pino from "pino";\nexport const l = pino;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "pino in the observability layer",
+    filePath: "src/server/observability/logger.ts",
+    code: `${SERVER_ONLY}import pino from "pino";\nexport const l = pino;\n`,
+    expect: [],
+  },
+  {
+    name: "opentelemetry in a service",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}import { trace } from "@opentelemetry/api";\nexport const t = trace;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "opentelemetry in the observability layer",
+    filePath: "src/server/observability/trace.ts",
+    code: `${SERVER_ONLY}import { trace } from "@opentelemetry/api";\nexport const t = trace;\n`,
+    expect: [],
+  },
+
+  // Layers in src/lib are server-only and may read env and the logger, nothing else from the server
+  {
+    name: "email layer without server-only",
+    filePath: "src/lib/email/index.ts",
+    code: `export const y = 1;\n`,
+    expect: ["open-finance/require-server-only"],
+  },
+  {
+    name: "browser supabase client needs no server-only",
+    filePath: "src/lib/supabase/browser.ts",
+    code: `import { createBrowserClient } from "@supabase/ssr";\nexport const c = createBrowserClient;\n`,
+    expect: [],
+  },
+  {
+    name: "email layer reading env",
+    filePath: "src/lib/email/index.ts",
+    code: `${SERVER_ONLY}import { env } from "@/server/env";\nexport const y = env;\n`,
+    expect: [],
+  },
+  {
+    name: "email layer using the logger public door",
+    filePath: "src/lib/email/index.ts",
+    code: `${SERVER_ONLY}import { createLogger } from "@/server/observability";\nexport const y = createLogger;\n`,
+    expect: [],
+  },
+  {
+    name: "email layer importing the database",
+    filePath: "src/lib/email/index.ts",
+    code: `${SERVER_ONLY}import { getDb } from "@/server/db/client";\nexport const y = getDb;\n`,
+    expect: ["no-restricted-imports"],
+  },
+  {
+    name: "email layer importing a feature",
+    filePath: "src/lib/email/index.ts",
+    code: `${SERVER_ONLY}import { x } from "@/features/budgets/index";\nexport const y = x;\n`,
+    expect: ["no-restricted-imports"],
+  },
+
+  // The logger replaces console
+  {
+    name: "console.log in a service",
+    filePath: "src/features/budgets/service.ts",
+    code: `${SERVER_ONLY}export const y = () => console.log("x");\n`,
+    expect: ["no-console"],
+  },
+  {
+    name: "console.error in a component",
+    filePath: "src/components/user-menu.tsx",
+    code: `export const y = () => console.error("x");\n`,
+    expect: ["no-console"],
+  },
+  {
+    name: "console in a test",
+    filePath: "src/features/budgets/service.test.ts",
+    code: `export const y = () => console.log("x");\n`,
+    expect: [],
+  },
+
   // Type safety
   {
     name: "explicit any",
