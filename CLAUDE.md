@@ -37,6 +37,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 
 ## Skills
 - `/write-spec <idea>`: interviews the user and writes a product spec in `docs/specs/` from the template.
+- `/write-adr <idea>`: manual, for technical work with no product spec (refactors, tooling, logger, infrastructure). Interviews the user and writes a Draft ADR (`Type: technical`) with a draft PR. A human accepts it, then `staff ADR-NNNN` implements it.
 - `/write-design <id>`: manual, after the spec. Builds the Claude Design prototype (full navigation, mock data) and writes the handoff in `docs/designs/` (or Linear).
 
 ## Commands
