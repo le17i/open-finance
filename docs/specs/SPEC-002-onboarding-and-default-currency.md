@@ -5,7 +5,7 @@
 | Status | Ready for ADR |
 | Owner | @le17i |
 | Linear | n/a |
-| ADR | pending |
+| ADR | `docs/adr/0003-onboarding-default-currency-and-locale.md` (Draft) |
 | Area | Platform |
 | Priority | P1 |
 | Last updated | 2026-12-11 |
