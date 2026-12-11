@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft |
+| Status | Accepted |
 | Type | product |
 | Date | 2026-12-11 |
 | Spec | SPEC-002 (`docs/specs/SPEC-002-onboarding-and-default-currency.md`) |
