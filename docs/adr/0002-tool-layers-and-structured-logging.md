@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft |
+| Status | Accepted |
 | Type | technical |
 | Date | 2026-12-11 |
 | Spec | none (technical) |
@@ -12,7 +12,7 @@
 | Feature | `src/lib/{email,jobs,supabase}/`, `src/server/observability/`, lint and graph rules |
 | Amends | ADR-0001 (accepted, not edited): the Supabase clients move from `src/server/supabase/` to `src/lib/supabase/`, and the logger lives in `src/server/observability/`. Where the two ADRs differ, this one wins |
 | Authors | @le17i (human) · agent: staff |
-| Approved by | pending |
+| Approved by | @le17i, 2026-12-11 |
 
 ---
 
