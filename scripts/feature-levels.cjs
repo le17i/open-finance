@@ -5,6 +5,7 @@
  */
 module.exports = {
   workspaces: 0,
+  authentication: 0,
   wallets: 1,
   transactions: 2,
   statements: 3,
@@ -12,4 +13,5 @@ module.exports = {
   goals: 3,
   reports: 4,
   notifications: 5,
+  onboarding: 6,
 }

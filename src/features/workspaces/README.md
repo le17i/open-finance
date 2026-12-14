@@ -30,7 +30,7 @@ src/features/workspaces/
 ├── index.ts     # public door: rules, schemas, services and types
 ├── schemas.ts   # Zod contracts
 ├── queries.ts   # Drizzle only: create_workspace call, membership and context reads
-├── service.ts   # createWorkspace, getMembership, getWorkspaceContext
+├── service.ts   # createWorkspace, getMembership, getCtx, getWorkspaceContext
 └── rules.ts     # permission map and pure rules
 ```
 
@@ -51,6 +51,7 @@ src/features/workspaces/
 | `createWorkspaceSchema` | `{ name }`, trimmed, 1 to 80 characters, strict |
 | `createWorkspace(session, input)` | `Result<{ workspaceId, created }>`; idempotent; errors `invalid_input`, `workspace_creation_failed` |
 | `getMembership(session)` | `{ id, workspaceId, role }` of the oldest membership, or `null` |
+| `getCtx(session)` | `Result<Ctx>`: the session plus the membership read from the database on every call (BR-5); keys like `workspaceId` or `role` on the input are overwritten; error `no_membership` |
 | `getWorkspaceContext(ctx)` | `WorkspaceContext` for the caller; permissions come from the role; scoped to `ctx` ids |
 | `Session`, `Ctx` | `Session = { userId, displayName?, db }` (`db` runs a transaction under RLS via `withUserDb`); `Ctx = Session & { workspaceId, memberId, role }` |
 | `workspaceContextSchema` | `workspaceId`, `workspaceName`, `memberId`, `role`, `permissions[]` |
@@ -82,7 +83,8 @@ pnpm test:unit src/features/workspaces
 
 - Creating a workspace needs only a valid session, so it is not a role permission.
 - Services never take a workspace or user id from input; they use `session` and `ctx`.
-- Entry points (actions, `getCtx`) are not implemented yet.
+- `getSession` (`src/server/auth`) verifies the user; `getCtx` adds the membership. A user with no workspace is a valid session with `no_membership` from `getCtx`.
+- Actions arrive in later PRs.
 
 ## Changelog
 
@@ -90,3 +92,4 @@ pnpm test:unit src/features/workspaces
 |---|---|---|
 | 2026-12-14 | Permissions, schemas and public door | |
 | 2026-12-14 | Queries and services | |
+| 2026-12-14 | `getCtx` | |

@@ -84,12 +84,21 @@ export async function getWorkspaceContext(ctx: Ctx): Promise<WorkspaceContext> {
 }
 
 /**
- * Stub: implemented in Phase 3 (ADR-0001).
+ * Builds the caller's `Ctx`: the session plus the membership read from the database on every call (BR-5).
  *
- * @param session - The verified caller.
+ * @param session - The verified caller; any workspace or role keys on it are overwritten.
  * @returns The `Ctx`, or `no_membership` when the user has no workspace.
  */
 export async function getCtx(session: Session): Promise<Result<Ctx>> {
-  void session
-  throw new Error("not implemented")
+  const membership = await getMembership(session)
+  if (!membership)
+    return err("no_membership", "You do not belong to a workspace.")
+  // Spread first so a hostile key on the input can never win (AC-10).
+  return ok({
+    ...session,
+    userId: session.userId,
+    workspaceId: membership.workspaceId,
+    memberId: membership.id,
+    role: membership.role,
+  })
 }
