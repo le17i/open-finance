@@ -13,3 +13,5 @@ export type {
   Role,
   WorkspaceContext,
 } from "./schemas"
+export { createWorkspace, getMembership, getWorkspaceContext } from "./service"
+export type { Ctx, Session, SessionDb } from "./service"
