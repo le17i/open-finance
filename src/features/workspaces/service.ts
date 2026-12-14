@@ -82,3 +82,14 @@ export async function getWorkspaceContext(ctx: Ctx): Promise<WorkspaceContext> {
     permissions: permissionSchema.options.filter((p) => can(row.role, p)),
   }
 }
+
+/**
+ * Stub: implemented in Phase 3 (ADR-0001).
+ *
+ * @param session - The verified caller.
+ * @returns The `Ctx`, or `no_membership` when the user has no workspace.
+ */
+export async function getCtx(session: Session): Promise<Result<Ctx>> {
+  void session
+  throw new Error("not implemented")
+}
