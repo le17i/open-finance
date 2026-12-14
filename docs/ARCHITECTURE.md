@@ -17,7 +17,7 @@ src/
   server/               # server-only infrastructure, no business rules
     env.ts              # Zod-validated environment
     db/                 # Drizzle client, withUserDb, admin client
-    auth/               # session → Ctx
+    auth/               # getSession: verifies the caller (the Ctx is built by workspaces.getCtx)
     inngest/            # registry.ts (imports each feature's jobs.ts) + function serving
     mcp/                # server + registry.ts (imports each feature's mcp.ts)
     observability/      # logger (pino), tracing and metrics helpers (section 8)
@@ -83,11 +83,13 @@ Features form a directed acyclic graph with levels. A feature may import the **p
 | Level | Feature | Owns |
 |---|---|---|
 | L0 | `workspaces` | workspaces, members, roles, invitations |
+| L0 | `authentication` | sign-in, sign-out, OAuth callback and consent |
 | L1 | `wallets` | bank accounts, credit cards, investments, scope |
 | L2 | `transactions` | income/outcome, due dates, recurrences, counterpart links |
 | L3 | `statements` · `budgets` · `goals` | card/investment statements, budgets, goals |
 | L4 | `reports` | report queries and AI reports |
 | L5 | `notifications` | emails and reminders |
+| L6 | `onboarding` | first-run flow; decides the next step for a signed-in user |
 
 The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs). The dashboard is not a feature: it is a route that composes several features' public doors.
 
@@ -104,7 +106,7 @@ The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs)
 
 ## 4. Data access
 
-- **`Ctx`** = `{ userId, workspaceId, memberId, role, db }`, built once per request by `src/server/auth` after checking the membership. Services receive it. The caller's ids never come from input.
+- **`Ctx`** = `{ userId, workspaceId, memberId, role, db }`, built once per request: `src/server/auth` (`getSession`) verifies the user, then `workspaces.getCtx(session)` reads the membership. `src/server` never imports a feature, so the entry point composes the two. Services receive it. The caller's ids never come from input.
 - **RLS is always on for user requests.** `withUserDb(claims, fn)` opens a transaction, runs `set local role authenticated` and sets `request.jwt.claims`, then hands `fn` a Drizzle client. Postgres RLS policies apply even though we use Drizzle. Services also filter by `ctx.workspaceId` (defense in depth).
 - **The admin client** (`src/server/db/admin.ts`) bypasses RLS. It may be imported only from `src/features/*/jobs/` and `src/server/inngest/`.
 - Policies use `security definer` SQL helpers: `is_member(workspace_id)`, `has_role(workspace_id, roles)`, `can_see_wallet(wallet_id)`. See `DOMAIN.md` for who can see what.
