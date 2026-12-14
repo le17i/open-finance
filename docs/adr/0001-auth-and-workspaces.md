@@ -453,13 +453,13 @@ Goal: permissions and workspace creation exist as tested service code. Covers: A
 ### Phase 3 · Sessions, authentication and onboarding
 Goal: a person can sign in, create their workspace, sign out, and every request resolves to a trusted context. Covers: AC-1, AC-5 to AC-13, AC-15.
 
-- [ ] `qa` · red tests for `getSession` (valid, none, expired, tampered, signed out), `getCtx` (no membership, forged claims and hostile input, role change), `getNextStep`, the actions and the callback (cancelled, provider down, user with and without a workspace, open redirect cases, repeated sign-in, email change, create workspace from a session without membership)
-- [ ] `backend` · `src/server/auth` (`getSession`) and `workspaces.getCtx`, exported through the public door
-- [ ] `backend` · `src/proxy.ts` (session refresh, anonymous redirect with a validated return path, no data access)
+- [x] `qa` · red tests for `getSession` (valid, none, expired, tampered, signed out), `getCtx` (no membership, forged claims and hostile input, role change), `getNextStep`, the actions and the callback (cancelled, provider down, user with and without a workspace, open redirect cases, repeated sign-in, email change, create workspace from a session without membership)
+- [x] `backend` · `src/server/auth` (`getSession`) and `workspaces.getCtx`, exported through the public door
+- [x] `backend` · `src/proxy.ts` (session refresh, anonymous redirect with a validated return path, no data access)
 - [ ] `backend` · new feature `authentication` (README from the template; level L0 in `scripts/feature-levels.cjs` and `docs/ARCHITECTURE.md`): `signInWithGoogleAction`, `signOutAction`, `completeSignIn`, schemas
 - [ ] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
 - [ ] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
-- [ ] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
+- [x] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
 - [ ] `staff` · small PRs `-p3-session`, `-p3-authentication` and `-p3-onboarding` opened, reviewed and merged
 
 ### Phase 4 · MCP over OAuth
