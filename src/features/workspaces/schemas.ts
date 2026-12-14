@@ -5,16 +5,17 @@ export const roleSchema = z.enum(["owner", "admin", "viewer"])
 
 /** Permission names checked by `can` and `requirePermission`. */
 export const permissionSchema = z.enum([
-  "workspace:read",
-  "members:read",
+  // Grouped by context, then alphabetical.
+  "billing:manage",
   "family_data:read",
-  "own_data:write",
   "family_data:write",
   "members:manage",
-  "workspace:manage",
+  "members:read",
+  "own_data:write",
   "owners:grant",
-  "billing:manage",
   "workspace:delete",
+  "workspace:manage",
+  "workspace:read",
 ])
 
 /** Input to create a workspace. The user and the workspace id are never inputs. */
