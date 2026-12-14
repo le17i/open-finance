@@ -218,7 +218,10 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     plugins: { "open-finance": openFinance },
-    rules: { "open-finance/use-server-location": "error" },
+    rules: {
+      "open-finance/use-server-location": "error",
+      "open-finance/route-handler-location": "error",
+    },
   },
   {
     files: [

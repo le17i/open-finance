@@ -1,5 +1,5 @@
 import "server-only"
-import type { Session } from "@/features/workspaces"
+import { getMembership, type Session } from "@/features/workspaces"
 import type { OnboardingStep } from "./schemas"
 
 /**
@@ -9,6 +9,6 @@ import type { OnboardingStep } from "./schemas"
  * @returns `"workspace"` while the user has no membership, otherwise `"done"`.
  */
 export async function getNextStep(session: Session): Promise<OnboardingStep> {
-  void session
-  throw new Error("not implemented")
+  const membership = await getMembership(session)
+  return membership ? "done" : "workspace"
 }
