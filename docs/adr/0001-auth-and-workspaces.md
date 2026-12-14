@@ -445,8 +445,8 @@ Goal: the tables, the policies and the creation function work in the database, w
 ### Phase 2 · Rules and services
 Goal: permissions and workspace creation exist as tested service code. Covers: AC-1 to AC-4, AC-6, AC-13, AC-14, AC-15, BR-1 to BR-5, BR-7.
 
-- [ ] `qa` · red tests: permission table for every role and permission, `requirePermission` returns `forbidden`, `defaultWorkspaceName`, `createWorkspaceSchema`, `createWorkspace` (new, repeated, parallel, failure injected inside the transaction, hostile name), `getMembership`, `getWorkspaceContext`
-- [ ] `backend` · `schemas.ts`, `rules.ts` (`can`, `requirePermission`, permission map, `defaultWorkspaceName`)
+- [x] `qa` · red tests: permission table for every role and permission, `requirePermission` returns `forbidden`, `defaultWorkspaceName`, `createWorkspaceSchema`, `createWorkspace` (new, repeated, parallel, failure injected inside the transaction, hostile name), `getMembership`, `getWorkspaceContext`
+- [x] `backend` · `schemas.ts`, `rules.ts` (`can`, `requirePermission`, permission map, `defaultWorkspaceName`)
 - [ ] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc (`createWorkspace`, `getMembership`, `getWorkspaceContext`), `index.ts` public door
 - [ ] `staff` · `src/features/workspaces/README.md` from the template (public API, rules, permissions, glossary of BR-8); small PRs `-p2-rules` and `-p2-service` opened, reviewed and merged
 

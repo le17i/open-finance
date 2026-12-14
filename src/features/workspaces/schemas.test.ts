@@ -1,0 +1,124 @@
+import { describe, expect, it } from "vitest"
+import {
+  createWorkspaceSchema,
+  permissionSchema,
+  roleSchema,
+  workspaceContextSchema,
+} from "./schemas"
+
+describe("createWorkspaceSchema", () => {
+  it("AC-1: accepts a valid name", () => {
+    expect(createWorkspaceSchema.parse({ name: "Family" })).toEqual({
+      name: "Family",
+    })
+  })
+
+  it("AC-1: trims the name", () => {
+    expect(createWorkspaceSchema.parse({ name: "  Family  " }).name).toBe(
+      "Family"
+    )
+  })
+
+  it("AC-1: accepts 1 and 80 characters", () => {
+    expect(createWorkspaceSchema.safeParse({ name: "a" }).success).toBe(true)
+    expect(
+      createWorkspaceSchema.safeParse({ name: "a".repeat(80) }).success
+    ).toBe(true)
+  })
+
+  it("AC-1: rejects empty and blank names", () => {
+    expect(createWorkspaceSchema.safeParse({ name: "" }).success).toBe(false)
+    expect(createWorkspaceSchema.safeParse({ name: "   " }).success).toBe(false)
+  })
+
+  it("AC-1: rejects names over 80 characters, also after trimming", () => {
+    expect(
+      createWorkspaceSchema.safeParse({ name: "a".repeat(81) }).success
+    ).toBe(false)
+    expect(
+      createWorkspaceSchema.safeParse({ name: ` ${"a".repeat(81)} ` }).success
+    ).toBe(false)
+  })
+
+  it("AC-1: rejects non-string names and a missing name", () => {
+    for (const name of [1, null, undefined, true, {}, ["a"]]) {
+      expect(createWorkspaceSchema.safeParse({ name }).success).toBe(false)
+    }
+    expect(createWorkspaceSchema.safeParse({}).success).toBe(false)
+  })
+
+  it("AC-10: rejects extra keys such as workspaceId, role and userId", () => {
+    for (const extra of [
+      { workspaceId: "00000000-0000-0000-0000-000000000001" },
+      { role: "owner" },
+      { userId: "u1" },
+    ]) {
+      expect(
+        createWorkspaceSchema.safeParse({ name: "Family", ...extra }).success
+      ).toBe(false)
+    }
+  })
+})
+
+describe("roleSchema and permissionSchema", () => {
+  it("BR-4: roleSchema accepts owner, admin and viewer only", () => {
+    for (const role of ["owner", "admin", "viewer"]) {
+      expect(roleSchema.safeParse(role).success).toBe(true)
+    }
+    for (const role of ["member", "OWNER", "", null, 1]) {
+      expect(roleSchema.safeParse(role).success).toBe(false)
+    }
+  })
+
+  it("BR-4: permissionSchema accepts the ten permission names only", () => {
+    for (const p of [
+      "workspace:read",
+      "members:read",
+      "family_data:read",
+      "own_data:write",
+      "family_data:write",
+      "members:manage",
+      "workspace:manage",
+      "owners:grant",
+      "billing:manage",
+      "workspace:delete",
+    ]) {
+      expect(permissionSchema.safeParse(p).success, p).toBe(true)
+    }
+    for (const p of ["workspace:write", "admin", "", null, "own_data:read"]) {
+      expect(permissionSchema.safeParse(p).success).toBe(false)
+    }
+  })
+})
+
+describe("workspaceContextSchema", () => {
+  const valid = {
+    workspaceId: "5b1c1d3e-6d2f-4b8e-9f27-0c1a2b3c4d5e",
+    workspaceName: "Family",
+    memberId: "7a9d2c4f-1b3e-4c5d-8e6f-9a0b1c2d3e4f",
+    role: "viewer",
+    permissions: ["workspace:read", "members:read"],
+  }
+
+  it("AC-16: accepts a valid context", () => {
+    expect(workspaceContextSchema.parse(valid)).toEqual(valid)
+  })
+
+  it("AC-16: rejects an unknown role or permission", () => {
+    expect(
+      workspaceContextSchema.safeParse({ ...valid, role: "root" }).success
+    ).toBe(false)
+    expect(
+      workspaceContextSchema.safeParse({ ...valid, permissions: ["nope"] })
+        .success
+    ).toBe(false)
+  })
+
+  it("AC-16: rejects a missing field and a non-uuid id", () => {
+    const { memberId: _omit, ...withoutMember } = valid
+    expect(workspaceContextSchema.safeParse(withoutMember).success).toBe(false)
+    expect(
+      workspaceContextSchema.safeParse({ ...valid, workspaceId: "abc" }).success
+    ).toBe(false)
+  })
+})
