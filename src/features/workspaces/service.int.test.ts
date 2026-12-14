@@ -117,19 +117,19 @@ describe("createWorkspace", () => {
 
   it("AC-3: a failure inside the transaction rolls back and a retry leaves one workspace", async () => {
     const user = await createTestUser()
-    const failed = await createWorkspace(failingSession(user), { name: "Once" })
+    // Unique per run so rows left by earlier runs never affect the global count.
+    const name = `Once ${user.id}`.slice(0, 80)
+    const failed = await createWorkspace(failingSession(user), { name })
     expect(failed).toMatchObject({
       ok: false,
       error: { code: "workspace_creation_failed" },
     })
     expect(await workspaceCountFor(user.id)).toBe(0)
-    const retry = unwrap(
-      await createWorkspace(sessionFor(user), { name: "Once" })
-    )
+    const retry = unwrap(await createWorkspace(sessionFor(user), { name }))
     expect(retry.created).toBe(true)
     expect(await workspaceCountFor(user.id)).toBe(1)
     const all = await adminSql<{ n: number }[]>`
-      select count(*)::int as n from public.workspaces where name = 'Once'`
+      select count(*)::int as n from public.workspaces where name = ${name}`
     expect(all[0].n).toBe(1)
   })
 
