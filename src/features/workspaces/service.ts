@@ -10,7 +10,8 @@ import { can } from "./rules"
 import {
   createWorkspaceSchema,
   permissionSchema,
-  type Role,
+  type CreatedWorkspace,
+  type Membership,
   type WorkspaceContext,
 } from "./schemas"
 
@@ -21,11 +22,8 @@ export type SessionDb = <T>(fn: (tx: UserTx) => Promise<T>) => Promise<T>
 export type Session = { userId: string; displayName?: string; db: SessionDb }
 
 /** The session plus the workspace and member the caller acts as. */
-export type Ctx = Session & {
-  workspaceId: string
-  memberId: string
-  role: Role
-}
+export type Ctx = Session &
+  Pick<WorkspaceContext, "workspaceId" | "memberId" | "role">
 
 /**
  * Creates the user's workspace and makes them its owner, or returns the existing one.
@@ -37,7 +35,7 @@ export type Ctx = Session & {
 export async function createWorkspace(
   session: Session,
   input: unknown
-): Promise<Result<{ workspaceId: string; created: boolean }>> {
+): Promise<Result<CreatedWorkspace>> {
   const parsed = createWorkspaceSchema.safeParse(input)
   if (!parsed.success) return err("invalid_input", "Invalid workspace name.")
   try {
@@ -59,7 +57,7 @@ export async function createWorkspace(
  */
 export async function getMembership(
   session: Session
-): Promise<{ id: string; workspaceId: string; role: Role } | null> {
+): Promise<Membership | null> {
   return session.db((tx) => findOldestMembership(tx, session.userId))
 }
 

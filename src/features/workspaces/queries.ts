@@ -2,18 +2,7 @@ import "server-only"
 import { and, asc, eq, sql } from "drizzle-orm"
 import { workspaceMembers, workspaces } from "@/db/schema/workspaces"
 import type { UserTx } from "@/server/db/with-user-db"
-import type { Role } from "./schemas"
-
-/** A membership row as the service needs it. */
-export type MembershipRow = { id: string; workspaceId: string; role: Role }
-
-/** A workspace and the caller's membership in it. */
-export type WorkspaceContextRow = {
-  workspaceId: string
-  workspaceName: string
-  memberId: string
-  role: Role
-}
+import type { CreatedWorkspace, Membership, WorkspaceContext } from "./schemas"
 
 /**
  * Calls the `create_workspace` database function for the signed-in user (idempotent, serialised per user).
@@ -25,8 +14,8 @@ export type WorkspaceContextRow = {
 export async function insertWorkspaceForUser(
   tx: UserTx,
   name: string
-): Promise<{ workspaceId: string; created: boolean }> {
-  const rows = await tx.execute<{ workspace_id: string; created: boolean }>(
+): Promise<CreatedWorkspace> {
+  const rows = await tx.execute<CreateWorkspaceRow>(
     sql`select workspace_id, created from public.create_workspace(${name})`
   )
   const row = rows[0]
@@ -44,7 +33,7 @@ export async function insertWorkspaceForUser(
 export async function findOldestMembership(
   tx: UserTx,
   userId: string
-): Promise<MembershipRow | null> {
+): Promise<Membership | null> {
   const [row] = await tx
     .select({
       id: workspaceMembers.id,
@@ -67,7 +56,7 @@ export async function findOldestMembership(
  */
 export async function findWorkspaceContext(
   tx: UserTx,
-  scope: { userId: string; workspaceId: string; memberId: string }
+  scope: ContextScope
 ): Promise<WorkspaceContextRow | null> {
   const [row] = await tx
     .select({
@@ -88,3 +77,15 @@ export async function findWorkspaceContext(
     .limit(1)
   return row ?? null
 }
+
+/** Raw row returned by the `create_workspace` SQL function. */
+type CreateWorkspaceRow = { workspace_id: string; created: boolean }
+
+/** The caller's ids, taken from `ctx`, that bound every context read. */
+type ContextScope = { userId: string } & Pick<
+  WorkspaceContext,
+  "workspaceId" | "memberId"
+>
+
+/** The workspace and the caller's membership in it, without the derived permissions. */
+type WorkspaceContextRow = Omit<WorkspaceContext, "permissions">

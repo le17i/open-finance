@@ -8,7 +8,9 @@ export {
   workspaceContextSchema,
 } from "./schemas"
 export type {
+  CreatedWorkspace,
   CreateWorkspaceInput,
+  Membership,
   Permission,
   Role,
   WorkspaceContext,
