@@ -457,9 +457,9 @@ Goal: a person can sign in, create their workspace, sign out, and every request 
 - [x] `backend` · `src/server/auth` (`getSession`) and `workspaces.getCtx`, exported through the public door
 - [x] `backend` · `src/proxy.ts` (session refresh, anonymous redirect with a validated return path, no data access)
 - [x] `backend` · new feature `authentication` (README from the template; level L0 in `scripts/feature-levels.cjs` and `docs/ARCHITECTURE.md`): `signInWithGoogleAction`, `signOutAction`, `completeSignIn`, schemas
-- [ ] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
-- [ ] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
-- [ ] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
+- [x] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
+- [x] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
+- [x] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
 - [ ] `staff` · small PRs `-p3-session`, `-p3-authentication` and `-p3-onboarding` opened, reviewed and merged
 
 ### Phase 4 · MCP over OAuth
@@ -518,24 +518,24 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 2 | BR-4 | unit | `src/features/workspaces/rules.test.ts` | `BR-4: permission map equals the table in the ADR for owner, admin and viewer` | green |
 | 2 | BR-7 | unit | `src/features/workspaces/rules.test.ts` | `BR-7: permissions are derived from a role value only, never from metadata` (signature check) | green |
 | 2 | BR-8 | docs | `src/features/workspaces/README.md` | glossary present; checked by `staff` at conformance, no test | n/a |
-| 3 | AC-1 | int | `src/features/onboarding/actions.int.test.ts` | `AC-1: createWorkspaceAction works with a session and no membership, and is atomic` | red |
-| 3 | AC-6 | int | `src/features/onboarding/service.int.test.ts` | `AC-6: getNextStep returns "workspace" without a membership and "done" with one` | red |
-| 3 | AC-5 | int | `src/app/auth/callback/route.int.test.ts` | `AC-5: a second sign-in keeps one user and one workspace and redirects into the app` | red |
-| 3 | AC-6 | int | `src/app/auth/callback/route.int.test.ts` | `AC-6: sign-in of a user with no workspace redirects to /onboarding and creates nothing` | red |
-| 3 | AC-7 | int | `src/app/auth/callback/route.int.test.ts` | `AC-7: callback with error=access_denied creates nothing and sets no session` | red |
-| 3 | AC-8 | int | `src/app/auth/callback/route.int.test.ts` | `AC-8: exchange failure redirects with a code and leaves no records or session` | red |
+| 3 | AC-1 | int | `src/features/onboarding/actions.int.test.ts` | `AC-1: createWorkspaceAction works with a session and no membership, and is atomic` | green |
+| 3 | AC-6 | int | `src/features/onboarding/service.int.test.ts` | `AC-6: getNextStep returns "workspace" without a membership and "done" with one` | green |
+| 3 | AC-5 | int | `src/app/auth/callback/route.int.test.ts` | `AC-5: a second sign-in keeps one user and one workspace and redirects into the app` | green |
+| 3 | AC-6 | int | `src/app/auth/callback/route.int.test.ts` | `AC-6: sign-in of a user with no workspace redirects to /onboarding and creates nothing` | green |
+| 3 | AC-7 | int | `src/app/auth/callback/route.int.test.ts` | `AC-7: callback with error=access_denied creates nothing and sets no session` | green |
+| 3 | AC-8 | int | `src/app/auth/callback/route.int.test.ts` | `AC-8: exchange failure redirects with a code and leaves no records or session` | green |
 | 3 | AC-9 | int | `src/features/authentication/actions.int.test.ts` | `AC-9: after signOutAction the old access token is rejected` | green |
-| 3 | AC-10 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-10: Ctx comes from the session; hostile workspaceId, role in input are ignored` | red |
-| 3 | AC-11 | int | `src/server/auth/session.int.test.ts` | `AC-11: none, expired, tampered and forged tokens return unauthenticated and no feature code runs` | red |
-| 3 | AC-12 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-12: getCtx returns no_membership; getSession still succeeds so creation and sign-out stay allowed` | red |
-| 3 | AC-13 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-13: forbidden and unauthenticated are different codes and statuses` | red |
-| 3 | AC-15 | int | `src/app/auth/callback/route.int.test.ts` | `AC-15: sign-in after an email change reaches the same workspace` | red |
-| 3 | BR-5 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-5: changing the role in the database changes the next request's Ctx` | red |
-| 3 | BR-7 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-7: a forged user_metadata role does not change the role` | red |
+| 3 | AC-10 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-10: Ctx comes from the session; hostile workspaceId, role in input are ignored` | green |
+| 3 | AC-11 | int | `src/server/auth/session.int.test.ts` | `AC-11: none, expired, tampered and forged tokens return unauthenticated and no feature code runs` | green |
+| 3 | AC-12 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-12: getCtx returns no_membership; getSession still succeeds so creation and sign-out stay allowed` | green |
+| 3 | AC-13 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-13: forbidden and unauthenticated are different codes and statuses` | green |
+| 3 | AC-15 | int | `src/app/auth/callback/route.int.test.ts` | `AC-15: sign-in after an email change reaches the same workspace` | green |
+| 3 | BR-5 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-5: changing the role in the database changes the next request's Ctx` | green |
+| 3 | BR-7 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-7: a forged user_metadata role does not change the role` | green |
 | 3 | T-6 | unit | `src/features/authentication/schemas.test.ts` | `next` accepts `/a/b` only; rejects `//x`, `https://x`, `/\x`, encoded forms | green |
-| 3 | proxy | unit | `src/proxy.test.ts` | anonymous users are redirected on protected paths with a validated return path; proxy never queries the database | red |
-| 3 | arch | arch | `tests/architecture/*.test.mjs` | the amended rule allows a Route Handler in `src/app/auth/callback` and still rejects other new ones | red |
-| 3 | arch | arch | `tests/architecture/dependency-graph.test.mjs` | `onboarding` (L6) may import `workspaces` and `authentication`; they may not import it; `src/server/auth` imports no feature | red |
+| 3 | proxy | unit | `src/proxy.test.ts` | anonymous users are redirected on protected paths with a validated return path; proxy never queries the database | green |
+| 3 | arch | arch | `tests/architecture/*.test.mjs` | the amended rule allows a Route Handler in `src/app/auth/callback` and still rejects other new ones | green |
+| 3 | arch | arch | `tests/architecture/dependency-graph.test.mjs` | `onboarding` (L6) may import `workspaces` and `authentication`; they may not import it; `src/server/auth` imports no feature | green |
 | 4 | AC-12 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-12: an MCP call by a user with no workspace returns no_membership and no tool runs` | red |
 | 4 | AC-16 | int | `src/features/workspaces/mcp/mcp.int.test.ts` | `AC-16: after the OAuth flow, workspaces_get_context returns the same user's workspace and role as getCtx` | red |
 | 4 | AC-17 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-17: missing, invalid, signed-out and revoked tokens return 401 with the resource_metadata challenge and no tool runs` | red |
