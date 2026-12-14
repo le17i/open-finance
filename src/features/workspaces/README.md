@@ -10,7 +10,7 @@
 ## What it does
 
 A workspace is the tenant that owns all data; members belong to it with a role.
-Today the feature has the pure permission rules and the Zod contracts. Services, queries and actions arrive in later PRs of the same phase plan.
+The feature has the permission rules, the Zod contracts, the queries and the services. Actions arrive in later PRs of the same phase plan.
 
 ## Overview diagram
 
@@ -27,8 +27,10 @@ flowchart LR
 ```
 src/features/workspaces/
 ├── README.md
-├── index.ts     # public door: rules, schemas and types
+├── index.ts     # public door: rules, schemas, services and types
 ├── schemas.ts   # Zod contracts
+├── queries.ts   # Drizzle only: create_workspace call, membership and context reads
+├── service.ts   # createWorkspace, getMembership, getWorkspaceContext
 └── rules.ts     # permission map and pure rules
 ```
 
@@ -47,6 +49,10 @@ src/features/workspaces/
 | `defaultWorkspaceName(displayName?)` | `"<name>'s workspace"` or `"My workspace"`, at most 80 characters |
 | `roleSchema`, `permissionSchema` | `owner / admin / viewer` and the ten permission names |
 | `createWorkspaceSchema` | `{ name }`, trimmed, 1 to 80 characters, strict |
+| `createWorkspace(session, input)` | `Result<{ workspaceId, created }>`; idempotent; errors `invalid_input`, `workspace_creation_failed` |
+| `getMembership(session)` | `{ id, workspaceId, role }` of the oldest membership, or `null` |
+| `getWorkspaceContext(ctx)` | `WorkspaceContext` for the caller; permissions come from the role; scoped to `ctx` ids |
+| `Session`, `Ctx` | `Session = { userId, displayName?, db }` (`db` runs a transaction under RLS via `withUserDb`); `Ctx = Session & { workspaceId, memberId, role }` |
 | `workspaceContextSchema` | `workspaceId`, `workspaceName`, `memberId`, `role`, `permissions[]` |
 
 ## Permissions (BR-4)
@@ -75,10 +81,12 @@ pnpm test:unit src/features/workspaces
 ## Decisions and known limitations
 
 - Creating a workspace needs only a valid session, so it is not a role permission.
-- Tables, RLS, services and entry points are not implemented yet.
+- Services never take a workspace or user id from input; they use `session` and `ctx`.
+- Entry points (actions, `getCtx`) are not implemented yet.
 
 ## Changelog
 
 | Date | Change | PR |
 |---|---|---|
 | 2026-12-14 | Permissions, schemas and public door | |
+| 2026-12-14 | Queries and services | |

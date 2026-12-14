@@ -36,3 +36,13 @@ export type Role = z.infer<typeof roleSchema>
 export type Permission = z.infer<typeof permissionSchema>
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>
 export type WorkspaceContext = z.infer<typeof workspaceContextSchema>
+
+/** A user's membership in a workspace, as read for building `Ctx`. */
+export type Membership = {
+  id: string
+  workspaceId: string
+  role: Role
+}
+
+/** What creating a workspace returns: its id and whether this call made it. */
+export type CreatedWorkspace = { workspaceId: string; created: boolean }

@@ -447,7 +447,7 @@ Goal: permissions and workspace creation exist as tested service code. Covers: A
 
 - [x] `qa` · red tests: permission table for every role and permission, `requirePermission` returns `forbidden`, `defaultWorkspaceName`, `createWorkspaceSchema`, `createWorkspace` (new, repeated, parallel, failure injected inside the transaction, hostile name), `getMembership`, `getWorkspaceContext`
 - [x] `backend` · `schemas.ts`, `rules.ts` (`can`, `requirePermission`, permission map, `defaultWorkspaceName`)
-- [ ] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc (`createWorkspace`, `getMembership`, `getWorkspaceContext`), `index.ts` public door
+- [x] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc (`createWorkspace`, `getMembership`, `getWorkspaceContext`), `index.ts` public door
 - [ ] `staff` · `src/features/workspaces/README.md` from the template (public API, rules, permissions, glossary of BR-8); small PRs `-p2-rules` and `-p2-service` opened, reviewed and merged
 
 ### Phase 3 · Sessions, authentication and onboarding
@@ -503,20 +503,20 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 1 | BR-2 | int | `src/db/schema/workspaces.int.test.ts` | Drizzle schema matches the database; no profile or credential table exists | green |
 | 1 | BR-3 | db | `supabase/tests/workspaces.test.sql` | the model accepts two memberships for one user and two members in one workspace | green |
 | 1 | RLS | db | `supabase/tests/workspaces.test.sql` | direct insert, update and delete are denied for `authenticated`; `anon` cannot execute `create_workspace`; definer functions have `search_path` set | green |
-| 2 | AC-1 | int | `src/features/workspaces/service.int.test.ts` | `AC-1: createWorkspace makes the user the owner of a new workspace` | red |
-| 2 | AC-2 | unit | `src/features/workspaces/rules.test.ts` | `AC-2: defaultWorkspaceName derives from the display name; falls back to "My workspace"; trimmed to 80` | red |
-| 2 | AC-2 | int | `src/features/workspaces/service.int.test.ts` | `AC-2: name and email are not stored in any public table` | red |
-| 2 | AC-3 | int | `src/features/workspaces/service.int.test.ts` | `AC-3: retry after a failed creation leaves one workspace` (failure injected inside the transaction) | red |
-| 2 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | `AC-4: parallel createWorkspace calls create one workspace` | red |
-| 2 | AC-6 | int | `src/features/workspaces/service.int.test.ts` | `AC-6: getMembership returns null for a user with no workspace, and nothing creates one` | red |
-| 2 | AC-13 | unit | `src/features/workspaces/rules.test.ts` | `AC-13: requirePermission returns forbidden for a role without the permission` (every role × permission) | red |
-| 2 | AC-14 | int | `src/features/workspaces/service.int.test.ts` | `AC-14: services never return another workspace's data, even if its id is passed` | red |
-| 2 | AC-15 | int | `src/features/workspaces/service.int.test.ts` | `AC-15: changing the Auth email keeps the same membership` | red |
-| 2 | input | unit | `src/features/workspaces/schemas.test.ts` | `createWorkspaceSchema` rejects empty, blank, over 80 and non-string names, and extra keys such as `workspaceId` | red |
-| 2 | BR-1 | unit | `src/features/workspaces/rules.test.ts` | `BR-1: owner has every permission` | red |
-| 2 | BR-3 | int | `src/features/workspaces/service.int.test.ts` | `BR-3: context is resolved through the membership; with two memberships the oldest is used` | red |
-| 2 | BR-4 | unit | `src/features/workspaces/rules.test.ts` | `BR-4: permission map equals the table in the ADR for owner, admin and viewer` | red |
-| 2 | BR-7 | unit | `src/features/workspaces/rules.test.ts` | `BR-7: permissions are derived from a role value only, never from metadata` (signature check) | red |
+| 2 | AC-1 | int | `src/features/workspaces/service.int.test.ts` | `AC-1: createWorkspace makes the user the owner of a new workspace` | green |
+| 2 | AC-2 | unit | `src/features/workspaces/rules.test.ts` | `AC-2: defaultWorkspaceName derives from the display name; falls back to "My workspace"; trimmed to 80` | green |
+| 2 | AC-2 | int | `src/features/workspaces/service.int.test.ts` | `AC-2: name and email are not stored in any public table` | green |
+| 2 | AC-3 | int | `src/features/workspaces/service.int.test.ts` | `AC-3: retry after a failed creation leaves one workspace` (failure injected inside the transaction) | green |
+| 2 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | `AC-4: parallel createWorkspace calls create one workspace` | green |
+| 2 | AC-6 | int | `src/features/workspaces/service.int.test.ts` | `AC-6: getMembership returns null for a user with no workspace, and nothing creates one` | green |
+| 2 | AC-13 | unit | `src/features/workspaces/rules.test.ts` | `AC-13: requirePermission returns forbidden for a role without the permission` (every role × permission) | green |
+| 2 | AC-14 | int | `src/features/workspaces/service.int.test.ts` | `AC-14: services never return another workspace's data, even if its id is passed` | green |
+| 2 | AC-15 | int | `src/features/workspaces/service.int.test.ts` | `AC-15: changing the Auth email keeps the same membership` | green |
+| 2 | input | unit | `src/features/workspaces/schemas.test.ts` | `createWorkspaceSchema` rejects empty, blank, over 80 and non-string names, and extra keys such as `workspaceId` | green |
+| 2 | BR-1 | unit | `src/features/workspaces/rules.test.ts` | `BR-1: owner has every permission` | green |
+| 2 | BR-3 | int | `src/features/workspaces/service.int.test.ts` | `BR-3: context is resolved through the membership; with two memberships the oldest is used` | green |
+| 2 | BR-4 | unit | `src/features/workspaces/rules.test.ts` | `BR-4: permission map equals the table in the ADR for owner, admin and viewer` | green |
+| 2 | BR-7 | unit | `src/features/workspaces/rules.test.ts` | `BR-7: permissions are derived from a role value only, never from metadata` (signature check) | green |
 | 2 | BR-8 | docs | `src/features/workspaces/README.md` | glossary present; checked by `staff` at conformance, no test | n/a |
 | 3 | AC-1 | int | `src/features/onboarding/actions.int.test.ts` | `AC-1: createWorkspaceAction works with a session and no membership, and is atomic` | red |
 | 3 | AC-6 | int | `src/features/onboarding/service.int.test.ts` | `AC-6: getNextStep returns "workspace" without a membership and "done" with one` | red |

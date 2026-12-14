@@ -8,8 +8,12 @@ export {
   workspaceContextSchema,
 } from "./schemas"
 export type {
+  CreatedWorkspace,
   CreateWorkspaceInput,
+  Membership,
   Permission,
   Role,
   WorkspaceContext,
 } from "./schemas"
+export { createWorkspace, getMembership, getWorkspaceContext } from "./service"
+export type { Ctx, Session, SessionDb } from "./service"
