@@ -4,6 +4,7 @@ An **Agent Record** documents one change to the agent system: dev agents, skills
 
 ADRs are not used for this work. They record architecture decisions for product code and need an `Accepted` gate before work starts. Agent changes are small, frequent and judged by measured behavior, so an AGR is lighter and gets a **Result** section after the change has been used.
 
+- Create one with `/write-agent-record <idea>`.
 - Files: `docs/agents/records/AGR-NNNN-<slug>.md` (sequential, 4 digits), from [`records/_TEMPLATE.md`](records/_TEMPLATE.md).
 - Branch: `chore/agr-NNNN-<slug>`. Commit: `📝 docs(agents): add AGR-NNNN <title>` for the record, then the change itself, for example `♻️ refactor(agents): ...` or `✨ feat(agents): ...`.
 - Review: a normal pull request review. There is no `Accepted` gate, except when the change grants an agent new tools or reach to user data, which needs explicit human approval in the PR.
