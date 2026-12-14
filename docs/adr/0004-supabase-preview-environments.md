@@ -36,18 +36,24 @@ Requirements:
 - **R-2** Each PR has at most one preview environment, named from the PR number, created or updated on `opened`, `reopened`, `synchronize` and `ready_for_review`, and never shared with another PR.
 - **R-3** Migrations from `supabase/migrations/` are applied to the preview database by the workflow, and `supabase/seed.sql` loads test-only data. No production data is ever copied to a preview.
 - **R-4** The preview is deleted when the PR closes or merges. A scheduled sweeper deletes previews whose PR is closed or older than a time-to-live (14 days), so a missed event cannot leave a paid branch running.
-- **R-5** Cost is bounded: previews are created only for same-repo PRs, only when the PR has the `preview` label (or is labeled later), and the number of concurrent previews is capped (5). Hitting the cap fails the job with a clear message instead of creating the branch.
+- **R-5** Cost is bounded: previews are created only for same-repo PRs, only when the preview policy (R-11) says so, and the number of concurrent previews is capped (5). Hitting the cap fails the job with a clear message instead of creating the branch.
 - **R-6** Secrets are read only from GitHub Actions secrets of a protected `preview` environment. The workflow never runs for fork PRs, never uses `pull_request_target`, and never prints a key (masked, and no `set -x`).
 - **R-7** Auth works on a preview despite the Google redirect limit: the preview database enables only seeded email and password test users, disables sign-up, and sets `site_url` and redirect URLs to the preview app URL. Production keeps Google only.
 - **R-8** The app preview is built and deployed by the same workflow with the preview's Supabase URL and keys as environment variables. The hosting target sits behind one script (`scripts/preview/deploy-app`), so changing it does not change the database flow.
 - **R-9** The PR gets one sticky comment with the preview URL and its state (creating, ready, failed, deleted). The comment never contains keys or database passwords.
-- **R-10** A short runbook in `docs/` explains the one-time manual setup (access token, secrets, GitHub environment, label), cost, and how to delete a preview by hand.
+- **R-11** A preview policy decides which PRs get a preview, from facts the workflow can read, not from convention:
+  - A PR whose base is `main` gets a preview when it changes app or database paths (`src/`, `supabase/`, `public/`, `package.json`, `pnpm-lock.yaml`, config files). This covers **feature PRs** and **improvement PRs** (`feat/`, `fix/`, `refactor/`, `chore/` that touch those paths).
+  - A **small PR of a feature phase** (its base is a feature branch, not `main`) gets no preview, because the feature PR previews the integrated result.
+  - Docs-only PRs (such as ADRs and specs) get no preview.
+  - Labels override the policy: `preview` forces a preview, `no-preview` blocks it.
+  - The policy is one pure function, `shouldPreview({ baseRef, headRepo, changedFiles, labels })`, so it is unit-tested and the workflow has no policy logic of its own. When the policy turns false for a PR that already has a preview (for example the label is removed), the preview is deleted.
+- **R-10** A short runbook in `docs/` explains the one-time manual setup (access token, secrets, GitHub environment, labels), cost, and how to delete a preview by hand.
 
 ## 2. Decision
 
 We will give each eligible PR its own **Supabase preview branch** (a full, isolated Supabase environment with its own database, Auth and keys), created, migrated, seeded, configured and deleted by GitHub Actions through the Supabase CLI and Management API. The preview app runs against that branch.
 
-1. `preview.yml` runs on `pull_request` events for same-repo PRs with the `preview` label. It uses the `preview` GitHub environment for secrets and a per-PR `concurrency` group, so two pushes to one PR never race.
+1. `preview.yml` runs on `pull_request` events (including `labeled` and `unlabeled`) for same-repo PRs and calls `shouldPreview` first (R-11); when it says no, the job ends or, if a preview exists, deletes it. It uses the `preview` GitHub environment for secrets and a per-PR `concurrency` group, so two pushes to one PR never race.
 2. A script `scripts/preview/` (Node, unit-tested) wraps the CLI: create the branch `pr-<number>` if missing (never the `--persistent` flavor), wait until it is healthy, read its API URL, keys and database URL, mask them, apply migrations with `supabase db push` against the branch database URL, run the seed, and push the preview Auth config (R-7).
 3. The app deploy step builds Next.js with those variables and publishes a preview URL, then writes the sticky PR comment. Hosting target: see section 9 and the open question; the design assumes **Vercel deployed with its CLI from the workflow using a deploy token**, with no Git connection (assumed).
 4. `preview-cleanup.yml` deletes the branch and the app deployment on `pull_request: closed`, and runs daily on a schedule to sweep orphans and expired previews (R-4).
@@ -55,7 +61,7 @@ We will give each eligible PR its own **Supabase preview branch** (a full, isola
 
 ```mermaid
 flowchart LR
-  PR[PR opened or updated\nlabel preview] --> WF[preview.yml\nGitHub Actions]
+  PR[PR opened or updated\nbase main, app paths] --> WF[preview.yml\nGitHub Actions]
   WF -->|CLI / Management API| BR[(Supabase preview branch\npr-N)]
   WF -->|db push + seed + auth config| BR
   WF -->|build with branch URL and keys| APP[Preview app URL]
@@ -85,7 +91,7 @@ N/A: no tables or policies change. The preview runs the existing `supabase/migra
 `scripts/preview/config.ts` reads the workflow inputs (PR number, head SHA, repository, branch ref outputs) and validates them with Zod before any CLI call. The branch name is built only from the integer PR number, never from the PR title or branch name, to rule out shell injection.
 
 ### 4.3 Backend
-- **Scripts** in `scripts/preview/`, each a small pure function plus a thin CLI entry: `branch-name`, `create-or-update`, `wait-healthy`, `export-env`, `apply-migrations`, `apply-auth-config`, `seed`, `delete`, `sweep`, `comment`.
+- **Scripts** in `scripts/preview/`, each a small pure function plus a thin CLI entry: `should-preview`, `branch-name`, `create-or-update`, `wait-healthy`, `export-env`, `apply-migrations`, `apply-auth-config`, `seed`, `delete`, `sweep`, `comment`.
 - **Auth config on preview** (R-7): `site_url` and `additional_redirect_urls` set to the preview URL and `/auth/callback`; email and password enabled; sign-up disabled; Google off. Applied per branch with `supabase config push` from a preview-only config file (`supabase/config.preview.toml`, assumed to be supported by the CLI; fallback is the Management API auth config endpoint). Test users are created by the seed through the Auth admin API using a password from a secret.
 - **Application code** does not change. The app already reads `NEXT_PUBLIC_SUPABASE_URL`, the publishable key and server secrets from env (`src/server/env.ts`); previews set them at build time. The email and password sign-in is a config toggle in Supabase only, so no app code path differs between preview and production except which provider the sign-in page offers (see 9, risk of divergence).
 - **Tool layers:** these are CI scripts, not app code, so `src/lib/*` rules do not apply. They live outside `src/`, are excluded from the app bundle and are covered by the existing lint and format checks.
@@ -107,8 +113,9 @@ sequenceDiagram
   participant WF as preview.yml
   participant SB as Supabase (Management API)
   participant H as App host
-  D->>GH: push / add label preview
+  D->>GH: push (base main, app paths)
   GH->>WF: pull_request event (same repo)
+  WF->>WF: shouldPreview policy (R-11)
   WF->>SB: create or get branch pr-N
   WF->>SB: wait healthy, read URL, keys, db url
   WF->>SB: db push, seed, auth config
@@ -124,7 +131,7 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Creating: labeled / opened
+  [*] --> Creating: opened and policy allows
   Creating --> Ready: branch healthy, migrated, deployed
   Creating --> Failed: any step fails
   Failed --> Creating: new push
@@ -144,7 +151,7 @@ This ADR changes CI, secrets and a publicly reachable environment. The plan is m
 | ID | Threat | Vector | Mitigation | Test that proves it |
 |---|---|---|---|---|
 | T-1 | Elevation / secret exfiltration | a fork PR or a PR from a branch edits the workflow to print `SUPABASE_ACCESS_TOKEN` | workflow runs only for same-repo PRs, uses the protected `preview` environment (deployment branch policy limited to same-repo branches), no `pull_request_target`, token scoped to this one project's organization, keys masked | architecture test over `.github/workflows/preview*.yml` |
-| T-2 | Denial of wallet | many PRs or label spam create many paid branches | `preview` label gate, cap of 5, TTL sweeper, one branch per PR number | unit test of the cap and sweep logic |
+| T-2 | Denial of wallet | many PRs or label spam create many paid branches | `shouldPreview` policy (no preview for phase PRs or docs-only), cap of 5, TTL sweeper, one branch per PR number | unit test of the cap and sweep logic |
 | T-3 | Information disclosure | preview holds real data or shares production keys | branch starts empty, seed is test data, no production URL, key or `service_role` of production is ever given to the preview | script test: only branch-scoped values are exported; review of workflow env |
 | T-4 | Spoofing / account takeover | public preview URL with password sign-in and weak test password | sign-up disabled, only seeded users, password from a secret, previews deleted on close, pentest on previews only | pentest scenarios P-1, P-2 |
 | T-5 | Tampering / injection | PR title or branch name used in a shell command | branch name derived from the integer PR number only, inputs validated with Zod, no `${{ github.event.* }}` interpolated into `run:` | architecture test greps for forbidden interpolation |
@@ -191,15 +198,15 @@ Run only against a preview, never production.
 | `chore/adr-0004-supabase-preview-environments-p3-app-and-docs` | 3 | app deploy script, sticky comment, preview auth config, runbook | p2 | ~300 lines |
 
 ### Phase 1 · Preview scripts
-Goal: pure, tested logic with the CLI behind a thin wrapper. Covers: R-2, R-3, R-4, R-5.
+Goal: pure, tested logic with the CLI behind a thin wrapper. Covers: R-2, R-3, R-4, R-5, R-11.
 
-- [ ] `qa` · red tests for R-2, R-4, R-5 (see section 7)
+- [ ] `qa` · red tests for R-2, R-4, R-5, R-11 (see section 7)
 - [ ] `staff` · spike on a throwaway branch of a non-production project, run by the project owner: confirm `supabase branches create/get/delete` and `config push` work with an access token and no Git integration; record the exact commands and any fallback to the Management API in this ADR's notes (no real project is touched by the agent)
 - [ ] `backend` · `scripts/preview/` modules with Zod-validated input
 - [ ] `staff` · small PR opened, reviewed and merged into the feature PR
 
 ### Phase 2 · Workflows
-Goal: create on label or push, delete on close, daily sweep. Covers: R-1, R-4, R-5, R-6.
+Goal: create on push when the policy allows, delete on close or when the policy turns false, daily sweep. Covers: R-1, R-4, R-5, R-6, R-11.
 
 - [ ] `qa` · red architecture tests that parse the workflows (triggers, permissions, pinned actions, no interpolation)
 - [ ] `backend` · `preview.yml` and `preview-cleanup.yml`
@@ -215,7 +222,7 @@ Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, 
 
 ### Final phase · Verification
 - [ ] `staff` · every to-do above checked; section 4.6 diagrams match the workflows
-- [ ] `staff` · `pnpm check`, `pnpm test`, `pnpm test:architecture` green; a real label-create-update-close run done by the project owner and noted in the PR
+- [ ] `staff` · `pnpm check`, `pnpm test`, `pnpm test:architecture` green; a real create-update-close run (and one phase PR that gets no preview) done by the project owner and noted in the PR
 - [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
 - [ ] `staff` · feature PR body completed and marked ready for review
 
@@ -226,6 +233,7 @@ Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, 
 | 1 | R-2 | unit | `scripts/preview/branch-name.test.mjs` | name is `pr-<int>` and rejects non-integers or injected strings | red |
 | 1 | R-3 | unit | `scripts/preview/seed.test.mjs` | seed has only `example.test` addresses | red |
 | 1 | R-4 | unit | `scripts/preview/sweep.test.mjs` | closed-PR and older-than-14-days branches selected, open ones kept | red |
+| 1 | R-11 | unit | `scripts/preview/should-preview.test.mjs` | base `main` with app paths yes; base feature branch no; docs-only no; `preview` forces, `no-preview` blocks; fork no | red |
 | 1 | R-5 | unit | `scripts/preview/cap.test.mjs` | sixth concurrent preview is refused with a clear error | red |
 | 2 | R-1 | architecture | `tests/architecture/preview-workflows.test.mjs` | no Git integration config, only CLI/API steps | red |
 | 2 | R-6 | architecture | `tests/architecture/preview-workflows.test.mjs` | no `pull_request_target`, fork guard, `permissions`, pinned actions, no event interpolation in `run:` | red |
@@ -234,7 +242,7 @@ Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, 
 | 3 | R-8 | unit | `scripts/preview/deploy-app.test.mjs` | env vars passed are branch-scoped only | red |
 | 3 | R-9 | unit | `scripts/preview/comment.test.mjs` | comment states and no keys in output | red |
 | 3 | R-10 | architecture | `tests/architecture/docs.test.mjs` | `docs/PREVIEWS.md` exists and is linked | red |
-| Final | R-1..R-9 | manual | PR note | one real run by the project owner | — |
+| Final | R-1..R-9, R-11 | manual | PR note | one real run by the project owner | — |
 
 ## 8. Observability
 
@@ -242,7 +250,7 @@ N/A for the app: no runtime code changes. For the workflows: job logs and the st
 
 ## 9. Rollout and rollback
 
-- **Rollout:** previews are opt-in through the `preview` label, so merging the workflows changes nothing for existing PRs. One-time manual setup by the project owner (runbook): create the access token, add the secrets to a `preview` GitHub environment, confirm the Supabase plan allows branching, create the label.
+- **Rollout:** previews follow the policy in R-11, so merging the workflows only affects PRs opened or updated afterwards. One-time manual setup by the project owner (runbook): create the access token, add the secrets to a `preview` GitHub environment, confirm the Supabase plan allows branching, create the `preview` and `no-preview` labels.
 - **Rollback:** disable or delete the two preview workflows, run the sweeper by hand, and delete any leftover branches in the Supabase dashboard. No application data or schema is touched.
 - **Risks:** (1) the CLI/API path without the Git integration is not fully confirmed, so phase 1 starts with a spike and the Management API is the fallback; (2) preview Auth differs from production (email and password vs Google), so a Google-only bug will not show on previews; (3) branching cost is usage based and not covered by the Supabase spend cap.
 
@@ -256,7 +264,7 @@ N/A for the app: no runtime code changes. For the workflows: job logs and the st
 1. **App hosting target for the preview.** Assumed Vercel deployed from Actions with a token and no Git link. Alternatives that also fit the constraints: a container on a cloud runner, or no app preview at all (database only). Needs the project owner's answer before phase 3.
 2. **Supabase plan.** Branching needs a paid plan (assumed Pro). Confirm the organization has it.
 3. **Seed users on previews.** Is email and password on previews acceptable, given production is Google only? The alternative is previews without sign-in (database and API only).
-4. **Label gate vs every PR.** Default is label-gated to bound cost; say if every same-repo PR should get a preview.
+4. **Policy details.** The policy in R-11 (base `main` plus app paths; labels override) is from the project owner's rules. Confirm the path list and that `chore/` PRs touching those paths count as improvements.
 
 ## 11. Work breakdown (optional)
 
