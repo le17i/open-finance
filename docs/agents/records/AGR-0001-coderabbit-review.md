@@ -14,6 +14,8 @@
 
 Add [CodeRabbit](https://www.coderabbit.ai/) as an independent, advisory reviewer on every non-draft PR, whatever its base branch (`.coderabbit.yaml`). When CodeRabbit submits a review, `.github/workflows/coderabbit-fix-plan.yml` runs the `staff` dev agent (`claude --agent staff`) in a read-and-comment-only mode. It posts one **fix plan** as a PR comment: each finding classified as valid, not valid or style, and for each valid one the red test `qa` writes first, then the owner and files.
 
+Reviews happen in the small (phase) PRs. The feature PR only consolidates them and opts out with `@coderabbitai ignore` in its template body. A single-PR feature uses the default template without that line and is reviewed. `staff` checks the line when it sets the body (`.claude/agents/staff.md`, Phase B step 0).
+
 The plan is not carried out by the workflow. A human, or a `staff` session, runs it through the normal TDD path and the small-PR rules in `docs/PULL_REQUESTS.md`.
 
 ## 2. Reason
