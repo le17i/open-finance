@@ -456,7 +456,7 @@ Goal: a person can sign in, create their workspace, sign out, and every request 
 - [x] `qa` · red tests for `getSession` (valid, none, expired, tampered, signed out), `getCtx` (no membership, forged claims and hostile input, role change), `getNextStep`, the actions and the callback (cancelled, provider down, user with and without a workspace, open redirect cases, repeated sign-in, email change, create workspace from a session without membership)
 - [x] `backend` · `src/server/auth` (`getSession`) and `workspaces.getCtx`, exported through the public door
 - [x] `backend` · `src/proxy.ts` (session refresh, anonymous redirect with a validated return path, no data access)
-- [ ] `backend` · new feature `authentication` (README from the template; level L0 in `scripts/feature-levels.cjs` and `docs/ARCHITECTURE.md`): `signInWithGoogleAction`, `signOutAction`, `completeSignIn`, schemas
+- [x] `backend` · new feature `authentication` (README from the template; level L0 in `scripts/feature-levels.cjs` and `docs/ARCHITECTURE.md`): `signInWithGoogleAction`, `signOutAction`, `completeSignIn`, schemas
 - [ ] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
 - [ ] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
 - [ ] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
@@ -524,7 +524,7 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 3 | AC-6 | int | `src/app/auth/callback/route.int.test.ts` | `AC-6: sign-in of a user with no workspace redirects to /onboarding and creates nothing` | red |
 | 3 | AC-7 | int | `src/app/auth/callback/route.int.test.ts` | `AC-7: callback with error=access_denied creates nothing and sets no session` | red |
 | 3 | AC-8 | int | `src/app/auth/callback/route.int.test.ts` | `AC-8: exchange failure redirects with a code and leaves no records or session` | red |
-| 3 | AC-9 | int | `src/features/authentication/actions.int.test.ts` | `AC-9: after signOutAction the old access token is rejected` | red |
+| 3 | AC-9 | int | `src/features/authentication/actions.int.test.ts` | `AC-9: after signOutAction the old access token is rejected` | green |
 | 3 | AC-10 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-10: Ctx comes from the session; hostile workspaceId, role in input are ignored` | red |
 | 3 | AC-11 | int | `src/server/auth/session.int.test.ts` | `AC-11: none, expired, tampered and forged tokens return unauthenticated and no feature code runs` | red |
 | 3 | AC-12 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-12: getCtx returns no_membership; getSession still succeeds so creation and sign-out stay allowed` | red |
@@ -532,7 +532,7 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 3 | AC-15 | int | `src/app/auth/callback/route.int.test.ts` | `AC-15: sign-in after an email change reaches the same workspace` | red |
 | 3 | BR-5 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-5: changing the role in the database changes the next request's Ctx` | red |
 | 3 | BR-7 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-7: a forged user_metadata role does not change the role` | red |
-| 3 | T-6 | unit | `src/features/authentication/schemas.test.ts` | `next` accepts `/a/b` only; rejects `//x`, `https://x`, `/\x`, encoded forms | red |
+| 3 | T-6 | unit | `src/features/authentication/schemas.test.ts` | `next` accepts `/a/b` only; rejects `//x`, `https://x`, `/\x`, encoded forms | green |
 | 3 | proxy | unit | `src/proxy.test.ts` | anonymous users are redirected on protected paths with a validated return path; proxy never queries the database | red |
 | 3 | arch | arch | `tests/architecture/*.test.mjs` | the amended rule allows a Route Handler in `src/app/auth/callback` and still rejects other new ones | red |
 | 3 | arch | arch | `tests/architecture/dependency-graph.test.mjs` | `onboarding` (L6) may import `workspaces` and `authentication`; they may not import it; `src/server/auth` imports no feature | red |
