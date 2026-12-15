@@ -15,7 +15,7 @@
 Make four things explicit in `docs/WORKFLOW.md`, which today are only implied by the step table and the `staff` file:
 
 1. **Gates**: a table that names each human decision point (`spec-approval`, `design-review`, `adr-approval`, `phase-review`, `audit-verdict`, `final-merge`) with who decides, what they review and the allowed answers.
-2. **Lighter paths**: which steps are skipped for no-UI work, technical work, a bug fix with a known cause, a dev agent change and a wording fix.
+2. **Lighter paths**: which steps are skipped for no-UI work, technical work, a dev agent change and a wording fix in a doc.
 3. **Stage inputs and outputs**: what each stage consumes and produces, and where.
 4. **Dev agent permissions**: one table with each dev agent's tools, what it may change and what it must not.
 
@@ -23,7 +23,7 @@ Documentation only. No agent file or tool list changes.
 
 ## 2. Reason
 
-Gates and skip rules live in prose across `WORKFLOW.md` and `staff.md`, so a dev agent or a new contributor has to infer them. Evidence: `docs/WORKFLOW.md` covers only two lighter paths (design, technical ADR); a one-line bug fix currently has no stated path (assumed from experience, not measured). The ideas come from the Open Factory Spec's blueprint gates and least-privilege workers, taken as practices, not as a format.
+Gates and skip rules live in prose across `WORKFLOW.md` and `staff.md`, so a dev agent or a new contributor has to infer them. Evidence: `docs/WORKFLOW.md` covers only two lighter paths (design, technical ADR). A lighter path for bug fixes is deliberately left out: it needs `staff` and `auditor` changes (an entry without a spec or ADR, and an audit brief in place of ADR section 5) and is a separate AGR. The ideas come from the Open Factory Spec's blueprint gates and least-privilege workers, taken as practices, not as a format.
 
 ## 3. Expected effect
 

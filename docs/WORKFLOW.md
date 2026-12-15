@@ -51,7 +51,7 @@ A gate is a named point where a human decides. Every other step runs without wai
 | `design-review` | after step 1b, when a design exists | product owner | the prototype and handoff | approve or revise |
 | `adr-approval` | step 3 | human reviewer | the Draft ADR | approve (`Accepted`) or revise; no code before this |
 | `phase-review` | step 4f | human reviewer | one small PR | merge, or request changes |
-| `audit-verdict` | step 7 | `auditor`, then a human reads the report | zero open Blocking, Critical or High findings | pass, or findings go back to step 4 |
+| `audit-verdict` | step 7 | human reviewer, after `auditor` writes the report | zero open Blocking, Critical or High findings | pass, or findings go back to step 4 |
 | `final-merge` | step 9 | human reviewer | the feature PR | squash merge, or request changes |
 
 A dev agent never decides a gate on its own, and a change that gives a dev agent new tools or reach to user data is approved by a human in its pull request (see [`docs/agents/README.md`](agents/README.md)).
@@ -64,18 +64,15 @@ The full flow is the default. These cases skip steps; `staff` names the path it 
 |---|---|---|
 | No web UI | 1b (design), ADR section 4.5 as `N/A` | everything else |
 | Technical work, no product behavior | steps 1 and 1b | a technical ADR (step 2b), then steps 3 to 9 |
-| Bug fix with a known cause and no schema, API or RLS change | steps 1 to 3 (no spec, no ADR) | a failing test first, a small PR, `pnpm check`, `phase-review`; the audit only if it touches auth, RLS, secrets or financial data |
 | Change to dev agents, skills or this workflow | steps 1 to 9 | an Agent Record ([`docs/agents/README.md`](agents/README.md)) and normal pull request review |
-| Wording fix in a doc or agent file | everything | a normal pull request |
-
-If a bug fix turns out to need a schema, API or RLS change, stop and use the full flow.
+| Wording or typo fix in a doc (not an agent or skill file: those need an Agent Record) | everything | a normal pull request |
 
 ## What each stage consumes and produces
 
 | Stage | Consumes | Produces (and where) |
 |---|---|---|
 | Spec | idea | `docs/specs/SPEC-NNN-<slug>.md` (or Linear) |
-| Design | `Ready for ADR` spec | `docs/designs/SPEC-NNN-<slug>/handoff.md`, `mock-data.json` |
+| Design | `Ready for ADR` spec | `docs/designs/SPEC-NNN-<slug>/handoff.md`, `mock-data.json` (`repo` mode) or a Linear document with attachments (`linear` mode) |
 | ADR draft | spec, design | `docs/adr/NNNN-<slug>.md` (`Draft`) |
 | Red tests | the phase's TDD plan | failing tests, commit `✅ test(...)` |
 | Backend, MCP, frontend, observability | red tests, ADR | code, `docs/mcp/TOOLS.md`, the phase's to-dos checked |
@@ -90,7 +87,7 @@ Least privilege: each dev agent has only the tools its role needs, set in the `t
 | Dev agent | Tools | May change | Must not change |
 |---|---|---|---|
 | `staff` | Read, Grep, Glob, Edit, Write, Bash, Agent | ADRs, PR bodies, config for the feature; coordinates the others | production code it could delegate; it never sets an ADR to `Accepted` |
-| `qa` | Read, Grep, Glob, Edit, Write, Bash | tests and fixtures | production code |
+| `qa` | Read, Grep, Glob, Edit, Write, Bash | tests and fixtures, and the empty stubs needed to compile red tests (functions that throw `not implemented`) | any other production code |
 | `backend` | Read, Grep, Glob, Edit, Write, Bash | data layer, migrations, services, Server Actions, jobs | tests it did not receive red, UI |
 | `mcp` | Read, Grep, Glob, Edit, Write, Bash | MCP tools, `docs/mcp/TOOLS.md` | services' business rules |
 | `frontend` | Read, Grep, Glob, Edit, Write, Bash | UI, forms, components | services, migrations |
