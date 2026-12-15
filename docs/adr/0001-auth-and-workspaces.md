@@ -465,13 +465,15 @@ Goal: a person can sign in, create their workspace, sign out, and every request 
 ### Phase 4 · MCP over OAuth
 Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can ask for their context. Covers: AC-12 (MCP side), AC-16, AC-17, AC-18.
 
-- [ ] `backend` · **spike first:** against the local stack, confirm the OAuth server settings, the claim that identifies an OAuth client token, the JWT signing key requirement and the consent calls (`getConsentRequestAction`, `decideConsentAction`). If anything differs from section 4.4, stop and ask: that is a deviation from this ADR
-- [ ] `qa` · red tests through the MCP SDK client and HTTP: no token returns `401` with the metadata pointer; metadata document; OAuth client token returns the same user, workspace and role as `getCtx`; web session token rejected; signed-out and revoked tokens; user without a workspace gets `no_membership`; a fixture tool that needs `workspace:manage` called as a viewer (`forbidden`); user B's token never returns A's data; consent actions (own request only, approve, deny, no session)
-- [ ] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` (composes `getSession`, `workspaces.getCtx` and `requirePermission` into the server) and the discovery route; `src/server/mcp` (generic server, registry, guards that take `authenticate` and `authorize` from the route)
+- [x] `backend` · **spike first:** against the local stack, confirm the OAuth server settings, the claim that identifies an OAuth client token, the JWT signing key requirement and the consent calls (`getConsentRequestAction`, `decideConsentAction`). If anything differs from section 4.4, stop and ask: that is a deviation from this ADR
+- [x] `qa` · red tests through the MCP SDK client and HTTP: no token returns `401` with the metadata pointer; metadata document; OAuth client token returns the same user, workspace and role as `getCtx`; web session token rejected; signed-out and revoked tokens; user without a workspace gets `no_membership`; a fixture tool that needs `workspace:manage` called as a viewer (`forbidden`); user B's token never returns A's data
+- [x] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` (composes `getSession`, `workspaces.getCtx` and `requirePermission` into the server) and the discovery route; `src/server/mcp` (generic server, registry, guards that take `authenticate` and `authorize` from the route)
+- [ ] `qa` · red tests for the consent actions (own request only, approve, deny, no session)
 - [ ] `backend` · `getConsentRequestAction`, `decideConsentAction` in the `authentication` feature
 - [ ] `mcp` · `workspaces_get_context` in `src/features/workspaces/mcp.ts` and `mcp/`, with its description and annotations (`readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`)
 - [ ] `mcp` · `docs/mcp/TOOLS.md` first row; README section on MCP and on connecting a client
-- [ ] `staff` · `docs/ARCHITECTURE.md` section 5 amended (MCP discovery route); small PRs `-p4-oauth`, `-p4-consent`, `-p4-tool` opened, reviewed and merged
+- [x] `staff` · `docs/ARCHITECTURE.md` section 5 amended (MCP discovery route)
+- [ ] `staff` · small PRs `-p4-oauth`, `-p4-consent`, `-p4-tool` opened, reviewed and merged
 
 ### Phase 5 · Observability
 Goal: sign-in outcomes, workspace creation, request rejections and MCP calls are visible without PII. Covers: section 8.
@@ -536,13 +538,13 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 3 | proxy | unit | `src/proxy.test.ts` | anonymous users are redirected on protected paths with a validated return path; proxy never queries the database | green |
 | 3 | arch | arch | `tests/architecture/*.test.mjs` | the amended rule allows a Route Handler in `src/app/auth/callback` and still rejects other new ones | green |
 | 3 | arch | arch | `tests/architecture/dependency-graph.test.mjs` | `onboarding` (L6) may import `workspaces` and `authentication`; they may not import it; `src/server/auth` imports no feature | green |
-| 4 | AC-12 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-12: an MCP call by a user with no workspace returns no_membership and no tool runs` | red |
+| 4 | AC-12 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-12: an MCP call by a user with no workspace returns no_membership and no tool runs` | green |
 | 4 | AC-16 | int | `src/features/workspaces/mcp/mcp.int.test.ts` | `AC-16: after the OAuth flow, workspaces_get_context returns the same user's workspace and role as getCtx` | red |
-| 4 | AC-17 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-17: missing, invalid, signed-out and revoked tokens return 401 with the resource_metadata challenge and no tool runs` | red |
-| 4 | AC-18 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-18: a viewer calling a tool that needs workspace:manage gets forbidden` | red |
+| 4 | AC-17 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-17: missing, invalid, signed-out and revoked tokens return 401 with the resource_metadata challenge and no tool runs` | green |
+| 4 | AC-18 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-18: a viewer calling a tool that needs workspace:manage gets forbidden` | green |
 | 4 | AC-14 | int | `src/features/workspaces/mcp/mcp.int.test.ts` | `AC-14: user B's token never returns A's data` | red |
-| 4 | T-18 | int | `src/app/api/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | red |
-| 4 | discovery | int | `src/app/api/mcp/discovery.int.test.ts` | metadata names this resource and the project's Auth issuer only | red |
+| 4 | T-18 | int | `src/app/api/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | green |
+| 4 | discovery | int | `src/app/api/mcp/discovery.int.test.ts` | metadata names this resource and the project's Auth issuer only | green |
 | 4 | T-17, T-19 | int | `src/features/authentication/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | red |
 | 5 | section 8 | unit | `src/server/observability/redaction.test.ts` | fields outside the allowlist, emails, names, workspace names and tokens are dropped | red |
 | 5 | section 8 | int | `src/server/observability/signals.int.test.ts` | each event in 8.1 is emitted with the expected properties on its path | red |

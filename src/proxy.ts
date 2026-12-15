@@ -1,7 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { updateSession } from "@/lib/supabase/proxy"
 
-const PUBLIC_PATHS = new Set(["/", "/sign-in", "/auth/callback", "/api/mcp"])
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/sign-in",
+  "/auth/callback",
+  "/api/mcp",
+  // MCP discovery (RFC 9728): clients read it before they have a token.
+  "/api/mcp/oauth-protected-resource",
+  "/.well-known/oauth-protected-resource",
+  "/.well-known/oauth-protected-resource/api/mcp",
+])
 
 /** True when the path is a plain same-origin path that is safe to return to after sign-in (T-6). */
 function isSafeReturnPath(path: string): boolean {
