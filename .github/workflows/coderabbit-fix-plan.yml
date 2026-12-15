@@ -44,8 +44,21 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Check the Anthropic secret is set
+        id: secret
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "${ANTHROPIC_API_KEY}" ]; then
+            echo "::warning::ANTHROPIC_API_KEY is not set; skipping the fix plan."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Collect CodeRabbit findings and count earlier plans
         id: findings
+        if: steps.secret.outputs.present == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -67,7 +80,7 @@ jobs:
           echo "findings_file=${RUNNER_TEMP}/coderabbit-findings.json" >> "$GITHUB_OUTPUT"
 
       - name: Ask the staff dev agent for a fix plan
-        if: steps.findings.outputs.rounds < env.MAX_ROUNDS
+        if: steps.secret.outputs.present == 'true' && steps.findings.outputs.rounds < env.MAX_ROUNDS
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,5 +119,5 @@ jobs:
             --disallowedTools "Edit,Write,NotebookEdit,Bash(git push:*),Bash(git commit:*)"
 
       - name: Round limit reached
-        if: steps.findings.outputs.rounds >= env.MAX_ROUNDS
+        if: steps.secret.outputs.present == 'true' && steps.findings.outputs.rounds >= env.MAX_ROUNDS
         run: echo "Plan limit (${MAX_ROUNDS}) reached for this PR; leaving the remaining findings to a human."
