@@ -2,8 +2,8 @@ import {
   getCtx,
   permissionSchema,
   requirePermission,
+  type Ctx,
 } from "@/features/workspaces"
-import type { Ctx } from "@/features/workspaces"
 import { getSession } from "@/server/auth"
 import { env } from "@/server/env"
 import { tools } from "@/server/mcp/registry"
@@ -21,7 +21,15 @@ function buildHandler() {
       if (!token) return err("unauthenticated", "Sign in to continue.")
       const session = await getSession({ bearerToken: token })
       if (!session.ok) return session
-      return getCtx(session.data)
+      const ctx = await getCtx(session.data)
+      // The LLM shows this message to the user, so it says what to do next.
+      if (!ctx.ok && ctx.error.code === "no_membership") {
+        return err(
+          "no_membership",
+          "Finish setting up your workspace in the app."
+        )
+      }
+      return ctx
     },
     // An unknown permission name on a tool is a bug; it never grants access.
     authorize: (ctx, permission) => {

@@ -306,6 +306,11 @@ describe("MCP endpoint: guards after authentication", () => {
         ok: false,
         code: "no_membership",
       })
+      // The message tells the LLM (and so the user) what to do next.
+      const text = (result as { content: { text: string }[] }).content[0].text
+      expect(JSON.parse(text).message).toBe(
+        "Finish setting up your workspace in the app."
+      )
     }
     expect(toolRan).not.toHaveBeenCalled()
     await client.close()

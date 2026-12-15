@@ -1,6 +1,6 @@
 import "server-only"
 import { err, ok, type Result } from "@/lib/result"
-import type { CookieSource } from "@/server/auth"
+import { type CookieSource } from "@/server/auth"
 import { callbackQuerySchema } from "./schemas"
 
 /** What `completeSignIn` needs: the request's Supabase client (built by the entry point). */
