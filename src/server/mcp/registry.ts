@@ -1,5 +1,6 @@
 import "server-only"
 import type { McpFeatureModule, McpTool } from "./types"
+import { tools as workspaces } from "@/features/workspaces/mcp"
 
 /**
  * Collects the tools of every feature's `mcp.ts` into one list.
@@ -24,4 +25,4 @@ export function collectTools(
 }
 
 /** Every tool the server exposes; the only file that imports features' `mcp.ts`. */
-export const tools: readonly McpTool[] = collectTools([])
+export const tools: readonly McpTool[] = collectTools([{ tools: workspaces }])

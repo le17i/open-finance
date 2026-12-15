@@ -9,7 +9,7 @@ Rules for the whole catalog:
 
 | Tool | Feature | Scope | Side effects | Purpose (one line) | Input (key params) | Output | Annotations | ADR |
 |---|---|---|---|---|---|---|---|---|
-| _none yet_ | | | | | | | | |
+| `workspaces_get_context` | workspaces | read (`workspace:read`, every role) | none | Which workspace am I in, what is my role and what may I do | none (the caller's `Ctx` decides) | `workspaceId`, `memberId`, `workspaceName`, `role`, `permissions`; no email or user name | readOnly, idempotent, not destructive, closed world | ADR-0001 |
 
 Columns:
 - **Scope:** `read` or `write` (the token scope required).
