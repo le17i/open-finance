@@ -468,7 +468,7 @@ Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can a
 - [x] `backend` · **spike first:** against the local stack, confirm the OAuth server settings, the claim that identifies an OAuth client token, the JWT signing key requirement and the consent calls (`getConsentRequestAction`, `decideConsentAction`). If anything differs from section 4.4, stop and ask: that is a deviation from this ADR
 - [x] `qa` · red tests through the MCP SDK client and HTTP: no token returns `401` with the metadata pointer; metadata document; OAuth client token returns the same user, workspace and role as `getCtx`; web session token rejected; signed-out and revoked tokens; user without a workspace gets `no_membership`; a fixture tool that needs `workspace:manage` called as a viewer (`forbidden`); user B's token never returns A's data
 - [x] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` (composes `getSession`, `workspaces.getCtx` and `requirePermission` into the server) and the discovery route; `src/server/mcp` (generic server, registry, guards that take `authenticate` and `authorize` from the route)
-- [ ] `qa` · red tests for the consent actions (own request only, approve, deny, no session)
+- [x] `qa` · red tests for the consent actions (own request only, approve, deny, no session)
 - [ ] `backend` · `getConsentRequestAction`, `decideConsentAction` in the `authentication` feature
 - [ ] `mcp` · `workspaces_get_context` in `src/features/workspaces/mcp.ts` and `mcp/`, with its description and annotations (`readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`)
 - [ ] `mcp` · `docs/mcp/TOOLS.md` first row; README section on MCP and on connecting a client
