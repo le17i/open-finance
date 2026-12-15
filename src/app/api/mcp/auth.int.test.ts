@@ -35,6 +35,7 @@ import {
   revokeGrant,
   signOutOnServer,
 } from "@tests/helpers/oauth-client"
+import { withAlteredSignature } from "@tests/helpers/cookie-client"
 import { adminSql, closeAll } from "@tests/helpers/sql"
 import {
   createTestUser,
@@ -149,9 +150,8 @@ async function bearerTokens(): Promise<[string, string | undefined][]> {
   const revoked = await connectOAuthClient(await createTestUser())
   await revokeGrant(revoked.session, revoked.clientId)
   const valid = await connectOAuthClient(await createTestUser())
-  const altered = valid.accessToken.replace(/.$/, (c) =>
-    c === "A" ? "B" : "A"
-  )
+  // Flip the first signature character: the last one has unused bits and may decode to the same signature.
+  const altered = withAlteredSignature(valid.accessToken)
   return [
     ["no Authorization header", undefined],
     ["a token that is not a JWT", "not-a-token"],
@@ -254,6 +254,12 @@ describe("MCP endpoint: authentication", () => {
         })) as never
       )
     expect(await call()).toMatchObject({ ok: true, data: { role: "owner" } })
+    // The last-owner trigger needs a second owner before this one can be demoted.
+    const other = await createTestUser()
+    await adminSql`
+      insert into public.workspace_members (workspace_id, user_id, role)
+      select workspace_id, ${other.id}, 'owner' from public.workspace_members
+      where user_id = ${user.id}`
     await adminSql`
       update public.workspace_members set role = 'viewer' where user_id = ${user.id}`
     expect(await call()).toMatchObject({ ok: true, data: { role: "viewer" } })
