@@ -19,3 +19,19 @@ export const callbackQuerySchema = z.object({
 
 /** Parsed callback query. */
 export type CallbackQuery = z.infer<typeof callbackQuerySchema>
+
+/**
+ * The `authorization_id` of a pending OAuth request (T-19). The local Auth server
+ * issues an opaque 32-character alphanumeric id, not a uuid; both shapes are
+ * accepted, and anything with a separator, space or path is rejected.
+ */
+export const authorizationIdSchema = z.union([
+  z.string().uuid(),
+  z.string().regex(/^[a-z0-9]{16,64}$/i),
+])
+
+/** What the user chose on the consent screen (T-19). */
+export const consentDecisionSchema = z.enum(["approve", "deny"])
+
+/** `approve` or `deny`. */
+export type ConsentDecision = z.infer<typeof consentDecisionSchema>

@@ -468,8 +468,8 @@ Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can a
 - [x] `backend` · **spike first:** against the local stack, confirm the OAuth server settings, the claim that identifies an OAuth client token, the JWT signing key requirement and the consent calls (`getConsentRequestAction`, `decideConsentAction`). If anything differs from section 4.4, stop and ask: that is a deviation from this ADR
 - [x] `qa` · red tests through the MCP SDK client and HTTP: no token returns `401` with the metadata pointer; metadata document; OAuth client token returns the same user, workspace and role as `getCtx`; web session token rejected; signed-out and revoked tokens; user without a workspace gets `no_membership`; a fixture tool that needs `workspace:manage` called as a viewer (`forbidden`); user B's token never returns A's data
 - [x] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` (composes `getSession`, `workspaces.getCtx` and `requirePermission` into the server) and the discovery route; `src/server/mcp` (generic server, registry, guards that take `authenticate` and `authorize` from the route)
-- [ ] `qa` · red tests for the consent actions (own request only, approve, deny, no session)
-- [ ] `backend` · `getConsentRequestAction`, `decideConsentAction` in the `authentication` feature
+- [x] `qa` · red tests for the consent actions (own request only, approve, deny, no session)
+- [x] `backend` · `getConsentRequestAction`, `decideConsentAction` in the `authentication` feature
 - [x] `mcp` · `workspaces_get_context` in `src/features/workspaces/mcp.ts` and `mcp/`, with its description and annotations (`readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`)
 - [x] `mcp` · `docs/mcp/TOOLS.md` first row; README section on MCP and on connecting a client
 - [x] `staff` · `docs/ARCHITECTURE.md` section 5 amended (MCP discovery route)
@@ -549,7 +549,7 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 4 | AC-16, AC-18, P-3, T-21 | unit | `src/features/workspaces/mcp.test.ts` | tool name, annotations, `workspace:read`, empty input that strips forged keys, description says it returns workspace/role/permissions, takes no input and marks the name as data | green |
 | 4 | T-18 | int | `src/app/api/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | green |
 | 4 | discovery | int | `src/app/api/mcp/discovery.int.test.ts` | metadata names this resource and the project's Auth issuer only | green |
-| 4 | T-17, T-19 | int | `src/features/authentication/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | red |
+| 4 | T-17, T-19 | int | `src/features/authentication/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | green |
 | 5 | section 8 | unit | `src/server/observability/redaction.test.ts` | fields outside the allowlist, emails, names, workspace names and tokens are dropped | red |
 | 5 | section 8 | int | `src/server/observability/signals.int.test.ts` | each event in 8.1 is emitted with the expected properties on its path | red |
 

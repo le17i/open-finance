@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { callbackQuerySchema } from "./schemas"
+import {
+  authorizationIdSchema,
+  callbackQuerySchema,
+  consentDecisionSchema,
+} from "./schemas"
 
 describe("callbackQuerySchema", () => {
   it.each([
@@ -61,5 +65,44 @@ describe("callbackQuerySchema", () => {
     ["error", {}],
   ])("T-6: rejects a non-string %s (%j)", (key, value) => {
     expect(callbackQuerySchema.safeParse({ [key]: value }).success).toBe(false)
+  })
+})
+
+describe("authorizationIdSchema", () => {
+  it.each([
+    ["a v4 uuid", "3f2b8c1e-9d4a-4e6b-8a57-1c2d3e4f5a6b"],
+    ["an upper-case uuid", "3F2B8C1E-9D4A-4E6B-8A57-1C2D3E4F5A6B"],
+  ])("T-19: accepts %s", (_name, id) => {
+    expect(authorizationIdSchema.safeParse(id).success).toBe(true)
+  })
+
+  it.each([
+    ["the empty string", ""],
+    ["a word", "abc"],
+    ["a uuid with a trailing space", "3f2b8c1e-9d4a-4e6b-8a57-1c2d3e4f5a6b "],
+    ["a uuid followed by a path", "3f2b8c1e-9d4a-4e6b-8a57-1c2d3e4f5a6b/../x"],
+    ["a number", 1],
+    ["null", null],
+    ["undefined", undefined],
+    ["an array", ["3f2b8c1e-9d4a-4e6b-8a57-1c2d3e4f5a6b"]],
+  ])("T-19: rejects %s", (_name, id) => {
+    expect(authorizationIdSchema.safeParse(id).success).toBe(false)
+  })
+})
+
+describe("consentDecisionSchema", () => {
+  it.each(["approve", "deny"])("T-19: accepts %s", (decision) => {
+    expect(consentDecisionSchema.safeParse(decision).success).toBe(true)
+  })
+
+  it.each([
+    ["an unknown word", "allow"],
+    ["a different case", "Approve"],
+    ["the empty string", ""],
+    ["a boolean", true],
+    ["null", null],
+    ["undefined", undefined],
+  ])("T-19: rejects %s", (_name, decision) => {
+    expect(consentDecisionSchema.safeParse(decision).success).toBe(false)
   })
 })

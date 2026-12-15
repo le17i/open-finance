@@ -15,7 +15,9 @@ Signs a person in with Google (PKCE), completes the OAuth callback and signs the
 - Exchanges the callback code for a session and validates the return path.
 - Signs out this session only; other sessions of the user stay valid.
 
-The consent actions arrive in Phase 4. The `GET /auth/callback` route is added with the onboarding PR; it composes `completeSignIn` with `getSession` and `onboarding.getNextStep`.
+- Reads and decides the OAuth consent request of an LLM client (Supabase Auth is the OAuth server).
+
+The `GET /auth/callback` route is added with the onboarding PR; it composes `completeSignIn` with `getSession` and `onboarding.getNextStep`.
 
 ## Overview diagram
 
@@ -50,15 +52,23 @@ sequenceDiagram
   O-->>U: redirect to /
 ```
 
+## OAuth consent
+
+`/oauth/consent?authorization_id=...` (a screen built separately) calls `getConsentRequestAction` to show the client name, redirect URI and scopes, then `decideConsentAction(id, "approve" | "deny")` from a POST. The action returns `{ redirectUrl }` and the screen navigates; nothing here redirects. Both need only a session (no membership).
+
+- Data returned is exactly `clientName`, `redirectUri`, `scopes`; the email, user id and client id from Auth are never returned or logged.
+- `decideConsentAction` loads the details first, which binds the request to the caller in Auth, so a decision never depends on a previous read.
+- The `authorization_id` is opaque (32 alphanumeric characters on the local Auth server); a uuid is also accepted. Anything with separators, spaces or paths is `invalid_input`.
+
 ## Structure
 
 ```
 src/features/authentication/
 ├── README.md
 ├── index.ts      # public door (server)
-├── schemas.ts    # callbackQuerySchema (code, error, safe relative next)
-├── service.ts    # completeSignIn
-└── actions.ts    # signInWithGoogleAction, signOutAction
+├── schemas.ts    # callbackQuerySchema, authorizationIdSchema, consentDecisionSchema
+├── service.ts    # completeSignIn, getConsentRequest, decideConsent
+└── actions.ts    # sign-in, sign-out and consent actions
 ```
 
 ## Dependencies
@@ -75,6 +85,8 @@ src/features/authentication/
 |---|---|---|
 | Server Action | `signInWithGoogleAction` | starts Google OAuth, no input; redirects |
 | Server Action | `signOutAction` | ends this session only (scope local); needs a session, not a membership |
+| Server Action | `getConsentRequestAction(authorizationId)` | pending request for the signed-in user; needs a session |
+| Server Action | `decideConsentAction(authorizationId, decision)` | approves or denies; returns `{ redirectUrl }` |
 | Service | `completeSignIn(deps, query)` | callback logic, used by `GET /auth/callback` |
 
 ### Error codes
@@ -82,8 +94,11 @@ src/features/authentication/
 | Code | Returned by | Meaning |
 |---|---|---|
 | `auth_cancelled` | `completeSignIn` | the provider returned `error` (user cancelled, AC-7) |
-| `auth_unavailable` | `completeSignIn`, `signInWithGoogleAction`, `signOutAction` | Auth failed or threw, or the callback has no `code` (AC-8) |
-| `unauthenticated` | `signOutAction` | no valid session |
+| `auth_unavailable` | `completeSignIn`, `signInWithGoogleAction`, `signOutAction`, consent actions | Auth failed or threw, or the callback has no `code` (AC-8) |
+| `unauthenticated` | `signOutAction`, consent actions | no valid session |
+| `invalid_input` | consent actions | bad `authorization_id` or decision |
+| `not_found` | consent actions | unknown request, or bound to another user |
+| `no_longer_pending` | consent actions | already decided or expired |
 
 Messages never include the code, tokens or emails. An invalid `next` falls back to `/` and never fails the sign-in (T-6).
 
@@ -104,8 +119,11 @@ pnpm test src/features/authentication
 - The callback route and the next-step decision live in `onboarding` (higher level), not here.
 - Server Actions are not re-exported from a public door that client code imports; screens import `./actions` through the door once they exist.
 
+- **First-binder risk (accepted):** an authorization request binds to the first signed-in user who opens it. An attacker who learns a pending `authorization_id` and opens it first while signed in would take the request, and the victim then gets `not_found`. The id is unguessable and short-lived, the attacker can only authorize their own account, and the risk is accepted; pentest scenario P-11 (ADR-0001 section 5) covers it.
+
 ## Changelog
 
 | Date | Change | PR |
 |---|---|---|
 | 2026-12-14 | Google sign-in, sign-out and callback logic | |
+| 2026-12-15 | OAuth consent actions | |
