@@ -5,6 +5,12 @@ import { err, type Result } from "@/lib/result"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getSession } from "@/server/auth"
 import { env } from "@/server/env"
+import {
+  decideConsent,
+  getConsentRequest,
+  type ConsentRequest,
+} from "./service"
+import { type ConsentDecision } from "./schemas"
 
 /**
  * Starts Google OAuth with PKCE and redirects to the provider URL. Takes no input.
@@ -35,4 +41,32 @@ export async function signOutAction(): Promise<Result<null>> {
   const { error } = await supabase.auth.signOut({ scope: "local" })
   if (error) return err("auth_unavailable", "Could not sign out. Try again.")
   redirect("/")
+}
+
+/**
+ * Reads the pending OAuth request for the consent screen. Needs only a session.
+ *
+ * @param authorizationId - The `authorization_id` from the consent URL.
+ * @returns The client name, redirect URI and scopes, or `unauthenticated`, `invalid_input`, `not_found`, `auth_unavailable`.
+ */
+export async function getConsentRequestAction(
+  authorizationId: string
+): Promise<Result<ConsentRequest>> {
+  const supabase = await createSupabaseServerClient()
+  return getConsentRequest({ supabase }, authorizationId)
+}
+
+/**
+ * Approves or denies the pending OAuth request. A POST from the consent screen.
+ *
+ * @param authorizationId - The `authorization_id` from the consent URL.
+ * @param decision - `approve` or `deny`.
+ * @returns The URL to send the client to, or `unauthenticated`, `invalid_input`, `not_found`, `no_longer_pending`, `auth_unavailable`.
+ */
+export async function decideConsentAction(
+  authorizationId: string,
+  decision: ConsentDecision
+): Promise<Result<{ redirectUrl: string }>> {
+  const supabase = await createSupabaseServerClient()
+  return decideConsent({ supabase }, authorizationId, decision)
 }
