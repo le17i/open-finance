@@ -41,6 +41,64 @@ SPEC ──► [DESIGN, manual, features with UI] ──► FEATURE PR (draft) �
 | 8 | Ready for review | `staff` | all small PRs merged, green checks, clean audit | feature PR "Phases" table completed (every small PR with its status, audit report link) and marked **ready for review** | — |
 | 9 | Merge | Human | feature PR (from `.github/PULL_REQUEST_TEMPLATE/feature.md`) with green gates | squash commit on `main`, release by semantic-release | PR title passes commitlint |
 
+## Gates
+
+A gate is a named point where a human decides. Every other step runs without waiting for a human.
+
+| Gate | Where | Who decides | What they review | Allowed answers |
+|---|---|---|---|---|
+| `spec-approval` | after step 1 | product owner | the spec (checklist in section 14) | approve (`Ready for ADR`) or revise |
+| `design-review` | after step 1b, when a design exists | product owner | the prototype and handoff | approve or revise |
+| `adr-approval` | step 3 | human reviewer | the Draft ADR | approve (`Accepted`) or revise; no code before this |
+| `phase-review` | step 4f | human reviewer | one small PR | merge, or request changes |
+| `audit-verdict` | step 7 | `auditor`, then a human reads the report | zero open Blocking, Critical or High findings | pass, or findings go back to step 4 |
+| `final-merge` | step 9 | human reviewer | the feature PR | squash merge, or request changes |
+
+A dev agent never decides a gate on its own, and a change that gives a dev agent new tools or reach to user data is approved by a human in its pull request (see [`docs/agents/README.md`](agents/README.md)).
+
+## Lighter paths
+
+The full flow is the default. These cases skip steps; `staff` names the path it takes in its first report, and a human can overrule it.
+
+| Case | Skipped | Still required |
+|---|---|---|
+| No web UI | 1b (design), ADR section 4.5 as `N/A` | everything else |
+| Technical work, no product behavior | steps 1 and 1b | a technical ADR (step 2b), then steps 3 to 9 |
+| Bug fix with a known cause and no schema, API or RLS change | steps 1 to 3 (no spec, no ADR) | a failing test first, a small PR, `pnpm check`, `phase-review`; the audit only if it touches auth, RLS, secrets or financial data |
+| Change to dev agents, skills or this workflow | steps 1 to 9 | an Agent Record ([`docs/agents/README.md`](agents/README.md)) and normal pull request review |
+| Wording fix in a doc or agent file | everything | a normal pull request |
+
+If a bug fix turns out to need a schema, API or RLS change, stop and use the full flow.
+
+## What each stage consumes and produces
+
+| Stage | Consumes | Produces (and where) |
+|---|---|---|
+| Spec | idea | `docs/specs/SPEC-NNN-<slug>.md` (or Linear) |
+| Design | `Ready for ADR` spec | `docs/designs/SPEC-NNN-<slug>/handoff.md`, `mock-data.json` |
+| ADR draft | spec, design | `docs/adr/NNNN-<slug>.md` (`Draft`) |
+| Red tests | the phase's TDD plan | failing tests, commit `✅ test(...)` |
+| Backend, MCP, frontend, observability | red tests, ADR | code, `docs/mcp/TOOLS.md`, the phase's to-dos checked |
+| Small PR | green phase slice | PR into the feature branch |
+| Project checks | finished code | `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm e2e` output |
+| Audit | ADR section 5, full diff, running build | one audit report, findings with severities |
+
+## Dev agent permissions
+
+Least privilege: each dev agent has only the tools its role needs, set in the `tools` field of its file in `.claude/agents/`. Nobody gets `Edit` or `Write` on files outside their role by habit; the scope column says what each may change. Dev agents never receive production credentials or user data.
+
+| Dev agent | Tools | May change | Must not change |
+|---|---|---|---|
+| `staff` | Read, Grep, Glob, Edit, Write, Bash, Agent | ADRs, PR bodies, config for the feature; coordinates the others | production code it could delegate; it never sets an ADR to `Accepted` |
+| `qa` | Read, Grep, Glob, Edit, Write, Bash | tests and fixtures | production code |
+| `backend` | Read, Grep, Glob, Edit, Write, Bash | data layer, migrations, services, Server Actions, jobs | tests it did not receive red, UI |
+| `mcp` | Read, Grep, Glob, Edit, Write, Bash | MCP tools, `docs/mcp/TOOLS.md` | services' business rules |
+| `frontend` | Read, Grep, Glob, Edit, Write, Bash | UI, forms, components | services, migrations |
+| `observability` | Read, Grep, Glob, Edit, Write, Bash | logging, tracing, metrics, alerts | business logic, PII in telemetry |
+| `auditor` | Read, Grep, Glob, Bash, Write | its audit report only | production code (reports findings) |
+
+The scope column is a convention enforced by review, not by the tool list: only `auditor` and `staff` differ in `tools`. Tightening it (for example with per-agent path restrictions) is a later Agent Record.
+
 Findings from step 7 go back to step 4: `qa` writes a red test that proves the finding, the owning specialist fixes it (in a small PR into the feature PR), then steps 5 to 7 run again. No fix without a test that proves it.
 
 The audit always follows the plan the `staff` agent wrote in ADR section 5, plus the auditor's baseline checklists. Pentests run only against localhost or this project's previews, never production.
