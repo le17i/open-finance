@@ -110,6 +110,7 @@ const cases = [
   ...[
     "src/app/auth/callback/route.ts",
     "src/app/api/mcp/route.ts",
+    "src/app/api/mcp/oauth-protected-resource/route.ts",
     "src/app/api/inngest/route.ts",
   ].map((filePath) => ({
     name: `Route Handler allowed at ${filePath}`,
@@ -119,6 +120,7 @@ const cases = [
   })),
   ...[
     "src/app/api/wallets/route.ts",
+    "src/app/api/mcp/other/route.ts",
     "src/app/auth/other/route.ts",
     "src/app/(app)/export/route.ts",
   ].map((filePath) => ({

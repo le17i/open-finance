@@ -3,10 +3,16 @@ import { err, ok, type Result } from "@/lib/result"
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { withUserDb, type UserTx } from "@/server/db/with-user-db"
 
-/** The Supabase client of the current request (built by the entry point). */
-export type SessionSource = {
+/** The Supabase client of the current request (built by the entry point): web sessions. */
+export type CookieSource = {
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>
 }
+
+/** The bearer token of an MCP request, without the `Bearer ` prefix: OAuth client sessions. */
+export type BearerSource = { bearerToken: string }
+
+/** Where the caller's credentials come from. */
+export type SessionSource = CookieSource | BearerSource
 
 /** A verified caller; `db` runs work under RLS as that user. */
 export type AuthSession = {
@@ -28,6 +34,7 @@ const UNAUTHENTICATED = "Sign in to continue."
 export async function getSession(
   source: SessionSource
 ): Promise<Result<AuthSession>> {
+  if ("bearerToken" in source) throw new Error("not implemented")
   try {
     const { data, error } = await source.supabase.auth.getUser()
     const user = data?.user

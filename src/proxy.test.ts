@@ -124,6 +124,20 @@ describe("proxy: public paths and signed-in users", () => {
     }
   )
 
+  it.each([
+    "/api/mcp/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/api/mcp",
+  ])(
+    "AC-17: the discovery path %s is public for anonymous users",
+    async (path) => {
+      anonymous()
+      const res = await run(path)
+      expect(res.headers.get("location")).toBeNull()
+      expect(res.status).toBe(200)
+    }
+  )
+
   it("decision 6: a signed-in user passes and receives the refreshed-session response", async () => {
     signedIn()
     const res = await run("/budgets")

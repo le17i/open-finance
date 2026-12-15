@@ -1,12 +1,12 @@
 import "server-only"
 import { err, ok, type Result } from "@/lib/result"
-import type { SessionSource } from "@/server/auth"
+import type { CookieSource } from "@/server/auth"
 import { callbackQuerySchema } from "./schemas"
 
 /** What `completeSignIn` needs: the request's Supabase client (built by the entry point). */
 export type SignInDeps = {
   supabase: {
-    auth: Pick<SessionSource["supabase"]["auth"], "exchangeCodeForSession">
+    auth: Pick<CookieSource["supabase"]["auth"], "exchangeCodeForSession">
   }
 }
 
