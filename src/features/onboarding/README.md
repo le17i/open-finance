@@ -19,14 +19,14 @@ Decides where a signed-in user goes next and creates their first workspace.
 
 ```mermaid
 flowchart TD
-  G[Google returns to /auth/callback] --> C[completeSignIn]
-  C -->|auth_cancelled| R1[/ ?auth_error=access_denied]
-  C -->|auth_unavailable| R2[/ ?auth_error=auth_unavailable]
+  G["Google returns to /auth/callback"] --> C[completeSignIn]
+  C -->|auth_cancelled| R1["/?auth_error=access_denied"]
+  C -->|auth_unavailable| R2["/?auth_error=auth_unavailable"]
   C -->|ok| S[getSession]
   S -->|fails| R2
   S -->|ok| N[getNextStep]
-  N -->|done| R3[validated next, or /]
-  N -->|workspace| R4[/onboarding]
+  N -->|done| R3["validated next, or /"]
+  N -->|workspace| R4["/onboarding"]
   R4 --> A[createWorkspaceAction]
   A --> W[workspaces.createWorkspace]
 ```
