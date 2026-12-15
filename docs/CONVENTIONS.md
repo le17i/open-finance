@@ -71,6 +71,13 @@ Use a known pattern when it removes a real problem, and name it in the code or J
 - Format only in the UI with `Intl.NumberFormat(locale, { style: "currency", currency })`. Numbers in tables are right-aligned with `tabular-nums`.
 - Store timestamps as `timestamptz` (UTC). Store due dates and statement dates as `date` (no time). Compute "today" and month boundaries in the user's time zone.
 
+## Language and translations
+
+- Every user-facing string comes from the dictionaries in `src/i18n/dictionaries/` and is read with `createTranslator` from `@/lib/i18n`. `en-us.ts` defines the shape; every other locale is declared `satisfies Dictionary`, so a missing or extra key fails `pnpm typecheck`, and `dictionaries.test.ts` checks that no text is empty or untranslated and that `{params}` match (BR-15).
+- The locale of a request comes from `getRequestLocale` in `src/server/i18n` (saved preference, then the `of_locale` cookie, then `Accept-Language`, then `en-US`), never from `user_metadata` or the URL. Routes load the dictionary with `getDictionary(locale)` on the server and pass texts down as props.
+- Format dates with `formatDate(date, locale, style)` from `@/lib/i18n` (`short`: month and day; `long`: with the year).
+- Texts are plain strings: values are inserted as text, never as HTML.
+
 ## Security and privacy
 
 - The caller's `userId`, `workspaceId` and role come from `Ctx`, never from input.

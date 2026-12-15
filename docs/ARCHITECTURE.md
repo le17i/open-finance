@@ -21,10 +21,14 @@ src/
     inngest/            # registry.ts (imports each feature's jobs.ts) + function serving
     mcp/                # server + registry.ts (imports each feature's mcp.ts)
     observability/      # logger (pino), tracing and metrics helpers (section 8)
+    i18n/               # request locale (cookie, Accept-Language) and dictionary loader
+  i18n/dictionaries/    # typed texts per locale (en-us.ts is the shape, pt-br.ts satisfies it)
   components/ui/        # shadcn components (generated; do not edit by hand)
   components/           # shared, domain-free UI (app shell, empty states)
   hooks/                # shared, domain-free client hooks
   lib/                  # utilities (money, dates, Result, errors) and the layers of external tools (section 8)
+    money/              # supported currencies, formatMoney, parseMoneyInput (pure, client-safe)
+    i18n/               # supported locales, negotiateLocale, resolveLocale, formatDate, createTranslator (pure)
     email/              # Resend layer
     jobs/               # Inngest layer for sending events
     supabase/           # Supabase layer (Auth, Storage, Realtime)
