@@ -114,7 +114,7 @@ The levels live in [`scripts/feature-levels.cjs`](../scripts/feature-levels.cjs)
 ## 5. Entry points
 
 - **Server Actions:** only in `src/features/<f>/actions.ts`. Return `Result`, never throw internal errors to the client.
-- **Route Handlers:** only for `api/mcp`, `api/inngest` and webhooks.
+- **Route Handlers:** only for `api/mcp`, `api/inngest`, webhooks (`api/webhooks/<name>`) and the OAuth return `auth/callback`. The MCP discovery route is added with Phase 4. Enforced by `open-finance/route-handler-location`.
 - **MCP:** one endpoint, `src/app/api/mcp/route.ts`. `src/server/mcp/registry.ts` collects each feature's `mcp.ts`. Tokens are bound to one user and one workspace. Tool design rules are in `.claude/agents/mcp.md` and the catalog in `docs/mcp/TOOLS.md`.
 - **Inngest:** `src/app/api/inngest/route.ts` serves `src/server/inngest/registry.ts`, which collects each feature's `jobs.ts`. Event payloads are Zod schemas in the emitting feature's `events.ts`.
 - **Proxy (`src/proxy.ts`):** only refreshes the session and redirects anonymous users. No data access.

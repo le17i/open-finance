@@ -9,6 +9,7 @@ const repoRoot = join(import.meta.dirname, "..", "..")
 const eslint = new ESLint({ cwd: repoRoot })
 
 const SERVER_ONLY = 'import "server-only";\n'
+const ROUTE_HANDLER = `export async function GET() {\n  return new Response(null, { status: 204 });\n}\n`
 
 const cases = [
   // Public doors
@@ -101,6 +102,34 @@ const cases = [
   {
     name: "Next.js route folders",
     filePath: "src/app/(app)/wallets/[walletId]/page.tsx",
+    code: `export default function Page() { return null; }\n`,
+    expect: [],
+  },
+
+  // Route Handlers live only at the documented endpoints (docs/ARCHITECTURE.md, section 5)
+  ...[
+    "src/app/auth/callback/route.ts",
+    "src/app/api/mcp/route.ts",
+    "src/app/api/inngest/route.ts",
+  ].map((filePath) => ({
+    name: `Route Handler allowed at ${filePath}`,
+    filePath,
+    code: ROUTE_HANDLER,
+    expect: [],
+  })),
+  ...[
+    "src/app/api/wallets/route.ts",
+    "src/app/auth/other/route.ts",
+    "src/app/(app)/export/route.ts",
+  ].map((filePath) => ({
+    name: `Route Handler rejected at ${filePath}`,
+    filePath,
+    code: ROUTE_HANDLER,
+    expect: ["open-finance/route-handler-location"],
+  })),
+  {
+    name: "page next to an allowed Route Handler is not a Route Handler",
+    filePath: "src/app/auth/callback/page.tsx",
     code: `export default function Page() { return null; }\n`,
     expect: [],
   },
