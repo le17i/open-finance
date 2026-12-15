@@ -67,6 +67,8 @@ src/features/authentication/
 |---|---|---|---|---|
 | L0 | none (uses `src/server/auth` and `src/lib/supabase`) | `/auth/callback`, sign-in and sign-out screens | none | none |
 
+`getSession` (`src/server/auth`) has two sources: the web cookies and, for MCP, a bearer token. Each rejects the other's tokens (an OAuth client token is not a web session, T-18).
+
 ## Entry points
 
 | Type | Name | Description |

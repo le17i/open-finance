@@ -1,6 +1,7 @@
 import "server-only"
 import { err, ok, type Result } from "@/lib/result"
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
+import { createSupabaseStatelessClient } from "@/lib/supabase/stateless"
 import { withUserDb, type UserTx } from "@/server/db/with-user-db"
 
 /** The Supabase client of the current request (built by the entry point): web sessions. */
@@ -24,31 +25,88 @@ export type AuthSession = {
 
 const UNAUTHENTICATED = "Sign in to continue."
 
+/** The user fields both sources read from Auth. */
+type AuthUser = NonNullable<
+  Awaited<
+    ReturnType<CookieSource["supabase"]["auth"]["getUser"]>
+  >["data"]["user"]
+>
+
 /**
- * Resolves the caller from the request's Supabase client. The user is verified
- * with the Auth server (`getUser()`), never read from the cookie contents.
+ * Reads the `client_id` claim of a JWT the Auth server already verified.
  *
- * @param source - The request's Supabase client.
+ * @param jwt - An access token that `getUser` accepted.
+ * @returns The OAuth client id, or undefined for a web session token.
+ */
+function clientIdOf(jwt: string): string | undefined {
+  try {
+    const payload: unknown = JSON.parse(
+      Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString()
+    )
+    const clientId = (payload as { client_id?: unknown } | null)?.client_id
+    return typeof clientId === "string" && clientId !== ""
+      ? clientId
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function toSession(user: AuthUser, clientId?: string): AuthSession {
+  const fullName: unknown = user.user_metadata?.full_name
+  const userId = user.id
+  return {
+    userId,
+    displayName:
+      typeof fullName === "string" && fullName !== "" ? fullName : undefined,
+    clientId,
+    db: (fn) => withUserDb({ sub: userId, role: "authenticated" }, fn),
+  }
+}
+
+async function fromBearer(token: string): Promise<Result<AuthSession>> {
+  if (token === "") return err("unauthenticated", UNAUTHENTICATED)
+  // Live check with Auth (honors sign-out and revoked grants), then the claim.
+  const { data, error } =
+    await createSupabaseStatelessClient().auth.getUser(token)
+  const user = data?.user
+  if (error || !user) return err("unauthenticated", UNAUTHENTICATED)
+  const clientId = clientIdOf(token)
+  // A web session token has no client_id and is not valid on MCP (T-18).
+  if (!clientId) return err("unauthenticated", UNAUTHENTICATED)
+  return ok(toSession(user, clientId))
+}
+
+async function fromCookies(
+  supabase: CookieSource["supabase"]
+): Promise<Result<AuthSession>> {
+  const { data, error } = await supabase.auth.getUser()
+  const user = data?.user
+  if (error || !user) return err("unauthenticated", UNAUTHENTICATED)
+  // The token Auth just verified; an OAuth client token is not a web session (T-18).
+  const { data: current } = await supabase.auth.getSession()
+  const token = current.session?.access_token
+  if (!token || clientIdOf(token))
+    return err("unauthenticated", UNAUTHENTICATED)
+  return ok(toSession(user))
+}
+
+/**
+ * Resolves the caller from the request's credentials. The user is verified
+ * with the Auth server (`getUser`), never read from the cookie or token alone.
+ *
+ * @param source - The request's Supabase client (web) or the bearer token (MCP).
  * @returns The verified session, or `unauthenticated`. It never throws.
  */
 export async function getSession(
   source: SessionSource
 ): Promise<Result<AuthSession>> {
-  if ("bearerToken" in source) throw new Error("not implemented")
   try {
-    const { data, error } = await source.supabase.auth.getUser()
-    const user = data?.user
-    if (error || !user) return err("unauthenticated", UNAUTHENTICATED)
-    const fullName: unknown = user.user_metadata?.full_name
-    const userId = user.id
-    return ok({
-      userId,
-      displayName:
-        typeof fullName === "string" && fullName !== "" ? fullName : undefined,
-      db: (fn) => withUserDb({ sub: userId, role: "authenticated" }, fn),
-    })
+    return "bearerToken" in source
+      ? await fromBearer(source.bearerToken)
+      : await fromCookies(source.supabase)
   } catch {
-    // Any failure (network, malformed cookie) is the same answer to the caller.
+    // Any failure (network, malformed cookie or token) is the same answer to the caller.
     return err("unauthenticated", UNAUTHENTICATED)
   }
 }

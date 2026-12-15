@@ -11,9 +11,17 @@ import type { McpFeatureModule, McpTool } from "./types"
 export function collectTools(
   modules: readonly McpFeatureModule[]
 ): readonly McpTool[] {
-  void modules
-  throw new Error("not implemented")
+  const seen = new Set<string>()
+  const collected: McpTool[] = []
+  for (const tool of modules.flatMap((m) => m.tools)) {
+    if (seen.has(tool.name)) {
+      throw new Error(`Duplicate MCP tool name: ${tool.name}`)
+    }
+    seen.add(tool.name)
+    collected.push(tool)
+  }
+  return collected
 }
 
 /** Every tool the server exposes; the only file that imports features' `mcp.ts`. */
-export const tools: readonly McpTool[] = []
+export const tools: readonly McpTool[] = collectTools([])
