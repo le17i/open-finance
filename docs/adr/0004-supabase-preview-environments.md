@@ -9,7 +9,7 @@
 | Date | 2026-12-14 |
 | Spec | none (technical) |
 | Design | none |
-| Feature | `.github/workflows/preview*.yml`, `scripts/preview/`, `supabase/config.toml`, `docs/` |
+| Feature | `.github/workflows/{ci,preview,preview-cleanup}.yml`, `scripts/preview/`, `supabase/config.toml`, `docs/` |
 | Depends on | ADR-0001 (accepted: Supabase Auth, hand-written SQL migrations), ADR-0002 (accepted: tool layers) |
 | Authors | @le17i (human) · agent: staff |
 | Approved by | @, YYYY-MM-DD |
@@ -47,13 +47,16 @@ Requirements:
   - Docs-only PRs (such as ADRs and specs) get no preview.
   - Labels override the policy: `preview` forces a preview, `no-preview` blocks it.
   - The policy is one pure function, `shouldPreview({ baseRef, headRepo, changedFiles, labels })`, so it is unit-tested and the workflow has no policy logic of its own. When the policy turns false for a PR that already has a preview (for example the label is removed), the preview is deleted.
+- **R-12** A preview is created or updated only when the PR is **ready for review** (not a draft). A draft PR gets no new preview and no update; an existing preview is left as it is when a PR is converted back to draft.
+- **R-13** A preview is deployed only **after the CI checks pass** on the PR's head commit: lint, dependency rules, typecheck, format, feature checks, architecture tests, build, unit and integration tests and database tests. A red or cancelled CI run never reaches the Supabase or hosting steps.
+- **R-14** The preview is a **merge gate**. A job named `preview-gate` always reports a result on every PR: success when the policy says no preview (R-11) or when the preview deployed and its health check passed; failure when the deploy or the health check fails. The project owner sets `preview-gate` as a required status check in the branch protection or ruleset of `main`, so a PR whose preview deploy is not green cannot merge.
 - **R-10** A short runbook in `docs/` explains the one-time manual setup (access token, secrets, GitHub environment, labels), cost, and how to delete a preview by hand.
 
 ## 2. Decision
 
 We will give each eligible PR its own **Supabase preview branch** (a full, isolated Supabase environment with its own database, Auth and keys), created, migrated, seeded, configured and deleted by GitHub Actions through the Supabase CLI and Management API. The preview app runs against that branch.
 
-1. `preview.yml` runs on `pull_request` events (including `labeled` and `unlabeled`) for same-repo PRs and calls `shouldPreview` first (R-11); when it says no, the job ends or, if a preview exists, deletes it. It uses the `preview` GitHub environment for secrets and a per-PR `concurrency` group, so two pushes to one PR never race.
+1. `preview.yml` is a reusable workflow (`workflow_call`) called from `ci.yml` by a `preview` job with `needs: [check, test]` (R-13), so it starts only when every CI job is green on the same commit. `ci.yml` also listens to `ready_for_review`, `labeled` and `unlabeled`. The job first runs `shouldPreview` (R-11) and the draft check (R-12); when either says no, it skips the deploy and, if the policy turned false for a PR that has a preview, deletes it. A final `preview-gate` job (`needs: [preview]`, `if: always()`) turns the result into one required status (R-14): success when the preview was skipped by policy or deployed and passed its health check, failure otherwise. It uses the `preview` GitHub environment for secrets and a per-PR `concurrency` group, so two pushes to one PR never race.
 2. A script `scripts/preview/` (Node, unit-tested) wraps the CLI: create the branch `pr-<number>` if missing (never the `--persistent` flavor), wait until it is healthy, read its API URL, keys and database URL, mask them, apply migrations with `supabase db push` against the branch database URL, run the seed, and push the preview Auth config (R-7).
 3. The app deploy step builds Next.js with those variables and publishes a preview URL, then writes the sticky PR comment. Hosting target: see section 9 and the open question; the design assumes **Vercel deployed with its CLI from the workflow using a deploy token**, with no Git connection (assumed).
 4. `preview-cleanup.yml` deletes the branch and the app deployment on `pull_request: closed`, and runs daily on a schedule to sweep orphans and expired previews (R-4).
@@ -113,14 +116,16 @@ sequenceDiagram
   participant WF as preview.yml
   participant SB as Supabase (Management API)
   participant H as App host
-  D->>GH: push (base main, app paths)
-  GH->>WF: pull_request event (same repo)
-  WF->>WF: shouldPreview policy (R-11)
+  D->>GH: push (base main, app paths), PR ready for review
+  GH->>GH: CI jobs run (lint, types, tests, build)
+  GH->>WF: CI green, call preview.yml (same repo)
+  WF->>WF: shouldPreview policy and draft check (R-11, R-12)
   WF->>SB: create or get branch pr-N
   WF->>SB: wait healthy, read URL, keys, db url
   WF->>SB: db push, seed, auth config
   WF->>H: deploy with branch env vars
-  WF->>GH: sticky comment with URL
+  WF->>H: health check
+  WF->>GH: sticky comment, preview-gate status
   D->>GH: merge or close
   GH->>WF: closed
   WF->>SB: delete branch pr-N
@@ -131,9 +136,9 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Creating: opened and policy allows
-  Creating --> Ready: branch healthy, migrated, deployed
-  Creating --> Failed: any step fails
+  [*] --> Creating: ready for review, CI green, policy allows
+  Creating --> Ready: branch healthy, migrated, deployed (preview-gate green)
+  Creating --> Failed: deploy or health check fails (preview-gate red)
   Failed --> Creating: new push
   Ready --> Creating: new push (update)
   Ready --> Deleted: PR closed
@@ -151,7 +156,7 @@ This ADR changes CI, secrets and a publicly reachable environment. The plan is m
 | ID | Threat | Vector | Mitigation | Test that proves it |
 |---|---|---|---|---|
 | T-1 | Elevation / secret exfiltration | a fork PR or a PR from a branch edits the workflow to print `SUPABASE_ACCESS_TOKEN` | workflow runs only for same-repo PRs, uses the protected `preview` environment (deployment branch policy limited to same-repo branches), no `pull_request_target`, token scoped to this one project's organization, keys masked | architecture test over `.github/workflows/preview*.yml` |
-| T-2 | Denial of wallet | many PRs or label spam create many paid branches | `shouldPreview` policy (no preview for phase PRs or docs-only), cap of 5, TTL sweeper, one branch per PR number | unit test of the cap and sweep logic |
+| T-2 | Denial of wallet / bypass of the gate | many PRs or label spam create many paid branches | `shouldPreview` policy (no preview for phase PRs or docs-only), cap of 5, TTL sweeper, one branch per PR number, drafts and red CI never deploy | unit test of the cap and sweep logic |
 | T-3 | Information disclosure | preview holds real data or shares production keys | branch starts empty, seed is test data, no production URL, key or `service_role` of production is ever given to the preview | script test: only branch-scoped values are exported; review of workflow env |
 | T-4 | Spoofing / account takeover | public preview URL with password sign-in and weak test password | sign-up disabled, only seeded users, password from a secret, previews deleted on close, pentest on previews only | pentest scenarios P-1, P-2 |
 | T-5 | Tampering / injection | PR title or branch name used in a shell command | branch name derived from the integer PR number only, inputs validated with Zod, no `${{ github.event.* }}` interpolated into `run:` | architecture test greps for forbidden interpolation |
@@ -206,10 +211,10 @@ Goal: pure, tested logic with the CLI behind a thin wrapper. Covers: R-2, R-3, R
 - [ ] `staff` · small PR opened, reviewed and merged into the feature PR
 
 ### Phase 2 · Workflows
-Goal: create on push when the policy allows, delete on close or when the policy turns false, daily sweep. Covers: R-1, R-4, R-5, R-6, R-11.
+Goal: after CI is green and the PR is ready for review, create or update the preview when the policy allows, report the `preview-gate` status, delete on close or when the policy turns false, daily sweep. Covers: R-1, R-4, R-5, R-6, R-11, R-12, R-13, R-14.
 
 - [ ] `qa` · red architecture tests that parse the workflows (triggers, permissions, pinned actions, no interpolation)
-- [ ] `backend` · `preview.yml` and `preview-cleanup.yml`
+- [ ] `backend` · `preview.yml` (reusable), the `preview` and `preview-gate` jobs in `ci.yml` (`needs: [check, test]`, explicit secrets instead of `secrets: inherit`), and `preview-cleanup.yml`
 - [ ] `staff` · small PR opened, reviewed and merged
 
 ### Phase 3 · App deploy, auth config and docs
@@ -237,6 +242,10 @@ Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, 
 | 1 | R-5 | unit | `scripts/preview/cap.test.mjs` | sixth concurrent preview is refused with a clear error | red |
 | 2 | R-1 | architecture | `tests/architecture/preview-workflows.test.mjs` | no Git integration config, only CLI/API steps | red |
 | 2 | R-6 | architecture | `tests/architecture/preview-workflows.test.mjs` | no `pull_request_target`, fork guard, `permissions`, pinned actions, no event interpolation in `run:` | red |
+| 2 | R-12 | unit | `scripts/preview/should-preview.test.mjs` | draft PR: no create or update; ready PR: allowed | red |
+| 2 | R-13 | architecture | `tests/architecture/preview-workflows.test.mjs` | the `preview` job `needs` every other CI job (`check`, `test`) and has no trigger of its own that skips them | red |
+| 2 | R-14 | architecture | `tests/architecture/preview-workflows.test.mjs` | `preview-gate` has `if: always()`, depends on `preview`, fails when `preview` failed or was cancelled, succeeds when skipped by policy | red |
+| 2 | R-14 | unit | `scripts/preview/gate.test.mjs` | gate result table: skipped by policy, deployed and healthy, deploy failed, health check failed | red |
 | 2 | R-4 | architecture | `tests/architecture/preview-workflows.test.mjs` | cleanup runs on `closed` and on schedule | red |
 | 3 | R-7 | unit | `scripts/preview/auth-config.test.mjs` | email on, sign-up off, Google off, URLs from the preview URL | red |
 | 3 | R-8 | unit | `scripts/preview/deploy-app.test.mjs` | env vars passed are branch-scoped only | red |
@@ -250,9 +259,9 @@ N/A for the app: no runtime code changes. For the workflows: job logs and the st
 
 ## 9. Rollout and rollback
 
-- **Rollout:** previews follow the policy in R-11, so merging the workflows only affects PRs opened or updated afterwards. One-time manual setup by the project owner (runbook): create the access token, add the secrets to a `preview` GitHub environment, confirm the Supabase plan allows branching, create the `preview` and `no-preview` labels.
+- **Rollout:** previews follow the policy in R-11, so merging the workflows only affects PRs opened or updated afterwards. One-time manual setup by the project owner (runbook): create the access token, add the secrets to a `preview` GitHub environment, confirm the Supabase plan allows branching, create the `preview` and `no-preview` labels, and add `preview-gate` as a required status check in the branch protection or ruleset of `main` (a manual repository setting, not an integration). Until that is done the gate reports but does not block merging.
 - **Rollback:** disable or delete the two preview workflows, run the sweeper by hand, and delete any leftover branches in the Supabase dashboard. No application data or schema is touched.
-- **Risks:** (1) the CLI/API path without the Git integration is not fully confirmed, so phase 1 starts with a spike and the Management API is the fallback; (2) preview Auth differs from production (email and password vs Google), so a Google-only bug will not show on previews; (3) branching cost is usage based and not covered by the Supabase spend cap.
+- **Risks:** (0) the required `preview-gate` check can block merging if the preview infrastructure is down (Supabase or hosting outage); the owner can then merge as an admin or temporarily remove the required check, and `no-preview` on the PR turns the gate green by policy; (1) the CLI/API path without the Git integration is not fully confirmed, so phase 1 starts with a spike and the Management API is the fallback; (2) preview Auth differs from production (email and password vs Google), so a Google-only bug will not show on previews; (3) branching cost is usage based and not covered by the Supabase spend cap.
 
 ## 10. Consequences
 
@@ -264,7 +273,8 @@ N/A for the app: no runtime code changes. For the workflows: job logs and the st
 1. **App hosting target for the preview.** Assumed Vercel deployed from Actions with a token and no Git link. Alternatives that also fit the constraints: a container on a cloud runner, or no app preview at all (database only). Needs the project owner's answer before phase 3.
 2. **Supabase plan.** Branching needs a paid plan (assumed Pro). Confirm the organization has it.
 3. **Seed users on previews.** Is email and password on previews acceptable, given production is Google only? The alternative is previews without sign-in (database and API only).
-4. **Policy details.** The policy in R-11 (base `main` plus app paths; labels override) is from the project owner's rules. Confirm the path list and that `chore/` PRs touching those paths count as improvements.
+4. **Gate bypass.** `no-preview` makes the gate green, so anyone who can label a PR can skip the preview. Should `no-preview` be allowed only on non-app-path PRs, or is trusting labelers fine for a solo-owner repo? Also: the PR waits for the full CI before the preview starts, so the preview adds its build time to the merge path.
+5. **Policy details.** The policy in R-11 (base `main` plus app paths; labels override) is from the project owner's rules. Confirm the path list and that `chore/` PRs touching those paths count as improvements.
 
 ## 11. Work breakdown (optional)
 
