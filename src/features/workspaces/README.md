@@ -30,6 +30,8 @@ src/features/workspaces/
 ├── index.ts     # public door: rules, schemas, services and types
 ├── schemas.ts   # Zod contracts
 ├── queries.ts   # Drizzle only: create_workspace call, membership and context reads
+├── mcp.ts       # PUBLIC to the MCP registry only: tool definitions
+├── mcp/         # tool handlers
 ├── service.ts   # createWorkspace, getMembership, getCtx, getWorkspaceContext
 └── rules.ts     # permission map and pure rules
 ```
@@ -78,6 +80,25 @@ Permissions come from the role value only, never from user metadata (BR-7).
 ```bash
 pnpm test:unit src/features/workspaces
 ```
+
+## MCP
+
+One tool, `workspaces_get_context` (read, permission `workspace:read`, so every role can call it). It takes no input: unknown keys such as `workspaceId`, `role` or `memberId` are stripped, and the result always comes from the caller's `Ctx`. It returns `workspaceId`, `memberId`, `workspaceName`, `role` and `permissions`, with no email or user name. The workspace name is user-provided text; the description tells the model to treat it as data.
+
+```mermaid
+sequenceDiagram
+  participant L as LLM client
+  participant M as /api/mcp
+  participant H as get-context handler
+  participant S as getWorkspaceContext
+  L->>M: tools/call workspaces_get_context (Bearer token)
+  M->>M: authenticate, no_membership, workspace:read
+  M->>H: handler(ctx, {})
+  H->>S: getWorkspaceContext(ctx)
+  S-->>L: ids, name, role, permissions
+```
+
+Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OAuth flow and the user approves it on `/oauth/consent`.
 
 ## Decisions and known limitations
 
