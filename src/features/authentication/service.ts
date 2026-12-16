@@ -2,6 +2,11 @@ import "server-only"
 import { err, ok, type Result } from "@/lib/result"
 import { type CookieSource, getSession } from "@/server/auth"
 import {
+  createLogger,
+  incrementCounter,
+  withSpan,
+} from "@/server/observability"
+import {
   authorizationIdSchema,
   callbackQuerySchema,
   consentDecisionSchema,
@@ -18,6 +23,7 @@ export type SignInDeps = {
 export type SignInOutcome = { next: string }
 
 const HOME = "/"
+const log = createLogger("authentication.service")
 const UNAVAILABLE = "Sign-in is not available right now. Try again."
 
 /**
@@ -105,18 +111,31 @@ export async function decideConsent(
   if (!session.ok) return session
 
   const oauth = deps.supabase.auth.oauth
-  // Auth only lets a user decide a request bound to them, and the details call
-  // is what binds it: do it here too so a decision never depends on a prior read.
-  const bound = await callAuth(() => oauth.getAuthorizationDetails(id.data))
-  if (bound.error) return mapAuthError(bound.error)
-  const options = { skipBrowserRedirect: true }
-  const { data, error } = await callAuth(() =>
-    choice.data === "approve"
-      ? oauth.approveAuthorization(id.data, options)
-      : oauth.denyAuthorization(id.data, options)
-  )
-  if (error || !data) return mapAuthError(error)
-  return ok({ redirectUrl: data.redirect_url })
+  const picked = choice.data
+  return withSpan("oauth.consent", { decision: picked }, async () => {
+    // Auth only lets a user decide a request bound to them, and the details call
+    // is what binds it: do it here too so a decision never depends on a prior read.
+    const bound = await callAuth(() => oauth.getAuthorizationDetails(id.data))
+    if (bound.error) return mapAuthError(bound.error)
+    const options = { skipBrowserRedirect: true }
+    const { data, error } = await callAuth(() =>
+      picked === "approve"
+        ? oauth.approveAuthorization(id.data, options)
+        : oauth.denyAuthorization(id.data, options)
+    )
+    if (error || !data) return mapAuthError(error)
+    // Only the client id is kept from the details: the name and redirect URI stay out.
+    const clientId =
+      bound.data && "client" in bound.data ? bound.data.client.id : undefined
+    log.info({
+      action: "oauth.consent.decided",
+      actor: { type: "user", id: session.data.userId },
+      message: "OAuth consent decided.",
+      data: { decision: picked, clientId },
+    })
+    incrementCounter("oauth_consent_total", { decision: picked })
+    return ok({ redirectUrl: data.redirect_url })
+  })
 }
 
 /**

@@ -6,11 +6,18 @@ import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getSession } from "@/server/auth"
 import { env } from "@/server/env"
 import {
+  createLogger,
+  incrementCounter,
+  withSpan,
+} from "@/server/observability"
+import {
   decideConsent,
   getConsentRequest,
   type ConsentRequest,
 } from "./service"
 import { type ConsentDecision } from "./schemas"
+
+const log = createLogger("authentication.actions")
 
 /**
  * Starts Google OAuth with PKCE and redirects to the provider URL. Takes no input.
@@ -19,13 +26,25 @@ import { type ConsentDecision } from "./schemas"
  */
 export async function signInWithGoogleAction(): Promise<Result<null>> {
   const supabase = await createSupabaseServerClient()
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback` },
-  })
+  const { data, error } = await withSpan(
+    "authentication.signin_start",
+    {},
+    () =>
+      supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${env.NEXT_PUBLIC_SITE_URL}/auth/callback` },
+      })
+  )
   if (error || !data.url) {
     return err("auth_unavailable", "Sign-in is not available right now.")
   }
+  // The redirect URL carries the PKCE challenge and state: it is never logged.
+  log.info({
+    action: "authentication.signin.started",
+    actor: { type: "system" },
+    message: "Sign-in with Google started.",
+  })
+  incrementCounter("auth_signin_started_total")
   redirect(data.url)
 }
 
@@ -38,8 +57,16 @@ export async function signOutAction(): Promise<Result<null>> {
   const supabase = await createSupabaseServerClient()
   const session = await getSession({ supabase })
   if (!session.ok) return session
-  const { error } = await supabase.auth.signOut({ scope: "local" })
+  const { error } = await withSpan("authentication.signout", {}, () =>
+    supabase.auth.signOut({ scope: "local" })
+  )
   if (error) return err("auth_unavailable", "Could not sign out. Try again.")
+  log.info({
+    action: "authentication.signout.completed",
+    actor: { type: "user", id: session.data.userId },
+    message: "User signed out.",
+  })
+  incrementCounter("auth_signout_total")
   redirect("/")
 }
 
