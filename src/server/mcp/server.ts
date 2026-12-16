@@ -8,6 +8,13 @@ import {
 } from "@modelcontextprotocol/sdk/types.js"
 import { z } from "zod"
 import type { Result } from "@/lib/result"
+import {
+  createLogger,
+  incrementCounter,
+  recordDuration,
+  withSpan,
+  type Actor,
+} from "@/server/observability"
 import type { McpTool } from "./types"
 
 /** What the route passes in; the server itself knows no feature. */
@@ -20,6 +27,11 @@ export type McpHandlerOptions<TCtx, TPermission extends string> = {
   /** Absolute URL of the protected resource metadata, sent in the 401 challenge. */
   resourceMetadataUrl: string
   serverInfo: { name: string; version: string }
+  /**
+   * Names the caller for logs: the user id and the OAuth client id, both opaque.
+   * Without it, log lines carry an anonymous `mcp` actor.
+   */
+  describeCaller?: (ctx: TCtx) => { userId?: string; clientId?: string }
 }
 
 /** Both the 401 body and the tool errors are fixed text: nothing reveals why a call failed. */
@@ -27,6 +39,7 @@ const UNAUTHORIZED_BODY = JSON.stringify({
   error: "unauthorized",
   error_description: "A valid access token is required.",
 })
+const log = createLogger("mcp.server")
 const INTERNAL_ERROR = "Something went wrong. Try again later."
 
 /**
@@ -60,8 +73,14 @@ function failure(code: string, message: string): CallToolResult {
 export function createMcpHandler<TCtx, TPermission extends string>(
   options: McpHandlerOptions<TCtx, TPermission>
 ): (request: Request) => Promise<Response> {
-  const { tools, authenticate, authorize, resourceMetadataUrl, serverInfo } =
-    options
+  const {
+    tools,
+    authenticate,
+    authorize,
+    resourceMetadataUrl,
+    serverInfo,
+    describeCaller,
+  } = options
   const byName = new Map(tools.map((tool) => [tool.name, tool]))
 
   const unauthorized = () =>
@@ -73,29 +92,119 @@ export function createMcpHandler<TCtx, TPermission extends string>(
       },
     })
 
-  async function callTool(
+  // Guards in order, then the handler. Throws only when the handler throws.
+  async function execute(
     access: Result<TCtx>,
-    name: string,
+    tool: McpTool<TCtx, TPermission>,
     args: unknown
-  ): Promise<CallToolResult> {
-    const tool = byName.get(name)
-    if (!tool) return failure("unknown_tool", "This tool does not exist.")
-    if (!access.ok) return toToolResult(access)
+  ): Promise<{ result: CallToolResult; code?: string }> {
+    const rejected = (result: Result<never>) => ({
+      result: toToolResult(result),
+      code: result.ok ? undefined : result.error.code,
+    })
+    if (!access.ok) return rejected(access)
     const allowed = authorize(access.data, tool.permission)
-    if (!allowed.ok) return toToolResult(allowed)
+    if (!allowed.ok) return rejected(allowed)
     const input = tool.inputSchema.safeParse(args ?? {})
     if (!input.success) {
-      return failure("invalid_input", "The input does not match the schema.")
+      return {
+        result: failure(
+          "invalid_input",
+          "The input does not match the schema."
+        ),
+        code: "invalid_input",
+      }
     }
-    try {
-      return toToolResult(await tool.handler(access.data, input.data))
-    } catch {
-      // Never forward the thrown text: it may carry internals.
-      return failure("internal_error", INTERNAL_ERROR)
+    const result = await tool.handler(access.data, input.data)
+    return {
+      result: toToolResult(result),
+      code: result.ok ? undefined : result.error.code,
     }
   }
 
-  function buildServer(access: Result<TCtx>): Server {
+  async function callTool(
+    access: Result<TCtx>,
+    name: string,
+    args: unknown,
+    request: { outcome: string }
+  ): Promise<CallToolResult> {
+    const tool = byName.get(name)
+    if (!tool) {
+      request.outcome = "unknown_tool"
+      return failure("unknown_tool", "This tool does not exist.")
+    }
+    const caller = access.ok ? describeCaller?.(access.data) : undefined
+    const actor: Actor = caller?.userId
+      ? { type: "user", id: caller.userId }
+      : { type: "mcp" }
+    const started = performance.now()
+    let run: { result: CallToolResult; code?: string }
+    let failed = false
+    try {
+      run = await withSpan(
+        `mcp.${tool.name}`,
+        { tool: tool.name },
+        async (span) => {
+          try {
+            const done = await execute(access, tool, args)
+            span.setAttributes(
+              done.code
+                ? { outcome: "error", code: done.code }
+                : { outcome: "ok" }
+            )
+            return done
+          } catch (error) {
+            span.setAttributes({ outcome: "error", code: "internal_error" })
+            throw error
+          }
+        }
+      )
+    } catch {
+      // Never forward the thrown text: it may carry internals, and it is never logged.
+      failed = true
+      run = {
+        result: failure("internal_error", INTERNAL_ERROR),
+        code: "internal_error",
+      }
+    }
+    const durationMs = Math.round(performance.now() - started)
+    const outcome = run.code ? "error" : "ok"
+    request.outcome = run.code ?? "ok"
+    const data = {
+      tool: tool.name,
+      outcome,
+      durationMs,
+      ...(run.code ? { code: run.code } : {}),
+      ...(caller?.clientId ? { clientId: caller.clientId } : {}),
+    }
+    if (failed) {
+      log.error({
+        action: "mcp.tool.failed",
+        actor,
+        message: "An MCP tool failed.",
+        data,
+      })
+    } else {
+      log[run.code ? "warn" : "info"]({
+        action: "mcp.tool.called",
+        actor,
+        message: "An MCP tool was called.",
+        data,
+      })
+    }
+    incrementCounter("mcp_tool_calls_total", {
+      tool: tool.name,
+      outcome,
+      ...(run.code ? { code: run.code } : {}),
+    })
+    recordDuration("mcp_tool_duration_ms", durationMs, { tool: tool.name })
+    return run.result
+  }
+
+  function buildServer(
+    access: Result<TCtx>,
+    request: { outcome: string }
+  ): Server {
     const server = new Server(serverInfo, { capabilities: { tools: {} } })
     server.setRequestHandler(ListToolsRequestSchema, () => ({
       tools: tools.map((tool) => ({
@@ -106,28 +215,45 @@ export function createMcpHandler<TCtx, TPermission extends string>(
         annotations: tool.annotations,
       })),
     }))
-    server.setRequestHandler(CallToolRequestSchema, (request) =>
-      callTool(access, request.params.name, request.params.arguments)
+    server.setRequestHandler(CallToolRequestSchema, (call) =>
+      callTool(access, call.params.name, call.params.arguments, request)
     )
     return server
   }
 
-  return async (request) => {
-    let access: Result<TCtx>
-    try {
-      access = await authenticate(request)
-    } catch {
-      return unauthorized()
-    }
-    if (!access.ok && access.error.code === "unauthenticated") {
-      return unauthorized()
-    }
-    const server = buildServer(access)
-    const transport = new WebStandardStreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-      enableJsonResponse: true,
+  return (request) =>
+    withSpan("mcp.request", {}, async (span) => {
+      const tracked = { outcome: "ok" }
+      const finish = (response: Response) => {
+        span.setAttributes({ outcome: tracked.outcome })
+        incrementCounter("mcp_requests_total", { outcome: tracked.outcome })
+        return response
+      }
+      let access: Result<TCtx>
+      try {
+        access = await authenticate(request)
+      } catch {
+        access = {
+          ok: false,
+          error: { code: "unauthenticated", message: "Sign in to continue." },
+        }
+      }
+      if (!access.ok && access.error.code === "unauthenticated") {
+        tracked.outcome = "unauthenticated"
+        log.warn({
+          action: "mcp.request.rejected",
+          actor: { type: "mcp" },
+          message: "MCP request rejected: no valid token.",
+          data: { code: "unauthenticated" },
+        })
+        return finish(unauthorized())
+      }
+      const server = buildServer(access, tracked)
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      })
+      await server.connect(transport)
+      return finish(await transport.handleRequest(request))
     })
-    await server.connect(transport)
-    return transport.handleRequest(request)
-  }
 }

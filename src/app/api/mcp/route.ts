@@ -6,10 +6,12 @@ import {
 } from "@/features/workspaces"
 import { getSession } from "@/server/auth"
 import { env } from "@/server/env"
+import { createLogger, incrementCounter } from "@/server/observability"
 import { tools } from "@/server/mcp/registry"
 import { createMcpHandler } from "@/server/mcp/server"
 import { err } from "@/lib/result"
 
+const log = createLogger("mcp.route")
 const BEARER = /^Bearer ([^\s]+)$/i
 
 function buildHandler() {
@@ -34,10 +36,27 @@ function buildHandler() {
     // An unknown permission name on a tool is a bug; it never grants access.
     authorize: (ctx, permission) => {
       const known = permissionSchema.safeParse(permission)
-      return known.success
+      const allowed = known.success
         ? requirePermission(ctx.role, known.data)
         : err("forbidden", "Your role does not allow this action.")
+      if (!allowed.ok) {
+        log.warn({
+          action: "auth.permission.denied",
+          actor: { type: "user", id: ctx.userId },
+          message: "A tool call was denied by the caller's role.",
+          data: {
+            role: ctx.role,
+            permission,
+            workspaceId: ctx.workspaceId,
+            memberId: ctx.memberId,
+            channel: "mcp",
+          },
+        })
+        incrementCounter("auth_permission_denied_total", { channel: "mcp" })
+      }
+      return allowed
     },
+    describeCaller: (ctx) => ({ userId: ctx.userId, clientId: ctx.clientId }),
     resourceMetadataUrl: `${env.NEXT_PUBLIC_SITE_URL}/api/mcp/oauth-protected-resource`,
     serverInfo: { name: "open-finance", version: "1.0.0" },
   })
