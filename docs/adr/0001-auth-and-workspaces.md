@@ -478,7 +478,7 @@ Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can a
 ### Phase 5 · Observability
 Goal: sign-in outcomes, workspace creation, request rejections and MCP calls are visible without PII. Covers: section 8.
 
-- [ ] `qa` · red tests: log and span fields are allowlisted, an email, name, workspace name or token never reaches a log, span or error report
+- [x] `qa` · red tests: log and span fields are allowlisted, an email, name, workspace name or token never reaches a log, span or error report
 - [ ] `observability` · logger, OpenTelemetry through `instrumentation.ts`, the events and metrics in 8.1
 - [ ] `observability` · dashboard and alert definitions in `docs/observability/workspaces.md`
 - [ ] `staff` · small PR `-p5-observability` opened, reviewed and merged

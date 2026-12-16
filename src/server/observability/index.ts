@@ -3,10 +3,21 @@ import { env } from "@/server/env"
 import { buildLoggerFactory } from "./logger"
 import { type Logger } from "./logger"
 
-export { createFakeLoggerFactory } from "./fake"
-export type { CapturedLog } from "./fake"
+export { createFakeLoggerFactory, createFakeObservability } from "./fake"
+export type {
+  CapturedCounter,
+  CapturedDuration,
+  CapturedLog,
+  CapturedSpan,
+} from "./fake"
 export type { LogCall, Logger, LogValue } from "./logger"
 export { activeTraceIds } from "./trace"
+export { incrementCounter, recordDuration, withSpan } from "./telemetry"
+export type {
+  SpanHandle,
+  TelemetryAttributes,
+  TelemetryValue,
+} from "./telemetry"
 export type { Actor, LogEntry, LogLevel } from "./schema"
 
 let factory: ((context: string) => Logger) | undefined
