@@ -108,6 +108,19 @@ Messages never include the code, tokens or emails. An invalid `next` falls back 
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | yes | builds the OAuth `redirectTo` |
 
+## Observability
+
+| Signal | Name | Where to see it |
+|---|---|---|
+| Span | `authentication.signin_start`, `authentication.signin_callback`, `authentication.signout`, `oauth.consent` | traces |
+| Log | `authentication.signin.started`, `authentication.signin.completed`, `authentication.signout.completed`, `oauth.consent.decided` | structured logs |
+| Metric | `auth_signin_started_total`, `auth_signin_total{outcome,has_workspace}`, `auth_signin_duration_ms`, `auth_signout_total`, `oauth_consent_total{decision}` | dashboard |
+| Alert | sign-in provider errors | runbook: Supabase Auth and Google status, redirect URL config |
+
+Dashboard: Auth and workspaces, see [docs/observability/workspaces.md](../../../docs/observability/workspaces.md).
+
+No email, name, code, token, redirect URL or client name is ever captured.
+
 ## How to test
 
 ```bash
@@ -127,3 +140,4 @@ pnpm test src/features/authentication
 |---|---|---|
 | 2026-12-14 | Google sign-in, sign-out and callback logic | |
 | 2026-12-15 | OAuth consent actions | |
+| 2026-12-16 | Sign-in, sign-out and consent signals | |

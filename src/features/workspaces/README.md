@@ -75,6 +75,19 @@ Permissions come from the role value only, never from user metadata (BR-7).
 - **Member:** a user inside a workspace.
 - **Role:** what a member can do.
 
+## Observability
+
+| Signal | Name | Where to see it |
+|---|---|---|
+| Span | `workspaces.create_workspace`, `auth.get_ctx` | traces |
+| Log | `workspaces.workspace.created`, `.reused`, `.failed`; `auth.ctx.rejected` | structured logs |
+| Metric | `workspaces_created_total`, `workspace_create_total{outcome}`, `workspace_create_duration_ms`, `auth_ctx_rejected_total{code,channel}` | dashboard |
+| Alert | workspace creation failures | runbook: `create_workspace` errors in Postgres logs |
+
+Dashboard: Auth and workspaces, see [docs/observability/workspaces.md](../../../docs/observability/workspaces.md).
+
+`Session` carries an optional `clientId` (set for MCP sessions) so signals can tell the web and MCP channels apart. The workspace name and display name are never captured.
+
 ## How to test
 
 ```bash
@@ -115,3 +128,4 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 | 2026-12-14 | Permissions, schemas and public door | |
 | 2026-12-14 | Queries and services | |
 | 2026-12-14 | `getCtx` | |
+| 2026-12-16 | Create and context signals | |
