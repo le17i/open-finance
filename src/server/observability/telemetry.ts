@@ -1,4 +1,13 @@
 import "server-only"
+import {
+  metrics,
+  SpanStatusCode,
+  trace,
+  type Counter,
+  type Histogram,
+} from "@opentelemetry/api"
+
+const INSTRUMENTATION_NAME = "open-finance"
 
 /** Values a span or metric attribute may carry. Ids, codes, outcomes and flags only. */
 export type TelemetryValue = string | number | boolean
@@ -25,10 +34,50 @@ export function withSpan<T>(
   attributes: TelemetryAttributes,
   fn: (span: SpanHandle) => Promise<T> | T
 ): Promise<T> {
-  void name
-  void attributes
-  void fn
-  throw new Error("not implemented")
+  const tracer = trace.getTracer(INSTRUMENTATION_NAME)
+  return tracer.startActiveSpan(name, { attributes }, async (span) => {
+    const handle: SpanHandle = {
+      setAttributes: (more) => {
+        try {
+          span.setAttributes(more)
+        } catch {
+          // Instrumentation never changes behavior.
+        }
+      },
+    }
+    try {
+      return await fn(handle)
+    } catch (error) {
+      // Status only: the error text and stack may carry personal data.
+      span.setStatus({ code: SpanStatusCode.ERROR })
+      throw error
+    } finally {
+      span.end()
+    }
+  })
+}
+
+const counters = new Map<string, Counter>()
+const histograms = new Map<string, Histogram>()
+
+function counterOf(name: string): Counter {
+  let counter = counters.get(name)
+  if (!counter) {
+    counter = metrics.getMeter(INSTRUMENTATION_NAME).createCounter(name)
+    counters.set(name, counter)
+  }
+  return counter
+}
+
+function histogramOf(name: string): Histogram {
+  let histogram = histograms.get(name)
+  if (!histogram) {
+    histogram = metrics
+      .getMeter(INSTRUMENTATION_NAME)
+      .createHistogram(name, { unit: "ms" })
+    histograms.set(name, histogram)
+  }
+  return histogram
 }
 
 /**
@@ -43,10 +92,11 @@ export function incrementCounter(
   attributes?: TelemetryAttributes,
   value?: number
 ): void {
-  void name
-  void attributes
-  void value
-  throw new Error("not implemented")
+  try {
+    counterOf(name).add(value ?? 1, attributes)
+  } catch {
+    // A metric is never worth failing a request.
+  }
 }
 
 /**
@@ -61,8 +111,9 @@ export function recordDuration(
   durationMs: number,
   attributes?: TelemetryAttributes
 ): void {
-  void name
-  void durationMs
-  void attributes
-  throw new Error("not implemented")
+  try {
+    histogramOf(name).record(durationMs, attributes)
+  } catch {
+    // A metric is never worth failing a request.
+  }
 }
