@@ -5,7 +5,7 @@ import { z } from "zod"
  * character may not be `/`, `\` or their percent-encoded forms, which browsers
  * read as a protocol-relative URL (open redirect).
  */
-const returnPathSchema = z
+export const returnPathSchema = z
   .string()
   .regex(/^\/(?![/\\]|%2f|%5c)/i)
   .refine((path) => !/[\u0000-\u001f]/.test(path))

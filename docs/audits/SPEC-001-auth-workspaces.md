@@ -36,6 +36,7 @@ Owner is the agent that should fix it. Each fix needs a red test from `qa` first
 - Impact: a signed-out user who connects an LLM client lands on `/` after sign-in and the pending authorization is dropped, so the AC-16 flow breaks for anyone not already signed in. It is a functional gap, not a leak.
 - Fix: give the sign-in action an optional `next` argument validated with the same `returnPathSchema`, and append it (encoded) to `redirectTo`; keep the callback's validation. Add an integration test of the whole chain (anonymous request, proxy, action, callback).
 - Owner: backend (with qa for the red test). Spec decision may be needed because the ADR says "No input".
+- Status: fixed in feat/spec-001-auth-workspaces-p7-signin-return. Design deviation from the ADR ("No input"): `signInWithGoogleAction(next?)` stores a valid `next` in the short-lived `of-next` cookie (httpOnly, lax, path `/auth`, 10 minutes) instead of appending it to `redirectTo`, so the path never reaches the provider URL or logs; the callback uses a valid query `next`, else the cookie, else `/`, and clears the cookie on every path. ADR-0001 is Accepted and unchanged.
 
 **F-02 · Medium · No security response headers**
 - Part: security (static) and pentest (configuration)

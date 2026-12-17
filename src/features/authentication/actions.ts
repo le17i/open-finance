@@ -15,19 +15,22 @@ import {
   getConsentRequest,
   type ConsentRequest,
 } from "./service"
+import { storeReturnPath } from "./return-path"
 import { type ConsentDecision } from "./schemas"
 
 const log = createLogger("authentication.actions")
 
 /**
- * Starts Google OAuth with PKCE and redirects to the provider URL. Takes no input.
+ * Starts Google OAuth with PKCE and redirects to the provider URL. A valid `next`
+ * is kept in the short-lived `of-next` cookie (never in the provider URL or logs).
  *
+ * @param next - Optional same-site return path; an invalid value is ignored.
  * @returns `auth_unavailable` when Auth cannot start the flow; otherwise it redirects.
  */
 export async function signInWithGoogleAction(
-  // Stub: the return path is not stored yet (F-01).
-  _next?: string
+  next?: string
 ): Promise<Result<null>> {
+  await storeReturnPath(next)
   const supabase = await createSupabaseServerClient()
   const { data, error } = await withSpan(
     "authentication.signin_start",
