@@ -424,67 +424,69 @@ Run against localhost with `supabase start` and `pnpm dev`, or a preview.
 ### Phase 0 · Platform foundation
 Goal: a working local stack and the server core every later phase uses. Covers: BR-6 (config check), groundwork for BR-2.
 
-- [ ] `qa` · red test for `withUserDb` (claims are scoped to the transaction, role is `authenticated`, a failed fn rolls back) and for `env.ts` (rejects missing and malformed values)
-- [ ] `qa` · test helpers: create a user and mint a real session through the Auth admin API; seed a membership with a given role by SQL
-- [ ] `backend` · dependencies (`@supabase/supabase-js`, `@supabase/ssr`, `drizzle-orm`, `postgres`, `zod`, `@modelcontextprotocol/sdk`, `vitest`, `@vitest/coverage-v8`) and the `supabase/` directory; `supabase/config.toml` enables only the Google sign-in provider, with the callback URL allowlist
-- [ ] `backend` · `pnpm test`, `pnpm test:db` scripts; Vitest projects for unit and integration; coverage threshold 90% for `src/features/**`
-- [ ] `backend` · `src/server/env.ts`, `src/lib/result.ts`, `src/server/db/*` (client, `withUserDb`), `src/server/supabase/*`
-- [ ] `staff` · CI runs `supabase start`, `pnpm check`, `pnpm test`, `pnpm test:db` and `pnpm build`; `docs/WORKFLOW.md` drops the `drizzle-kit check` row in favor of the drift test
-- [ ] `staff` · two small PRs (`-p0-tooling`, `-p0-server-core`) opened, reviewed and merged
+- [x] `qa` · red test for `withUserDb` (claims are scoped to the transaction, role is `authenticated`, a failed fn rolls back) and for `env.ts` (rejects missing and malformed values)
+- [x] `qa` · test helpers: create a user and mint a real session through the Auth admin API; seed a membership with a given role by SQL
+- [x] `backend` · dependencies (`@supabase/supabase-js`, `@supabase/ssr`, `drizzle-orm`, `postgres`, `zod`, `@modelcontextprotocol/sdk`, `vitest`, `@vitest/coverage-v8`) and the `supabase/` directory; `supabase/config.toml` enables only the Google sign-in provider, with the callback URL allowlist
+- [x] `backend` · `pnpm test`, `pnpm test:db` scripts; Vitest projects for unit and integration; coverage threshold 90% for `src/features/**`
+- [x] `backend` · `src/server/env.ts`, `src/lib/result.ts`, `src/server/db/*` (client, `withUserDb`), `src/lib/supabase/*` (moved by ADR-0002)
+- [x] `staff` · CI runs `supabase start`, `pnpm check`, `pnpm test`, `pnpm test:db` and `pnpm build`; `docs/WORKFLOW.md` drops the `drizzle-kit check` row in favor of the drift test
+- [x] `staff` · two small PRs (`-p0-tooling`, `-p0-server-core`) opened, reviewed and merged
 
 ### Phase 1 · Data model and RLS
 Goal: the tables, the policies and the creation function work in the database, with no application code. Covers: AC-1, AC-3, AC-4, AC-14, BR-1, BR-2, BR-3 (data level).
 
-- [ ] `qa` · pgTAP red tests: positive and negative select for both tables, denied direct writes, `create_workspace` idempotency and parallel calls, `anon` denied, last-owner trigger, `search_path` setting, role check constraint
-- [ ] `qa` · Drizzle versus database drift test (columns and types)
-- [ ] `backend` · migration `workspaces` (tables, constraints, indexes, trigger, helpers, policies, revoked privileges)
-- [ ] `backend` · migration `create_workspace`
-- [ ] `backend` · `src/db/schema/workspaces.ts`
-- [ ] `staff` · `supabase db lint` clean; small PR `-p1-schema` opened, reviewed and merged
+- [x] `qa` · pgTAP red tests: positive and negative select for both tables, denied direct writes, `create_workspace` idempotency and parallel calls, `anon` denied, last-owner trigger, `search_path` setting, role check constraint
+- [x] `qa` · Drizzle versus database drift test (columns and types)
+- [x] `backend` · migration `workspaces` (tables, constraints, indexes, trigger, helpers, policies, revoked privileges)
+- [x] `backend` · migration `create_workspace`
+- [x] `backend` · `src/db/schema/workspaces.ts`
+- [x] `staff` · `supabase db lint` clean; small PR `-p1-schema` opened, reviewed and merged
 
 ### Phase 2 · Rules and services
 Goal: permissions and workspace creation exist as tested service code. Covers: AC-1 to AC-4, AC-6, AC-13, AC-14, AC-15, BR-1 to BR-5, BR-7.
 
-- [ ] `qa` · red tests: permission table for every role and permission, `requirePermission` returns `forbidden`, `defaultWorkspaceName`, `createWorkspaceSchema`, `createWorkspace` (new, repeated, parallel, failure injected inside the transaction, hostile name), `getMembership`, `getWorkspaceContext`
-- [ ] `backend` · `schemas.ts`, `rules.ts` (`can`, `requirePermission`, permission map, `defaultWorkspaceName`)
-- [ ] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc (`createWorkspace`, `getMembership`, `getWorkspaceContext`), `index.ts` public door
-- [ ] `staff` · `src/features/workspaces/README.md` from the template (public API, rules, permissions, glossary of BR-8); small PRs `-p2-rules` and `-p2-service` opened, reviewed and merged
+- [x] `qa` · red tests: permission table for every role and permission, `requirePermission` returns `forbidden`, `defaultWorkspaceName`, `createWorkspaceSchema`, `createWorkspace` (new, repeated, parallel, failure injected inside the transaction, hostile name), `getMembership`, `getWorkspaceContext`
+- [x] `backend` · `schemas.ts`, `rules.ts` (`can`, `requirePermission`, permission map, `defaultWorkspaceName`)
+- [x] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc (`createWorkspace`, `getMembership`, `getWorkspaceContext`), `index.ts` public door
+- [x] `staff` · `src/features/workspaces/README.md` from the template (public API, rules, permissions, glossary of BR-8); small PRs `-p2-rules` and `-p2-service` opened, reviewed and merged
 
 ### Phase 3 · Sessions, authentication and onboarding
 Goal: a person can sign in, create their workspace, sign out, and every request resolves to a trusted context. Covers: AC-1, AC-5 to AC-13, AC-15.
 
-- [ ] `qa` · red tests for `getSession` (valid, none, expired, tampered, signed out), `getCtx` (no membership, forged claims and hostile input, role change), `getNextStep`, the actions and the callback (cancelled, provider down, user with and without a workspace, open redirect cases, repeated sign-in, email change, create workspace from a session without membership)
-- [ ] `backend` · `src/server/auth` (`getSession`) and `workspaces.getCtx`, exported through the public door
-- [ ] `backend` · `src/proxy.ts` (session refresh, anonymous redirect with a validated return path, no data access)
-- [ ] `backend` · new feature `authentication` (README from the template; level L0 in `scripts/feature-levels.cjs` and `docs/ARCHITECTURE.md`): `signInWithGoogleAction`, `signOutAction`, `completeSignIn`, schemas
-- [ ] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
-- [ ] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
-- [ ] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
-- [ ] `staff` · small PRs `-p3-session`, `-p3-authentication` and `-p3-onboarding` opened, reviewed and merged
+- [x] `qa` · red tests for `getSession` (valid, none, expired, tampered, signed out), `getCtx` (no membership, forged claims and hostile input, role change), `getNextStep`, the actions and the callback (cancelled, provider down, user with and without a workspace, open redirect cases, repeated sign-in, email change, create workspace from a session without membership)
+- [x] `backend` · `src/server/auth` (`getSession`) and `workspaces.getCtx`, exported through the public door
+- [x] `backend` · `src/proxy.ts` (session refresh, anonymous redirect with a validated return path, no data access)
+- [x] `backend` · new feature `authentication` (README from the template; level L0 in `scripts/feature-levels.cjs` and `docs/ARCHITECTURE.md`): `signInWithGoogleAction`, `signOutAction`, `completeSignIn`, schemas
+- [x] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
+- [x] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
+- [x] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
+- [x] `staff` · small PRs `-p3-session`, `-p3-authentication` and `-p3-onboarding` opened, reviewed and merged
 
 ### Phase 4 · MCP over OAuth
 Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can ask for their context. Covers: AC-12 (MCP side), AC-16, AC-17, AC-18.
 
-- [ ] `backend` · **spike first:** against the local stack, confirm the OAuth server settings, the claim that identifies an OAuth client token, the JWT signing key requirement and the consent calls (`getConsentRequestAction`, `decideConsentAction`). If anything differs from section 4.4, stop and ask: that is a deviation from this ADR
-- [ ] `qa` · red tests through the MCP SDK client and HTTP: no token returns `401` with the metadata pointer; metadata document; OAuth client token returns the same user, workspace and role as `getCtx`; web session token rejected; signed-out and revoked tokens; user without a workspace gets `no_membership`; a fixture tool that needs `workspace:manage` called as a viewer (`forbidden`); user B's token never returns A's data; consent actions (own request only, approve, deny, no session)
-- [ ] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` (composes `getSession`, `workspaces.getCtx` and `requirePermission` into the server) and the discovery route; `src/server/mcp` (generic server, registry, guards that take `authenticate` and `authorize` from the route)
-- [ ] `backend` · `getConsentRequestAction`, `decideConsentAction` in the `authentication` feature
-- [ ] `mcp` · `workspaces_get_context` in `src/features/workspaces/mcp.ts` and `mcp/`, with its description and annotations (`readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`)
-- [ ] `mcp` · `docs/mcp/TOOLS.md` first row; README section on MCP and on connecting a client
-- [ ] `staff` · `docs/ARCHITECTURE.md` section 5 amended (MCP discovery route); small PRs `-p4-oauth`, `-p4-consent`, `-p4-tool` opened, reviewed and merged
+- [x] `backend` · **spike first:** against the local stack, confirm the OAuth server settings, the claim that identifies an OAuth client token, the JWT signing key requirement and the consent calls (`getConsentRequestAction`, `decideConsentAction`). If anything differs from section 4.4, stop and ask: that is a deviation from this ADR
+- [x] `qa` · red tests through the MCP SDK client and HTTP: no token returns `401` with the metadata pointer; metadata document; OAuth client token returns the same user, workspace and role as `getCtx`; web session token rejected; signed-out and revoked tokens; user without a workspace gets `no_membership`; a fixture tool that needs `workspace:manage` called as a viewer (`forbidden`); user B's token never returns A's data
+- [x] `backend` · OAuth server block in `supabase/config.toml`; `src/app/api/mcp/route.ts` (composes `getSession`, `workspaces.getCtx` and `requirePermission` into the server) and the discovery route; `src/server/mcp` (generic server, registry, guards that take `authenticate` and `authorize` from the route)
+- [x] `qa` · red tests for the consent actions (own request only, approve, deny, no session)
+- [x] `backend` · `getConsentRequestAction`, `decideConsentAction` in the `authentication` feature
+- [x] `mcp` · `workspaces_get_context` in `src/features/workspaces/mcp.ts` and `mcp/`, with its description and annotations (`readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`)
+- [x] `mcp` · `docs/mcp/TOOLS.md` first row; README section on MCP and on connecting a client
+- [x] `staff` · `docs/ARCHITECTURE.md` section 5 amended (MCP discovery route)
+- [x] `staff` · small PRs `-p4-oauth`, `-p4-consent`, `-p4-tool` opened, reviewed and merged
 
 ### Phase 5 · Observability
 Goal: sign-in outcomes, workspace creation, request rejections and MCP calls are visible without PII. Covers: section 8.
 
-- [ ] `qa` · red tests: log and span fields are allowlisted, an email, name, workspace name or token never reaches a log, span or error report
-- [ ] `observability` · logger, OpenTelemetry through `instrumentation.ts`, the events and metrics in 8.1
-- [ ] `observability` · dashboard and alert definitions in `docs/observability/workspaces.md`
-- [ ] `staff` · small PR `-p5-observability` opened, reviewed and merged
+- [x] `qa` · red tests: log and span fields are allowlisted, an email, name, workspace name or token never reaches a log, span or error report
+- [x] `observability` · logger, OpenTelemetry through `instrumentation.ts`, the events and metrics in 8.1
+- [x] `observability` · dashboard and alert definitions in `docs/observability/workspaces.md`
+- [x] `staff` · small PR `-p5-observability` opened, reviewed and merged
 
 ### Final phase · Verification
 - [ ] `staff` · every to-do above checked; no deviation from this ADR
-- [ ] `staff` · `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm build` green (`pnpm e2e` has no spec in this feature; see section 7)
-- [ ] `auditor` · review, security and pentest against section 5: zero open Blocking, Critical or High findings
+- [x] `staff` · `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm build` green (`pnpm e2e` has no spec in this feature; see section 7)
+- [x] `auditor` · review, security and pentest against section 5: zero open Blocking, Critical or High findings
 - [ ] `staff` · feature PR body completed and marked ready for review
 
 ## 7. Test plan (TDD)
@@ -495,57 +497,61 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 |---|---|---|---|---|---|
 | 0 | BR-6 | unit | `src/server/config.test.ts` | `supabase/config.toml` does not override session lifetime or enable other sign-in providers | red |
 | 0 | BR-2 | int | `src/server/db/with-user-db.int.test.ts` | `withUserDb` sets `auth.uid()` to the verified user id, scoped to the transaction | red |
-| 1 | AC-1 | db | `supabase/tests/workspaces.test.sql` | `create_workspace` creates the workspace and an `owner` membership together | red |
-| 1 | AC-3 | db | `supabase/tests/workspaces.test.sql` | a second call returns the same workspace, still one membership | red |
-| 1 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | parallel calls for one user leave exactly one workspace (also in 2) | red |
-| 1 | AC-14 | db | `supabase/tests/workspaces.test.sql` | user B selects nothing of user A's rows in either table | red |
-| 1 | BR-1 | db | `supabase/tests/workspaces.test.sql` | deleting or demoting the only owner is rejected | red |
-| 1 | BR-2 | int | `src/db/schema/workspaces.int.test.ts` | Drizzle schema matches the database; no profile or credential table exists | red |
-| 1 | BR-3 | db | `supabase/tests/workspaces.test.sql` | the model accepts two memberships for one user and two members in one workspace | red |
-| 1 | RLS | db | `supabase/tests/workspaces.test.sql` | direct insert, update and delete are denied for `authenticated`; `anon` cannot execute `create_workspace`; definer functions have `search_path` set | red |
-| 2 | AC-1 | int | `src/features/workspaces/service.int.test.ts` | `AC-1: createWorkspace makes the user the owner of a new workspace` | red |
-| 2 | AC-2 | unit | `src/features/workspaces/rules.test.ts` | `AC-2: defaultWorkspaceName derives from the display name; falls back to "My workspace"; trimmed to 80` | red |
-| 2 | AC-2 | int | `src/features/workspaces/service.int.test.ts` | `AC-2: name and email are not stored in any public table` | red |
-| 2 | AC-3 | int | `src/features/workspaces/service.int.test.ts` | `AC-3: retry after a failed creation leaves one workspace` (failure injected inside the transaction) | red |
-| 2 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | `AC-4: parallel createWorkspace calls create one workspace` | red |
-| 2 | AC-6 | int | `src/features/workspaces/service.int.test.ts` | `AC-6: getMembership returns null for a user with no workspace, and nothing creates one` | red |
-| 2 | AC-13 | unit | `src/features/workspaces/rules.test.ts` | `AC-13: requirePermission returns forbidden for a role without the permission` (every role × permission) | red |
-| 2 | AC-14 | int | `src/features/workspaces/service.int.test.ts` | `AC-14: services never return another workspace's data, even if its id is passed` | red |
-| 2 | AC-15 | int | `src/features/workspaces/service.int.test.ts` | `AC-15: changing the Auth email keeps the same membership` | red |
-| 2 | input | unit | `src/features/workspaces/schemas.test.ts` | `createWorkspaceSchema` rejects empty, blank, over 80 and non-string names, and extra keys such as `workspaceId` | red |
-| 2 | BR-1 | unit | `src/features/workspaces/rules.test.ts` | `BR-1: owner has every permission` | red |
-| 2 | BR-3 | int | `src/features/workspaces/service.int.test.ts` | `BR-3: context is resolved through the membership; with two memberships the oldest is used` | red |
-| 2 | BR-4 | unit | `src/features/workspaces/rules.test.ts` | `BR-4: permission map equals the table in the ADR for owner, admin and viewer` | red |
-| 2 | BR-7 | unit | `src/features/workspaces/rules.test.ts` | `BR-7: permissions are derived from a role value only, never from metadata` (signature check) | red |
+| 1 | AC-1 | db | `supabase/tests/workspaces.test.sql` | `create_workspace` creates the workspace and an `owner` membership together | green |
+| 1 | AC-3 | db | `supabase/tests/workspaces.test.sql` | a second call returns the same workspace, still one membership | green |
+| 1 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | parallel calls for one user leave exactly one workspace (also in 2) | green |
+| 1 | AC-14 | db | `supabase/tests/workspaces.test.sql` | user B selects nothing of user A's rows in either table | green |
+| 1 | BR-1 | db | `supabase/tests/workspaces.test.sql` | deleting or demoting the only owner is rejected | green |
+| 1 | BR-2 | int | `src/db/schema/workspaces.int.test.ts` | Drizzle schema matches the database; no profile or credential table exists | green |
+| 1 | BR-3 | db | `supabase/tests/workspaces.test.sql` | the model accepts two memberships for one user and two members in one workspace | green |
+| 1 | RLS | db | `supabase/tests/workspaces.test.sql` | direct insert, update and delete are denied for `authenticated`; `anon` cannot execute `create_workspace`; definer functions have `search_path` set | green |
+| 2 | AC-1 | int | `src/features/workspaces/service.int.test.ts` | `AC-1: createWorkspace makes the user the owner of a new workspace` | green |
+| 2 | AC-2 | unit | `src/features/workspaces/rules.test.ts` | `AC-2: defaultWorkspaceName derives from the display name; falls back to "My workspace"; trimmed to 80` | green |
+| 2 | AC-2 | int | `src/features/workspaces/service.int.test.ts` | `AC-2: name and email are not stored in any public table` | green |
+| 2 | AC-3 | int | `src/features/workspaces/service.int.test.ts` | `AC-3: retry after a failed creation leaves one workspace` (failure injected inside the transaction) | green |
+| 2 | AC-4 | int | `src/features/workspaces/service.int.test.ts` | `AC-4: parallel createWorkspace calls create one workspace` | green |
+| 2 | AC-6 | int | `src/features/workspaces/service.int.test.ts` | `AC-6: getMembership returns null for a user with no workspace, and nothing creates one` | green |
+| 2 | AC-13 | unit | `src/features/workspaces/rules.test.ts` | `AC-13: requirePermission returns forbidden for a role without the permission` (every role × permission) | green |
+| 2 | AC-14 | int | `src/features/workspaces/service.int.test.ts` | `AC-14: services never return another workspace's data, even if its id is passed` | green |
+| 2 | AC-15 | int | `src/features/workspaces/service.int.test.ts` | `AC-15: changing the Auth email keeps the same membership` | green |
+| 2 | input | unit | `src/features/workspaces/schemas.test.ts` | `createWorkspaceSchema` rejects empty, blank, over 80 and non-string names, and extra keys such as `workspaceId` | green |
+| 2 | BR-1 | unit | `src/features/workspaces/rules.test.ts` | `BR-1: owner has every permission` | green |
+| 2 | BR-3 | int | `src/features/workspaces/service.int.test.ts` | `BR-3: context is resolved through the membership; with two memberships the oldest is used` | green |
+| 2 | BR-4 | unit | `src/features/workspaces/rules.test.ts` | `BR-4: permission map equals the table in the ADR for owner, admin and viewer` | green |
+| 2 | BR-7 | unit | `src/features/workspaces/rules.test.ts` | `BR-7: permissions are derived from a role value only, never from metadata` (signature check) | green |
 | 2 | BR-8 | docs | `src/features/workspaces/README.md` | glossary present; checked by `staff` at conformance, no test | n/a |
-| 3 | AC-1 | int | `src/features/onboarding/actions.int.test.ts` | `AC-1: createWorkspaceAction works with a session and no membership, and is atomic` | red |
-| 3 | AC-6 | int | `src/features/onboarding/service.int.test.ts` | `AC-6: getNextStep returns "workspace" without a membership and "done" with one` | red |
-| 3 | AC-5 | int | `src/app/auth/callback/route.int.test.ts` | `AC-5: a second sign-in keeps one user and one workspace and redirects into the app` | red |
-| 3 | AC-6 | int | `src/app/auth/callback/route.int.test.ts` | `AC-6: sign-in of a user with no workspace redirects to /onboarding and creates nothing` | red |
-| 3 | AC-7 | int | `src/app/auth/callback/route.int.test.ts` | `AC-7: callback with error=access_denied creates nothing and sets no session` | red |
-| 3 | AC-8 | int | `src/app/auth/callback/route.int.test.ts` | `AC-8: exchange failure redirects with a code and leaves no records or session` | red |
-| 3 | AC-9 | int | `src/features/authentication/actions.int.test.ts` | `AC-9: after signOutAction the old access token is rejected` | red |
-| 3 | AC-10 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-10: Ctx comes from the session; hostile workspaceId, role in input are ignored` | red |
-| 3 | AC-11 | int | `src/server/auth/session.int.test.ts` | `AC-11: none, expired, tampered and forged tokens return unauthenticated and no feature code runs` | red |
-| 3 | AC-12 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-12: getCtx returns no_membership; getSession still succeeds so creation and sign-out stay allowed` | red |
-| 3 | AC-13 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-13: forbidden and unauthenticated are different codes and statuses` | red |
-| 3 | AC-15 | int | `src/app/auth/callback/route.int.test.ts` | `AC-15: sign-in after an email change reaches the same workspace` | red |
-| 3 | BR-5 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-5: changing the role in the database changes the next request's Ctx` | red |
-| 3 | BR-7 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-7: a forged user_metadata role does not change the role` | red |
-| 3 | T-6 | unit | `src/features/authentication/schemas.test.ts` | `next` accepts `/a/b` only; rejects `//x`, `https://x`, `/\x`, encoded forms | red |
-| 3 | proxy | unit | `src/proxy.test.ts` | anonymous users are redirected on protected paths with a validated return path; proxy never queries the database | red |
-| 3 | arch | arch | `tests/architecture/*.test.mjs` | the amended rule allows a Route Handler in `src/app/auth/callback` and still rejects other new ones | red |
-| 3 | arch | arch | `tests/architecture/dependency-graph.test.mjs` | `onboarding` (L6) may import `workspaces` and `authentication`; they may not import it; `src/server/auth` imports no feature | red |
-| 4 | AC-12 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-12: an MCP call by a user with no workspace returns no_membership and no tool runs` | red |
-| 4 | AC-16 | int | `src/features/workspaces/mcp/mcp.int.test.ts` | `AC-16: after the OAuth flow, workspaces_get_context returns the same user's workspace and role as getCtx` | red |
-| 4 | AC-17 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-17: missing, invalid, signed-out and revoked tokens return 401 with the resource_metadata challenge and no tool runs` | red |
-| 4 | AC-18 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-18: a viewer calling a tool that needs workspace:manage gets forbidden` | red |
-| 4 | AC-14 | int | `src/features/workspaces/mcp/mcp.int.test.ts` | `AC-14: user B's token never returns A's data` | red |
-| 4 | T-18 | int | `src/app/api/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | red |
-| 4 | discovery | int | `src/app/api/mcp/discovery.int.test.ts` | metadata names this resource and the project's Auth issuer only | red |
-| 4 | T-17, T-19 | int | `src/features/authentication/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | red |
-| 5 | section 8 | unit | `src/server/observability/redaction.test.ts` | fields outside the allowlist, emails, names, workspace names and tokens are dropped | red |
-| 5 | section 8 | int | `src/server/observability/signals.int.test.ts` | each event in 8.1 is emitted with the expected properties on its path | red |
+| 3 | AC-1 | int | `src/features/onboarding/actions.int.test.ts` | `AC-1: createWorkspaceAction works with a session and no membership, and is atomic` | green |
+| 3 | AC-6 | int | `src/features/onboarding/service.int.test.ts` | `AC-6: getNextStep returns "workspace" without a membership and "done" with one` | green |
+| 3 | AC-5 | int | `src/app/auth/callback/route.int.test.ts` | `AC-5: a second sign-in keeps one user and one workspace and redirects into the app` | green |
+| 3 | AC-6 | int | `src/app/auth/callback/route.int.test.ts` | `AC-6: sign-in of a user with no workspace redirects to /onboarding and creates nothing` | green |
+| 3 | AC-7 | int | `src/app/auth/callback/route.int.test.ts` | `AC-7: callback with error=access_denied creates nothing and sets no session` | green |
+| 3 | AC-8 | int | `src/app/auth/callback/route.int.test.ts` | `AC-8: exchange failure redirects with a code and leaves no records or session` | green |
+| 3 | AC-9 | int | `src/features/authentication/actions.int.test.ts` | `AC-9: after signOutAction the old access token is rejected` | green |
+| 3 | AC-10 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-10: Ctx comes from the session; hostile workspaceId, role in input are ignored` | green |
+| 3 | AC-11 | int | `src/server/auth/session.int.test.ts` | `AC-11: none, expired, tampered and forged tokens return unauthenticated and no feature code runs` | green |
+| 3 | AC-12 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-12: getCtx returns no_membership; getSession still succeeds so creation and sign-out stay allowed` | green |
+| 3 | AC-13 | int | `src/features/workspaces/ctx.int.test.ts` | `AC-13: forbidden and unauthenticated are different codes and statuses` | green |
+| 3 | AC-15 | int | `src/app/auth/callback/route.int.test.ts` | `AC-15: sign-in after an email change reaches the same workspace` | green |
+| 3 | BR-5 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-5: changing the role in the database changes the next request's Ctx` | green |
+| 3 | BR-7 | int | `src/features/workspaces/ctx.int.test.ts` | `BR-7: a forged user_metadata role does not change the role` | green |
+| 3 | T-6 | unit | `src/features/authentication/schemas.test.ts` | `next` accepts `/a/b` only; rejects `//x`, `https://x`, `/\x`, encoded forms | green |
+| 3 | proxy | unit | `src/proxy.test.ts` | anonymous users are redirected on protected paths with a validated return path; proxy never queries the database | green |
+| 3 | arch | arch | `tests/architecture/*.test.mjs` | the amended rule allows a Route Handler in `src/app/auth/callback` and still rejects other new ones | green |
+| 3 | arch | arch | `tests/architecture/dependency-graph.test.mjs` | `onboarding` (L6) may import `workspaces` and `authentication`; they may not import it; `src/server/auth` imports no feature | green |
+| 4 | AC-12 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-12: an MCP call by a user with no workspace returns no_membership and no tool runs` | green |
+| 4 | AC-16 | int | `src/app/api/mcp/workspaces-get-context.int.test.ts` | `AC-16: after the OAuth flow, workspaces_get_context returns the same user's workspace and role as getCtx` | green |
+| 4 | AC-17 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-17: missing, invalid, signed-out and revoked tokens return 401 with the resource_metadata challenge and no tool runs` | green |
+| 4 | AC-18 | int | `src/app/api/mcp/auth.int.test.ts` | `AC-18: a viewer calling a tool that needs workspace:manage gets forbidden` | green |
+| 4 | AC-14 | int | `src/app/api/mcp/workspaces-get-context.int.test.ts` | `AC-14: user B's token never returns A's data` | green |
+| 4 | AC-12 | int | `src/app/api/mcp/workspaces-get-context.int.test.ts` | `AC-12: a user with no workspace gets the Finish setting up your workspace error` through the real tool | green |
+| 4 | AC-18 | int | `src/app/api/mcp/workspaces-get-context.int.test.ts` | `AC-18: a %s can call it and gets the permissions of that role` (owner, admin, viewer) | green |
+| 4 | P-3 | int | `src/app/api/mcp/workspaces-get-context.int.test.ts` | `P-3: workspaceId, role or memberId in the arguments is ignored` | green |
+| 4 | AC-16, AC-18, P-3, T-21 | unit | `src/features/workspaces/mcp.test.ts` | tool name, annotations, `workspace:read`, empty input that strips forged keys, description says it returns workspace/role/permissions, takes no input and marks the name as data | green |
+| 4 | T-18 | int | `src/app/api/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | green |
+| 4 | discovery | int | `src/app/api/mcp/discovery.int.test.ts` | metadata names this resource and the project's Auth issuer only | green |
+| 4 | T-17, T-19 | int | `src/features/authentication/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | green |
+| 5 | section 8 | unit | `src/server/mcp/signals.test.ts`, `src/server/observability/telemetry.test.ts` | generic MCP server signals (request, tool call, failure) are allowlisted and leak nothing; telemetry helpers never throw and never record error text | green |
+| 5 | section 8 | int | `src/features/authentication/signals.int.test.ts`, `src/app/auth/callback/signals.int.test.ts`, `src/features/workspaces/signals.int.test.ts`, `src/server/auth/signals.int.test.ts`, `src/app/api/mcp/signals.int.test.ts` | each event in 8.1 is emitted with the expected properties on its path; no email, name, workspace name, token or code in any signal | green |
 
 Every AC-1 to AC-18 and BR-1 to BR-8 appears above; BR-6 and BR-8 are covered by a config test and a docs check. Money is not touched. The AC → test name mapping will be enforced by `check:ac-coverage` once it exists; until then `qa` verifies it in its coverage checklist.
 

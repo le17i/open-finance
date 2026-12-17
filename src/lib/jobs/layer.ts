@@ -1,5 +1,5 @@
 import "server-only"
-import { type ZodType } from "zod"
+import { ZodObject, type ZodType } from "zod"
 import { err, ok, type Result } from "@/lib/result"
 import { type Logger } from "@/server/observability"
 
@@ -46,6 +46,15 @@ export function createJobsLayer(deps: {
 
   return {
     registerEvents(toAdd) {
+      // Every event is scoped to a workspace: fail at startup, before anything is registered.
+      for (const [name, schema] of Object.entries(toAdd)) {
+        if (
+          !(schema instanceof ZodObject) ||
+          !("workspaceId" in schema.shape)
+        ) {
+          throw new Error(`Event "${name}" must be an object with workspaceId`)
+        }
+      }
       for (const [name, schema] of Object.entries(toAdd)) {
         events.set(name, schema)
       }

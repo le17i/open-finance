@@ -6,7 +6,7 @@ model: opus
 
 # Write ADR
 
-Turn a technical idea into a **Draft ADR** that `staff` can implement once a human approves it. Use it for work with no product behavior: refactors, tool layers, the logger, CI and lint rules, dependency upgrades, performance or security hardening, architecture changes. For anything a user sees or does, use `/write-spec` instead. If the idea changes product behavior, say so and stop.
+Turn a technical idea into a **Draft ADR** that `staff` can implement once a human approves it. Use it for work with no product behavior: refactors, tool layers, the logger, CI and lint rules, dependency upgrades, performance or security hardening, architecture changes. For anything a user sees or does, use `/write-spec` instead. If the idea changes product behavior, say so and stop. If it is only a change to dev agents, skills, gates, tool permissions, model pins or the workflow, say so and stop: that is an Agent Record (`docs/agents/README.md`), not an ADR.
 
 Everything you write is in **English**, even if the user answers in another language. There is no spec: the ADR itself carries the problem, the goals and the requirements.
 

@@ -74,11 +74,12 @@ export function buildLoggerFactory(
     const bound = root.child({ context })
     const logger = {} as Logger
     for (const level of LOG_LEVELS) {
-      logger[level] = ({ action, actor, message, data }) => {
+      logger[level] = (call) => {
         // A logger never throws, even when a caller bypasses the types.
         try {
+          const { action, actor, message, data } = call
           const fields: Record<string, unknown> = {
-            action,
+            action: scrubText(String(action ?? "")),
             actor: safeActor(actor),
           }
           if (data !== undefined) fields.data = redact(data)

@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit is an advisory second reviewer (AGR-0001). It comments; it never
+# commits and is not a required check. Findings are triaged by the `staff` dev
+# agent through .github/workflows/coderabbit-fix-plan.yml.
+language: en-US
+early_access: false
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: true
+  path_filters:
+    - "!pnpm-lock.yaml"
+    - "!**/*.snap"
+    - "!docs/designs/**/artboards/**"
+  auto_review:
+    enabled: true
+    # The feature PR stays a draft for the whole feature and only holds the ADR.
+    drafts: false
+    auto_incremental_review: true
+    # Small PRs target feat/<feature> or another small PR, not only main.
+    base_branches:
+      - ".*"
+    ignore_title_keywords:
+      - "WIP"
+  path_instructions:
+    - path: "src/features/**/service.ts"
+      instructions: >-
+        Business logic lives here. Flag Drizzle or Supabase calls (they belong in
+        queries.ts), unvalidated input, money as float (must be integer minor units
+        plus a currency code), and filtering by ids from input instead of the session
+        workspace (ctx).
+    - path: "src/features/**/queries.ts"
+      instructions: >-
+        Drizzle only here. User queries must run under RLS through withUserDb.
+    - path: "{supabase/migrations/**,src/server/db/**}"
+      instructions: >-
+        Every table needs RLS enabled with a policy per operation. Flag destructive or
+        non-reversible migrations and missing indexes on workspace filters.
+    - path: "**/*.{test,spec}.{ts,tsx,mjs}"
+      instructions: >-
+        TDD: flag removed or weakened assertions, .skip, .only, todo, and tests that no
+        longer trace to an AC or BR id.
+    - path: "docs/adr/**"
+      instructions: >-
+        Accepted ADRs are immutable. Flag any edit to an Accepted ADR.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Flag unpinned third-party actions, broad permissions, secrets exposed to
+        untrusted PR code, and pull_request_target with a checkout of the PR head.
+    - path: "{.claude/**,docs/agents/**,docs/WORKFLOW.md}"
+      instructions: >-
+        Changes to dev agents, skills, gates or tool permissions need an Agent Record
+        (AGR), not an ADR. Flag new tool access without a recorded human approval.
+  # Dev agents own every commit: no bot-written code or tests.
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+  tools:
+    gitleaks:
+      enabled: true
+    semgrep:
+      enabled: true
+    eslint:
+      enabled: true
+    markdownlint:
+      enabled: false
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CLAUDE.md"
+      - "AGENTS.md"
+      - "docs/ARCHITECTURE.md"
+      - "docs/CONVENTIONS.md"
+      - "docs/DOMAIN.md"
+      - "docs/DESIGN_SYSTEM.md"
+      - "docs/ai/GLOSSARY.md"
+chat:
+  auto_reply: true
