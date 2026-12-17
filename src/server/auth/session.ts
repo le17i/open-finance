@@ -3,6 +3,11 @@ import { err, ok, type Result } from "@/lib/result"
 import type { createSupabaseServerClient } from "@/lib/supabase/server"
 import { createSupabaseStatelessClient } from "@/lib/supabase/stateless"
 import { withUserDb, type UserTx } from "@/server/db/with-user-db"
+import {
+  createLogger,
+  incrementCounter,
+  withSpan,
+} from "@/server/observability"
 
 /** The Supabase client of the current request (built by the entry point): web sessions. */
 export type CookieSource = {
@@ -24,6 +29,7 @@ export type AuthSession = {
 }
 
 const UNAUTHENTICATED = "Sign in to continue."
+const log = createLogger("auth.session")
 
 /** The user fields both sources read from Auth. */
 type AuthUser = NonNullable<
@@ -94,11 +100,35 @@ async function fromCookies(
 /**
  * Resolves the caller from the request's credentials. The user is verified
  * with the Auth server (`getUser`), never read from the cookie or token alone.
+ * A rejection is logged and counted (`auth.ctx.rejected`) without the token or the error text.
  *
  * @param source - The request's Supabase client (web) or the bearer token (MCP).
  * @returns The verified session, or `unauthenticated`. It never throws.
  */
 export async function getSession(
+  source: SessionSource
+): Promise<Result<AuthSession>> {
+  const channel = "bearerToken" in source ? "mcp" : "web"
+  return withSpan("auth.get_ctx", { channel }, async (span) => {
+    const result = await resolveSession(source)
+    if (!result.ok) {
+      span.setAttributes({ code: result.error.code })
+      log.warn({
+        action: "auth.ctx.rejected",
+        actor: { type: "system" },
+        message: "Request rejected: no valid session.",
+        data: { code: result.error.code, channel },
+      })
+      incrementCounter("auth_ctx_rejected_total", {
+        code: result.error.code,
+        channel,
+      })
+    }
+    return result
+  })
+}
+
+async function resolveSession(
   source: SessionSource
 ): Promise<Result<AuthSession>> {
   try {

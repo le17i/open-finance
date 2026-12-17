@@ -83,6 +83,10 @@ The code is never part of a redirect.
 |---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | yes | origin of the callback redirects |
 
+## Observability
+
+The callback route emits `authentication.signin.completed` (see `authentication`); `createWorkspaceAction` is observed in `workspaces.createWorkspace` (`workspaces.create_workspace` span, `workspace_create_total`). Onboarding adds no signal of its own. Dashboard: [docs/observability/workspaces.md](../../../docs/observability/workspaces.md).
+
 ## How to test
 
 ```bash

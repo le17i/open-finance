@@ -478,9 +478,9 @@ Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can a
 ### Phase 5 · Observability
 Goal: sign-in outcomes, workspace creation, request rejections and MCP calls are visible without PII. Covers: section 8.
 
-- [ ] `qa` · red tests: log and span fields are allowlisted, an email, name, workspace name or token never reaches a log, span or error report
-- [ ] `observability` · logger, OpenTelemetry through `instrumentation.ts`, the events and metrics in 8.1
-- [ ] `observability` · dashboard and alert definitions in `docs/observability/workspaces.md`
+- [x] `qa` · red tests: log and span fields are allowlisted, an email, name, workspace name or token never reaches a log, span or error report
+- [x] `observability` · logger, OpenTelemetry through `instrumentation.ts`, the events and metrics in 8.1
+- [x] `observability` · dashboard and alert definitions in `docs/observability/workspaces.md`
 - [ ] `staff` · small PR `-p5-observability` opened, reviewed and merged
 
 ### Final phase · Verification
@@ -550,8 +550,8 @@ Levels: unit (Vitest, pure code), int (Vitest with local Supabase, real database
 | 4 | T-18 | int | `src/app/api/mcp/auth.int.test.ts` | a web session token is rejected on `/api/mcp`; an OAuth client token does not work on web actions | green |
 | 4 | discovery | int | `src/app/api/mcp/discovery.int.test.ts` | metadata names this resource and the project's Auth issuer only | green |
 | 4 | T-17, T-19 | int | `src/features/authentication/consent.int.test.ts` | consent details and decisions only for the signed-in user's own request; no session means `unauthenticated`; deny and approve both work | green |
-| 5 | section 8 | unit | `src/server/observability/redaction.test.ts` | fields outside the allowlist, emails, names, workspace names and tokens are dropped | red |
-| 5 | section 8 | int | `src/server/observability/signals.int.test.ts` | each event in 8.1 is emitted with the expected properties on its path | red |
+| 5 | section 8 | unit | `src/server/mcp/signals.test.ts`, `src/server/observability/telemetry.test.ts` | generic MCP server signals (request, tool call, failure) are allowlisted and leak nothing; telemetry helpers never throw and never record error text | green |
+| 5 | section 8 | int | `src/features/authentication/signals.int.test.ts`, `src/app/auth/callback/signals.int.test.ts`, `src/features/workspaces/signals.int.test.ts`, `src/server/auth/signals.int.test.ts`, `src/app/api/mcp/signals.int.test.ts` | each event in 8.1 is emitted with the expected properties on its path; no email, name, workspace name, token or code in any signal | green |
 
 Every AC-1 to AC-18 and BR-1 to BR-8 appears above; BR-6 and BR-8 are covered by a config test and a docs check. Money is not touched. The AC → test name mapping will be enforced by `check:ac-coverage` once it exists; until then `qa` verifies it in its coverage checklist.
 

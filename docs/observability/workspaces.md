@@ -1,0 +1,61 @@
+# Observability: auth and workspaces
+
+Source: ADR-0001 section 8. Logger and layer: ADR-0002. Nothing here carries personal data: people and things are identified by id only. This feature has no product screen, so there is no browser signal.
+
+**Status of the backend.** Code uses the OpenTelemetry API only (`src/server/observability/telemetry.ts`); without an SDK registered, spans and metrics are no-ops and only the JSON logs are emitted. Choosing and wiring the SDK and exporter (`instrumentation.ts`) belongs to the platform ADR. **The error tracker is still open question 3** of ADR-0001: until it is decided, errors go to the structured log at `error` level (`workspaces.workspace.failed`, `mcp.tool.failed`).
+
+**ADR-0002 field mapping.** The ADR's `event` is the log's `action`; `userId` is `actor.id` (`actor.type = "user"`); the rest of the allowed fields (`workspaceId`, `memberId`, `role`, `code`, `outcome`, `hasWorkspace`, `clientId`, `durationMs`, `tool`, plus `decision`, `permission`, `channel`) are keys of `data`. Every line also has `traceId` and `spanId`.
+
+## Flow
+
+```mermaid
+flowchart LR
+  A[signInWithGoogleAction] -->|span signin_start, log started| P[Google]
+  P --> C[GET /auth/callback]
+  C -->|span signin_callback, log completed, auth_signin_total, duration| R[redirect]
+  S[getSession] -->|span auth.get_ctx, log+count on rejection| X[getCtx]
+  X -->|span auth.get_ctx, log+count no_membership| W[createWorkspace]
+  W -->|span create_workspace, log created/reused/failed, counters, duration| DB[(Postgres)]
+  M[POST /api/mcp] -->|span mcp.request, mcp_requests_total| T[tool call]
+  T -->|span mcp.tool, log tool.called, mcp_tool_calls_total, duration| H[handler]
+  M -->|auth.permission.denied| T
+```
+
+## Signals
+
+| Surface | Log (`action`, level) | Span | Metrics |
+|---|---|---|---|
+| `signInWithGoogleAction` | `authentication.signin.started`, info | `authentication.signin_start` | `auth_signin_started_total` |
+| `GET /auth/callback` | `authentication.signin.completed`, info (`outcome`, `hasWorkspace`) | `authentication.signin_callback` | `auth_signin_total{outcome,has_workspace}`, `auth_signin_duration_ms{outcome}` |
+| `signOutAction` | `authentication.signout.completed`, info | `authentication.signout` | `auth_signout_total` |
+| `createWorkspace` | `workspaces.workspace.created` / `.reused`, info; `.failed`, error | `workspaces.create_workspace` | `workspaces_created_total`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}` |
+| `getSession`, `getCtx` | `auth.ctx.rejected`, warn (`code`, `channel`) | `auth.get_ctx` | `auth_ctx_rejected_total{code,channel}` |
+| permission check (MCP) | `auth.permission.denied`, warn (`role`, `permission`, `workspaceId`, `memberId`, `channel`) | none | `auth_permission_denied_total{channel}` |
+| consent decision | `oauth.consent.decided`, info (`decision`, `clientId`) | `oauth.consent` | `oauth_consent_total{decision}` |
+| MCP request | `mcp.request.rejected`, warn (`code`) | `mcp.request` | `mcp_requests_total{outcome}` |
+| MCP tool call | `mcp.tool.called`, info or warn; `mcp.tool.failed`, error | `mcp.<tool>` | `mcp_tool_calls_total{tool,outcome,code}`, `mcp_tool_duration_ms{tool}` |
+
+## Product metrics (8.2)
+
+- **A: onboarding completion.** Share of users with `authentication.signin.completed{hasWorkspace=false}` that have a `workspaces.workspace.created` within 1 hour, over all users with the first event. Join on `actor.id` in a log query (target at least 90% in the first 30 days).
+- **B: cross-workspace reads, target 0.** Not measurable at runtime (a leak would not be logged). It is a release gate: pgTAP and integration isolation tests (T-1, AC-14, P-1 to P-3) in CI and in the audit. The trend of `auth_ctx_rejected_total` and `auth_permission_denied_total` is only a proxy.
+
+## Dashboard: Auth and workspaces (8.4)
+
+Panels: sign-ins by `outcome` and `has_workspace`; workspaces created per day and metric A; rejections by `code` and `channel`; consent decisions; MCP requests by `outcome`; p50 and p95 of `auth_signin_duration_ms`, `workspace_create_duration_ms` and `mcp_tool_duration_ms`.
+
+## Alerts (8.3)
+
+| Alert | Condition | Severity | Runbook |
+|---|---|---|---|
+| Workspace creation failures | `workspace_create_total{outcome="failed"}` above 2% of attempts, at least 5 events, 15 min | high | `create_workspace` errors in Postgres logs; recent migrations; connection pool |
+| Sign-in provider errors | `outcome="provider_error"` above 20% of `auth_signin_total`, at least 10 events, 15 min | medium | Supabase Auth and Google status; redirect URL and Google client config |
+| Onboarding drop-off | metric A below 90% over 7 days, at least 20 new users | medium | onboarding errors, `workspace_create_total` failures, redirect to `/onboarding` |
+| Rejection spike | `auth_ctx_rejected_total{code="unauthenticated"}` above 5 times the 7-day hourly median, 30 min | medium | token or cookie bug, a client sending bad tokens, or an attack |
+| MCP OAuth failures | `mcp_requests_total{outcome="unauthenticated"}` above 50%, at least 20 calls, 30 min | medium | OAuth server config, signing keys, consent page, metadata URL |
+
+## Privacy checks (8.5)
+
+- Logs go through the redacting logger; span and metric attributes are allowlisted. Metric attributes are low cardinality and never an id.
+- Never captured: email, display name, workspace name, tokens, cookies, authorization codes, the raw callback URL, `next`, the client name, the redirect URI, tool arguments, thrown error text.
+- Proved by the `signals*.test.ts` files (see ADR-0001 section 7, Phase 5), which assert allowlisted keys and search every captured signal for hostile values.
