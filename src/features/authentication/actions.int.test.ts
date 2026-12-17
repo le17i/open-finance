@@ -18,7 +18,15 @@
  *   does, `redirect` throws). Supabase Auth and the database are real; the
  *   OAuth start builds its URL locally, so Google is never called.
  */
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import {
   clientWithCookies,
   cookiesFor,
@@ -30,9 +38,11 @@ import { createTestUser, signInTestUser } from "@tests/helpers/users"
 import { getSession } from "@/server/auth"
 
 const jar = new Map<string, string>()
-const setCookie = vi.fn((name: string, value: string) => {
-  jar.set(name, value)
-})
+const setCookie = vi.fn(
+  (name: string, value: string, _options?: Record<string, unknown>) => {
+    jar.set(name, value)
+  }
+)
 const redirect = vi.fn((url: string) => {
   throw new RedirectSignal(url)
 })
@@ -139,8 +149,8 @@ describe("signOutAction", () => {
 })
 
 describe("signInWithGoogleAction", () => {
-  it("AC-5: takes no input", () => {
-    expect(signInWithGoogleAction).toHaveLength(0)
+  it("AC-5: takes one optional input, the return path next", () => {
+    expect(signInWithGoogleAction).toHaveLength(1)
   })
 
   it("AC-5: redirects to the Auth authorize URL for Google with the callback as redirect_to", async () => {
@@ -170,5 +180,89 @@ describe("signInWithGoogleAction", () => {
     await run(signInWithGoogleAction)
     const authCookies = [...jar.keys()].filter((n) => !/code-verifier/.test(n))
     expect(authCookies).toEqual([])
+  })
+
+  describe("return path (F-01)", () => {
+    const NEXT = "of-next"
+    const CONSENT = "/oauth/consent?authorization_id=abc"
+    const nextCalls = () => setCookie.mock.calls.filter(([n]) => n === NEXT)
+
+    afterEach(() => {
+      vi.unstubAllEnvs()
+    })
+
+    it.each([
+      ["a plain path", "/reports"],
+      ["a path with a query", CONSENT],
+    ])(
+      "AC-5: %s is stored in the short-lived of-next cookie before the redirect",
+      async (_label, next) => {
+        const { redirectedTo } = await run(() => signInWithGoogleAction(next))
+        expect(redirectedTo).toBeDefined()
+        expect(nextCalls()).toHaveLength(1)
+        expect(nextCalls()[0][1]).toBe(next)
+        expect(nextCalls()[0][2]).toMatchObject({
+          httpOnly: true,
+          sameSite: "lax",
+          path: "/auth",
+          maxAge: 600,
+        })
+      }
+    )
+
+    it("AC-5: the cookie is not secure outside production and secure in production", async () => {
+      vi.stubEnv("NODE_ENV", "development")
+      await run(() => signInWithGoogleAction("/reports"))
+      expect(nextCalls()[0][2]?.secure).toBeFalsy()
+
+      setCookie.mockClear()
+      vi.stubEnv("NODE_ENV", "production")
+      await run(() => signInWithGoogleAction("/reports"))
+      expect(nextCalls()[0][2]?.secure).toBe(true)
+    })
+
+    it("AC-5: next never reaches the provider URL (redirect_to stays the plain callback)", async () => {
+      const { redirectedTo } = await run(() => signInWithGoogleAction(CONSENT))
+      const url = new URL(redirectedTo as string)
+      expect(url.searchParams.get("redirect_to")).toBe(
+        `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`
+      )
+      expect(redirectedTo).not.toContain("consent")
+      expect(redirectedTo).not.toContain("authorization_id")
+    })
+
+    it.each([
+      ["no next", undefined],
+      ["an empty string", ""],
+      ["a protocol-relative URL", "//evil.test/x"],
+      ["a backslash trick", "/\\evil.test"],
+      ["an encoded slash", "/%2Fevil.test"],
+      ["an encoded backslash", "/%5Cevil.test"],
+      ["an absolute URL", "https://evil.test/x"],
+      ["a path without a leading slash", "evil.test"],
+      ["a control character", "/a\r\nSet-Cookie: x=1"],
+    ])(
+      "AC-5: %s sets no cookie and sign-in still starts (T-6)",
+      async (_label, next) => {
+        const { result, redirectedTo } = await run(() =>
+          signInWithGoogleAction(next)
+        )
+        expect(result).toBeUndefined()
+        expect(redirectedTo).toBeDefined()
+        expect(new URL(redirectedTo as string).pathname).toBe(
+          "/auth/v1/authorize"
+        )
+        expect(nextCalls()).toEqual([])
+        expect(jar.has(NEXT)).toBe(false)
+      }
+    )
+
+    it("AC-5: a non-string next is ignored", async () => {
+      const { redirectedTo } = await run(() =>
+        signInWithGoogleAction({ a: 1 } as unknown as string)
+      )
+      expect(redirectedTo).toBeDefined()
+      expect(nextCalls()).toEqual([])
+    })
   })
 })

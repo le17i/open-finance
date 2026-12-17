@@ -44,8 +44,21 @@ const jar = new Map<string, string>()
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     getAll: () => [...jar].map(([name, value]) => ({ name, value })),
-    set: (name: string, value: string) => {
-      jar.set(name, value)
+    get: (name: string) =>
+      jar.has(name) ? { name, value: jar.get(name) } : undefined,
+    set: (
+      name: string | { name: string; value: string },
+      value?: string,
+      options?: { maxAge?: number }
+    ) => {
+      const n = typeof name === "string" ? name : name.name
+      const v = typeof name === "string" ? (value ?? "") : name.value
+      // Clearing is a set with an empty value or maxAge 0, or a delete.
+      if (v === "" || options?.maxAge === 0) jar.delete(n)
+      else jar.set(n, v)
+    },
+    delete: (name: string | { name: string }) => {
+      jar.delete(typeof name === "string" ? name : name.name)
     },
   }),
 }))
@@ -302,5 +315,103 @@ describe("GET /auth/callback", () => {
     const cookies = [...jar].map(([name, value]) => ({ name, value }))
     const session = await getSession({ supabase: clientWithCookies(cookies) })
     expect(session).toMatchObject({ ok: true, data: { userId: user.id } })
+  })
+
+  describe("return path cookie (F-01)", () => {
+    const NEXT = "of-next"
+    const CONSENT = "/oauth/consent?authorization_id=abc"
+
+    it("AC-5: the of-next cookie is where a user with a workspace lands, and it is cleared", async () => {
+      const { user, code } = await userReturningFromGoogle()
+      await withWorkspace(user)
+      jar.set(NEXT, CONSENT)
+
+      expect(target(await callback({ code }))).toBe(CONSENT)
+      expect(jar.has(NEXT)).toBe(false)
+    })
+
+    it("AC-5: a valid next in the query wins over the cookie, and the cookie is still cleared", async () => {
+      const { user, code } = await userReturningFromGoogle()
+      await withWorkspace(user)
+      jar.set(NEXT, CONSENT)
+
+      expect(target(await callback({ code, next: "/reports" }))).toBe(
+        "/reports"
+      )
+      expect(jar.has(NEXT)).toBe(false)
+    })
+
+    it("AC-5: an invalid next in the query falls back to a valid cookie", async () => {
+      const { user, code } = await userReturningFromGoogle()
+      await withWorkspace(user)
+      jar.set(NEXT, CONSENT)
+
+      expect(target(await callback({ code, next: "//evil.test/x" }))).toBe(
+        CONSENT
+      )
+    })
+
+    it.each([
+      ["a protocol-relative URL", "//evil.test/x"],
+      ["a backslash trick", "/\\evil.test"],
+      ["an encoded slash", "/%2fevil.test"],
+      ["an encoded backslash", "/%5cevil.test"],
+      ["an absolute URL", "https://evil.test/x"],
+      ["a path without a leading slash", "evil.test"],
+      ["a control character", "/a\r\nSet-Cookie: x=1"],
+      ["an empty value", ""],
+    ])(
+      "AC-5: %s in the cookie falls back to / and never leaves the site (T-6, P-6)",
+      async (_label, value) => {
+        const { user, code } = await userReturningFromGoogle()
+        await withWorkspace(user)
+        jar.set(NEXT, value)
+
+        const response = await callback({ code })
+
+        expect(target(response)).toBe("/")
+        expect(response.headers.get("location")).not.toContain("evil")
+        expect(jar.has(NEXT)).toBe(false)
+      }
+    )
+
+    it("AC-6: a user with no workspace goes to /onboarding even with the cookie, and it is cleared", async () => {
+      const { code } = await userReturningFromGoogle()
+      jar.set(NEXT, CONSENT)
+
+      expect(target(await callback({ code }))).toBe("/onboarding")
+      expect(jar.has(NEXT)).toBe(false)
+    })
+
+    it("AC-5: without the cookie or the query the user lands on /", async () => {
+      const { user, code } = await userReturningFromGoogle()
+      await withWorkspace(user)
+      expect(target(await callback({ code }))).toBe("/")
+    })
+
+    it("AC-7: the cookie is cleared when the user cancels at the provider", async () => {
+      jar.set(NEXT, CONSENT)
+      expect(target(await callback({ error: "access_denied" }))).toBe(
+        "/?auth_error=access_denied"
+      )
+      expect(jar.has(NEXT)).toBe(false)
+    })
+
+    it.each<[string, Provider | undefined, Record<string, string>]>([
+      ["Auth rejects the code", undefined, { code: "bad" }],
+      ["the exchange throws", { kind: "throws" }, { code: "bad" }],
+      ["there is no code", undefined, {}],
+    ])(
+      "AC-8: the cookie is cleared and not followed when %s",
+      async (_label, outcome, query) => {
+        if (outcome && query.code) provider.set(query.code, outcome)
+        jar.set(NEXT, CONSENT)
+
+        const response = await callback(query)
+
+        expect(target(response)).toBe("/?auth_error=auth_unavailable")
+        expect(jar.has(NEXT)).toBe(false)
+      }
+    )
   })
 })

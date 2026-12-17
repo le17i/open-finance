@@ -24,7 +24,10 @@ const log = createLogger("authentication.actions")
  *
  * @returns `auth_unavailable` when Auth cannot start the flow; otherwise it redirects.
  */
-export async function signInWithGoogleAction(): Promise<Result<null>> {
+export async function signInWithGoogleAction(
+  // Stub: the return path is not stored yet (F-01).
+  _next?: string
+): Promise<Result<null>> {
   const supabase = await createSupabaseServerClient()
   const { data, error } = await withSpan(
     "authentication.signin_start",
