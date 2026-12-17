@@ -19,6 +19,14 @@ describe("negotiateLocale", () => {
     expect(negotiateLocale("*")).toBe("en-US")
   })
 
+  it("AC-26: the quality parameter name is case-insensitive", () => {
+    expect(negotiateLocale("pt-BR;Q=1,en;q=0.5")).toBe("pt-BR")
+    expect(negotiateLocale("pt-BR;Q=0.8,en;Q=0.9")).toBe("en-US")
+    expect(negotiateLocale("pt-BR;Q=0.8,en;q=0.9")).toBe(
+      negotiateLocale("pt-BR;q=0.8,en;q=0.9")
+    )
+  })
+
   it("AC-26: pt wins only when ranked above every en tag", () => {
     expect(negotiateLocale("en-US,pt-BR;q=0.9")).toBe("en-US")
     expect(negotiateLocale("pt-BR;q=0.8,en;q=0.9")).toBe("en-US")
