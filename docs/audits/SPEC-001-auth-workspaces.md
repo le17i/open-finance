@@ -45,6 +45,7 @@ Owner is the agent that should fix it. Each fix needs a red test from `qa` first
 - Fix: add `headers()` in `next.config.ts` (CSP with `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS in production) and `poweredByHeader: false`. Must land before the consent screen ships.
 - Test qa must create: an integration test that requests `/` and `/oauth/consent` and asserts the headers.
 - Owner: backend (platform), then frontend for the CSP nonce wiring.
+- Status: fixed in feat/spec-001-auth-workspaces-p7-security-headers (headers and `poweredByHeader: false`; the CSP keeps `'unsafe-inline'` until the frontend adds a nonce).
 
 **F-03 · Medium · OpenTelemetry SDK and `instrumentation.ts` are not delivered, but the ADR to-do is checked**
 - Part: review (ADR conformance, observability)
