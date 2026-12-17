@@ -328,5 +328,77 @@ select is((select w.name from public.workspaces w
             where m.user_id = '00000000-0000-0000-0000-0000000000d4'), 'Padded name',
   'the padded name is stored trimmed of spaces and tabs');
 
+-- OAuth client tokens are blocked from the workspace Data API and RPC --------
+-- Supabase OAuth access tokens carry a client_id claim (web tokens never do).
+-- E is a member; F has no membership. Empty client_id counts as absent.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000e5', 'qa-e@example.test'),
+  ('00000000-0000-0000-0000-0000000000f6', 'qa-f@example.test');
+with ws as (
+  insert into public.workspaces (name) values ('OAuth fixture') returning id
+)
+insert into public.workspace_members (workspace_id, user_id, role)
+  select id, '00000000-0000-0000-0000-0000000000e5', 'owner' from ws;
+
+-- E with a web claim set (no client_id): sees own rows, as before
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_visible('public.workspaces'), 1::bigint,
+  'OAuth: claims without client_id read the member''s workspace');
+select is(public.qa_visible('public.workspace_members'), 1::bigint,
+  'OAuth: claims without client_id read the member''s membership');
+
+-- E with an empty client_id: same as absent
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated","client_id":""}', true);
+select is(public.qa_visible('public.workspaces'), 1::bigint,
+  'OAuth: an empty client_id counts as absent for workspaces');
+select is(public.qa_visible('public.workspace_members'), 1::bigint,
+  'OAuth: an empty client_id counts as absent for workspace_members');
+
+-- E with a client_id: sees nothing although a member
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000e5","role":"authenticated","client_id":"11111111-1111-1111-1111-111111111111"}', true);
+select is(public.qa_visible('public.workspaces'), 0::bigint,
+  'OAuth: a client_id token sees no workspaces even for a member');
+select is(public.qa_visible('public.workspace_members'), 0::bigint,
+  'OAuth: a client_id token sees no memberships even for a member');
+select is(public.qa_sqlstate($q$select * from public.create_workspace('Via OAuth')$q$), '42501',
+  'OAuth: create_workspace with a client_id token raises 42501 for a member');
+reset role;
+
+-- F (no membership) with a client_id: create_workspace denied, nothing written
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000f6","role":"authenticated","client_id":"11111111-1111-1111-1111-111111111111"}', true);
+set local role authenticated;
+select is(public.qa_sqlstate($q$select * from public.create_workspace('Via OAuth')$q$), '42501',
+  'OAuth: create_workspace with a client_id token raises 42501 for a user with no membership');
+reset role;
+select is((select count(*)::int from public.workspace_members
+            where user_id = '00000000-0000-0000-0000-0000000000f6'), 0,
+  'OAuth: the denied create_workspace wrote no membership');
+select is((select count(*)::int from public.workspaces where name = 'Via OAuth'), 0,
+  'OAuth: the denied create_workspace wrote no workspace');
+
+-- F with an empty client_id: create_workspace works as for a web session
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000f6","role":"authenticated","client_id":""}', true);
+set local role authenticated;
+select is(public.qa_sqlstate($q$select * from public.create_workspace('Empty client id')$q$), '00000',
+  'OAuth: an empty client_id counts as absent for create_workspace');
+reset role;
+
+-- F with no client_id claim at all: the web path still works (idempotent)
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000f6","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_sqlstate($q$select * from public.create_workspace('Web again')$q$), '00000',
+  'OAuth: claims without client_id can still call create_workspace');
+reset role;
+select is((select count(*)::int from public.workspace_members
+            where user_id = '00000000-0000-0000-0000-0000000000f6'), 1,
+  'OAuth: the web path created exactly one membership');
+
 select * from finish();
 rollback;
