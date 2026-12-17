@@ -14,11 +14,14 @@ import {
   findWorkspaceContext,
   findWorkspaceSettings,
   insertWorkspaceForUser,
+  lockWorkspaceCurrency,
+  setWorkspaceCurrency,
 } from "./queries"
-import { can } from "./rules"
+import { can, requirePermission } from "./rules"
 import {
   createWorkspaceSchema,
   permissionSchema,
+  updateDefaultCurrencySchema,
   type CreatedWorkspace,
   type Membership,
   type WorkspaceContext,
@@ -162,6 +165,78 @@ export async function getWorkspaceSettings(
   const row = await ctx.db((tx) => findWorkspaceSettings(tx, ctx.workspaceId))
   if (!row) throw new Error("Workspace settings not found")
   return row
+}
+
+/** Outcomes of a default currency change, as span attribute and metric label. */
+type CurrencyUpdateOutcome = "ok" | "forbidden" | "invalid_input"
+
+/**
+ * Changes the default currency of the caller's workspace (ADR-0003, Phase 2). Owners and admins
+ * only (`workspace:settings`); only `ctx.workspaceId` is written and no amount is touched (BR-3).
+ *
+ * @param ctx - The caller's context; the workspace comes from here, never from input (BR-6).
+ * @param input - `{ currency }`, validated with the strict `updateDefaultCurrencySchema`.
+ * @returns The new settings (the same value again is a no-op success, BR-4), or `invalid_input` / `forbidden`.
+ */
+export async function updateDefaultCurrency(
+  ctx: Ctx,
+  input: unknown
+): Promise<Result<WorkspaceSettings>> {
+  const actor = { type: "user", id: ctx.userId } as const
+  const workspaceId = ctx.workspaceId
+  const started = performance.now()
+  return withSpan("workspaces.update_default_currency", {}, async (span) => {
+    const finish = (outcome: CurrencyUpdateOutcome) => {
+      span.setAttributes({ outcome })
+      incrementCounter("workspace_currency_update_total", { outcome })
+      recordDuration(
+        "workspace_currency_update_duration_ms",
+        performance.now() - started,
+        { outcome }
+      )
+    }
+    const reject = (code: "forbidden" | "invalid_input", message: string) => {
+      finish(code)
+      // Only the code: the rejected input is never logged (T-17).
+      log.warn({
+        action: "workspaces.default_currency.rejected",
+        actor,
+        message: "Default currency change rejected.",
+        data: { workspaceId, code },
+      })
+      return err<WorkspaceSettings>(code, message)
+    }
+
+    const parsed = updateDefaultCurrencySchema.safeParse(input)
+    if (!parsed.success) return reject("invalid_input", "Invalid currency.")
+    if (!requirePermission(ctx.role, "workspace:settings").ok) {
+      return reject("forbidden", "Your role does not allow this action.")
+    }
+    const to = parsed.data.currency
+
+    // Lock, compare and write in one transaction, so concurrent changes serialise (BR-4).
+    const change = await ctx.db(async (tx) => {
+      const from = await lockWorkspaceCurrency(tx, workspaceId)
+      if (from === null) return null
+      if (from === to) return { from, changed: false }
+      const rows = await setWorkspaceCurrency(tx, workspaceId, to)
+      return rows === 1 ? { from, changed: true } : null
+    })
+    // RLS refused the row: the role in the database is not owner or admin any more.
+    if (!change)
+      return reject("forbidden", "Your role does not allow this action.")
+
+    finish("ok")
+    if (change.changed) {
+      log.info({
+        action: "workspaces.default_currency.changed",
+        actor,
+        message: "Default currency changed.",
+        data: { workspaceId, from: change.from, to, role: ctx.role },
+      })
+    }
+    return ok({ defaultCurrency: to })
+  })
 }
 
 /**
