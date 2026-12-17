@@ -20,7 +20,7 @@ import type { McpTool } from "./types"
 /** What the route passes in; the server itself knows no feature. */
 export type McpHandlerOptions<TCtx, TPermission extends string> = {
   tools: readonly McpTool<TCtx, TPermission>[]
-  /** Verifies the bearer token and builds the context. Errors: `unauthenticated`, `no_membership`. */
+  /** Verifies the bearer token and builds the context. Errors: `unauthenticated`, `no_membership`. A throw is answered with a fixed 500. */
   authenticate: (request: Request) => Promise<Result<TCtx>>
   /** Checks the context's role against a tool's permission. Error: `forbidden`. */
   authorize: (ctx: TCtx, permission: TPermission) => Result<null>
@@ -38,6 +38,11 @@ export type McpHandlerOptions<TCtx, TPermission extends string> = {
 const UNAUTHORIZED_BODY = JSON.stringify({
   error: "unauthorized",
   error_description: "A valid access token is required.",
+})
+/** The 500 body is fixed too: a storage failure never leaks its text or looks like a sign-in problem. */
+const INTERNAL_ERROR_BODY = JSON.stringify({
+  error: "internal_error",
+  error_description: "Something went wrong. Try again later.",
 })
 const log = createLogger("mcp.server")
 const INTERNAL_ERROR = "Something went wrong. Try again later."
@@ -90,6 +95,12 @@ export function createMcpHandler<TCtx, TPermission extends string>(
         "content-type": "application/json",
         "www-authenticate": `Bearer resource_metadata="${resourceMetadataUrl}"`,
       },
+    })
+
+  const internalError = () =>
+    new Response(INTERNAL_ERROR_BODY, {
+      status: 500,
+      headers: { "content-type": "application/json" },
     })
 
   // Guards in order, then the handler. Throws only when the handler throws.
@@ -233,10 +244,16 @@ export function createMcpHandler<TCtx, TPermission extends string>(
       try {
         access = await authenticate(request)
       } catch {
-        access = {
-          ok: false,
-          error: { code: "unauthenticated", message: "Sign in to continue." },
-        }
+        // A throw is a server failure (for example storage), not a bad token: no 401 challenge.
+        // The error text is never logged or returned.
+        tracked.outcome = "internal_error"
+        log.error({
+          action: "mcp.request.failed",
+          actor: { type: "mcp" },
+          message: "MCP request failed while authenticating.",
+          data: { code: "internal_error" },
+        })
+        return finish(internalError())
       }
       if (!access.ok && access.error.code === "unauthenticated") {
         tracked.outcome = "unauthenticated"
