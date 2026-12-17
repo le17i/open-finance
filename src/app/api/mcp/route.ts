@@ -55,6 +55,10 @@ function buildHandler() {
       }
       return allowed
     },
+    answerAuthenticated: (request) =>
+      request.method === "GET"
+        ? new Response(null, { status: 405, headers: { allow: "POST" } })
+        : undefined,
     describeCaller: (ctx) => ({ userId: ctx.userId, clientId: ctx.clientId }),
     resourceMetadataUrl: `${env.NEXT_PUBLIC_SITE_URL}/api/mcp/oauth-protected-resource`,
     serverInfo: { name: "open-finance", version: "1.0.0" },
@@ -72,22 +76,11 @@ function handle(request: Request): Promise<Response> {
 export const POST = handle
 
 /**
- * The stateless server opens no stream, so GET answers 405 and never reaches the
- * transport. The caller is authenticated first: a missing or invalid token (or a
- * storage failure) goes through the handler and keeps its 401 or 500 answer.
+ * The stateless server opens no stream, so an authenticated GET answers 405 and
+ * never reaches the transport. The handler authenticates once, so a missing token
+ * keeps its 401 challenge and a storage failure its fixed 500.
  */
-export async function GET(request: Request): Promise<Response> {
-  let access: Result<Ctx> | undefined
-  try {
-    access = await authenticate(request)
-  } catch {
-    // The handler repeats the call and answers the failure in one place.
-  }
-  if (!access || (!access.ok && access.error.code === "unauthenticated")) {
-    return handle(request)
-  }
-  return new Response(null, { status: 405, headers: { allow: "POST" } })
-}
+export const GET = handle
 
 /** Not used by the stateless server; the transport answers. */
 export const DELETE = handle
