@@ -28,25 +28,48 @@ import { proxy } from "@/proxy"
 
 const SITE = "http://localhost:3000"
 const CONSENT = "/oauth/consent?authorization_id=abc"
+// The browser's cookie jar and the path each cookie was set with. A request carries only
+// the cookies whose path covers the page it is made on (`requestPath`).
 const jar = new Map<string, string>()
+const paths = new Map<string, string>()
+let requestPath = "/"
+const visible = (name: string) => {
+  const path = paths.get(name) ?? "/"
+  return path === "/" || requestPath.startsWith(`${path}/`)
+}
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
-    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+    getAll: () =>
+      [...jar]
+        .filter(([name]) => visible(name))
+        .map(([name, value]) => ({ name, value })),
     get: (name: string) =>
-      jar.has(name) ? { name, value: jar.get(name) } : undefined,
+      jar.has(name) && visible(name)
+        ? { name, value: jar.get(name) }
+        : undefined,
     set: (
-      name: string | { name: string; value: string },
+      name: string | { name: string; value: string; path?: string },
       value?: string,
-      options?: { maxAge?: number }
+      options?: { maxAge?: number; path?: string }
     ) => {
       const n = typeof name === "string" ? name : name.name
       const v = typeof name === "string" ? (value ?? "") : name.value
-      if (v === "" || options?.maxAge === 0) jar.delete(n)
-      else jar.set(n, v)
+      if (v === "" || options?.maxAge === 0) {
+        jar.delete(n)
+        paths.delete(n)
+      } else {
+        jar.set(n, v)
+        paths.set(
+          n,
+          (typeof name === "string" ? options?.path : name.path) ?? "/"
+        )
+      }
     },
     delete: (name: string | { name: string }) => {
-      jar.delete(typeof name === "string" ? name : name.name)
+      const n = typeof name === "string" ? name : name.name
+      jar.delete(n)
+      paths.delete(n)
     },
   }),
 }))
@@ -95,6 +118,8 @@ import { GET } from "./route"
 afterAll(closeAll)
 beforeEach(() => {
   jar.clear()
+  paths.clear()
+  requestPath = "/"
   sessions.clear()
 })
 
@@ -123,6 +148,7 @@ async function nextFromProxy(path: string): Promise<string | null> {
 
 /** Starts sign-in with the proxy's `next` and returns the provider URL. */
 async function startSignIn(next: string | null): Promise<string> {
+  requestPath = "/sign-in" // the cookie on Path=/auth is not sent here
   try {
     await signInWithGoogleAction(next ?? undefined)
   } catch (e) {
@@ -133,6 +159,7 @@ async function startSignIn(next: string | null): Promise<string> {
 }
 
 async function callback(code: string): Promise<URL> {
+  requestPath = "/auth/callback"
   const url = new URL("/auth/callback", SITE)
   url.searchParams.set("code", code)
   const response = await GET(new Request(url))

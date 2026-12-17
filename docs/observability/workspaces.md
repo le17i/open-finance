@@ -32,7 +32,7 @@ flowchart LR
 | `getSession`, `getCtx` | `auth.ctx.rejected`, warn (`code`, `channel`) | `auth.get_ctx` | `auth_ctx_rejected_total{code,channel}` |
 | permission check (MCP) | `auth.permission.denied`, warn (`role`, `permission`, `workspaceId`, `memberId`, `channel`) | none | `auth_permission_denied_total{channel}` |
 | consent decision | `oauth.consent.decided`, info (`decision`, `clientId`) | `oauth.consent` | `oauth_consent_total{decision}` |
-| MCP request | `mcp.request.rejected`, warn (`code`); `mcp.request.failed`, error (`code` = `internal_error`, a storage failure while authenticating, answered with a fixed 500) | `mcp.request` | `mcp_requests_total{outcome}` (`ok`, `unauthenticated`, `internal_error`, tool error codes) |
+| MCP request | `mcp.request.rejected`, warn (`code`); `mcp.request.failed`, error (`code` = `internal_error`, a storage failure while authenticating, answered with a fixed 500) | `mcp.request` | `mcp_requests_total{outcome}` (`ok`, `unauthenticated`, `internal_error`, `method_not_allowed` for an authenticated GET, tool error codes) |
 | MCP tool call | `mcp.tool.called`, info or warn; `mcp.tool.failed`, error | `mcp.<tool>` | `mcp_tool_calls_total{tool,outcome,code}`, `mcp_tool_duration_ms{tool}` |
 
 ## Product metrics (8.2)

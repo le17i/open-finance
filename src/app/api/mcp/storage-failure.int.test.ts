@@ -8,21 +8,29 @@
  *   no text of the error. Explicit `unauthenticated` results keep the 401 challenge.
  * - `GET /api/mcp` with a valid token answers 405 with `Allow: POST` and opens no stream.
  *   An unauthenticated GET still gets the 401 challenge. `DELETE` is not specified here.
+ * - A lookup failure on GET answers the same fixed 500 as POST. The request is
+ *   authenticated once: a retry inside the route would let a later success open a stream.
  */
-import { afterAll, describe, expect, it, vi } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { MCP_URL, callToolRaw } from "@tests/helpers/mcp-client"
 import { connectOAuthClient } from "@tests/helpers/oauth-client"
 import { closeAll } from "@tests/helpers/sql"
 import { createTestUser } from "@tests/helpers/users"
 import type * as Workspaces from "@/features/workspaces"
 
-const failing = vi.hoisted(() => ({ on: false }))
+// `on` fails every lookup; `once` fails only the next one (a transient storage failure).
+const failing = vi.hoisted(() => ({ on: false, once: false, calls: 0 }))
 
 vi.mock("@/features/workspaces", async (importOriginal) => {
   const original = await importOriginal<typeof Workspaces>()
   return {
     ...original,
     getCtx: (...args: Parameters<typeof original.getCtx>) => {
+      failing.calls += 1
+      if (failing.once) {
+        failing.once = false
+        throw new Error("membership query failed: db.internal")
+      }
       if (failing.on) throw new Error("membership query failed: db.internal")
       return original.getCtx(...args)
     },
@@ -79,6 +87,38 @@ describe("MCP route: workspace lookup failure", () => {
 })
 
 describe("MCP route: GET", () => {
+  beforeEach(() => {
+    failing.on = false
+    failing.once = false
+    failing.calls = 0
+  })
+
+  it("AC-17: GET with a failing lookup returns the fixed 500 and never reaches the transport on a later success", async () => {
+    const { accessToken } = await connectOAuthClient(await createTestUser())
+    failing.calls = 0
+    failing.once = true // the first lookup throws, any second one would succeed
+    const response = await get(accessToken)
+    expect(response.status).toBe(500)
+    expect(response.headers.get("www-authenticate")).toBeNull()
+    expect(response.headers.get("content-type") ?? "").not.toContain(
+      "text/event-stream"
+    )
+    const body = await response.text()
+    expect(JSON.parse(body)).toEqual({
+      error: "internal_error",
+      error_description: "Something went wrong. Try again later.",
+    })
+    expect(body).not.toContain("db.internal")
+    expect(failing.calls).toBe(1)
+  })
+
+  it("AC-17: GET with a valid token looks the workspace up exactly once", async () => {
+    const { accessToken } = await connectOAuthClient(await createTestUser())
+    failing.calls = 0
+    await get(accessToken)
+    expect(failing.calls).toBe(1)
+  })
+
   it("AC-17: GET with a valid token returns 405 with Allow: POST and no stream", async () => {
     const { accessToken } = await connectOAuthClient(await createTestUser())
     const response = await get(accessToken)

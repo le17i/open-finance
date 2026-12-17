@@ -32,6 +32,12 @@ export type McpHandlerOptions<TCtx, TPermission extends string> = {
    * Without it, log lines carry an anonymous `mcp` actor.
    */
   describeCaller?: (ctx: TCtx) => { userId?: string; clientId?: string }
+  /**
+   * Answers a request that needs no transport (for example a method the stateless
+   * server does not serve) once the caller is authenticated. Return `undefined` to
+   * let the transport handle it. The request is still authenticated exactly once.
+   */
+  answerAuthenticated?: (request: Request) => Response | undefined
 }
 
 /** Both the 401 body and the tool errors are fixed text: nothing reveals why a call failed. */
@@ -85,6 +91,7 @@ export function createMcpHandler<TCtx, TPermission extends string>(
     resourceMetadataUrl,
     serverInfo,
     describeCaller,
+    answerAuthenticated,
   } = options
   const byName = new Map(tools.map((tool) => [tool.name, tool]))
 
@@ -264,6 +271,11 @@ export function createMcpHandler<TCtx, TPermission extends string>(
           data: { code: "unauthenticated" },
         })
         return finish(unauthorized())
+      }
+      const answer = answerAuthenticated?.(request)
+      if (answer) {
+        tracked.outcome = "method_not_allowed"
+        return finish(answer)
       }
       const server = buildServer(access, tracked)
       const transport = new WebStandardStreamableHTTPServerTransport({

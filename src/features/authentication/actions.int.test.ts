@@ -37,12 +37,26 @@ import { stack } from "@tests/helpers/supabase-env"
 import { createTestUser, signInTestUser } from "@tests/helpers/users"
 import { getSession } from "@/server/auth"
 
+// The browser's cookie jar, and the path each cookie was set with.
 const jar = new Map<string, string>()
+const paths = new Map<string, string>()
 const setCookie = vi.fn(
-  (name: string, value: string, _options?: Record<string, unknown>) => {
+  (name: string, value: string, options?: Record<string, unknown>) => {
+    if (options?.maxAge === 0) {
+      jar.delete(name)
+      paths.delete(name)
+      return
+    }
     jar.set(name, value)
+    paths.set(name, String(options?.path ?? "/"))
   }
 )
+// The actions run on `/sign-in`: the browser sends only the cookies whose path covers it.
+const REQUEST_PATH = "/sign-in"
+const visibleOnRequest = (name: string) => {
+  const path = paths.get(name) ?? "/"
+  return path === "/" || REQUEST_PATH.startsWith(`${path}/`)
+}
 const redirect = vi.fn((url: string) => {
   throw new RedirectSignal(url)
 })
@@ -55,7 +69,10 @@ class RedirectSignal extends Error {
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
-    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+    getAll: () =>
+      [...jar]
+        .filter(([name]) => visibleOnRequest(name))
+        .map(([name, value]) => ({ name, value })),
     set: setCookie,
   }),
 }))
@@ -69,6 +86,7 @@ afterAll(closeAll)
 
 beforeEach(() => {
   jar.clear()
+  paths.clear()
   setCookie.mockClear()
   redirect.mockClear()
 })
@@ -242,7 +260,9 @@ describe("signInWithGoogleAction", () => {
       ["a path without a leading slash", "evil.test"],
       ["a control character", "/a\r\nSet-Cookie: x=1"],
     ])(
-      "AC-5: %s sets no cookie and sign-in still starts (T-6)",
+      // The cookie has Path=/auth, so the request to /sign-in never carries it:
+      // the expiration is always sent, whatever the request shows.
+      "AC-5: %s stores no return path, expires of-next and sign-in still starts (T-6)",
       async (_label, next) => {
         const { result, redirectedTo } = await run(() =>
           signInWithGoogleAction(next)
@@ -252,7 +272,9 @@ describe("signInWithGoogleAction", () => {
         expect(new URL(redirectedTo as string).pathname).toBe(
           "/auth/v1/authorize"
         )
-        expect(nextCalls()).toEqual([])
+        expect(nextCalls()).toHaveLength(1)
+        expect(nextCalls()[0][1]).toBe("")
+        expect(nextCalls()[0][2]).toMatchObject({ path: "/auth", maxAge: 0 })
         expect(jar.has(NEXT)).toBe(false)
       }
     )
@@ -261,19 +283,22 @@ describe("signInWithGoogleAction", () => {
       ["no next", undefined],
       ["an invalid next", "//evil.test/x"],
     ])(
-      "AC-5: %s clears a stale of-next cookie from an earlier sign-in (same name and path)",
+      "AC-5: %s clears a stale of-next cookie that the request does not carry (Path=/auth)",
       async (_label, next) => {
-        jar.set(NEXT, CONSENT)
+        setCookie(NEXT, CONSENT, { path: "/auth", maxAge: 600 }) // stored in the browser
+        setCookie.mockClear()
         const { redirectedTo } = await run(() => signInWithGoogleAction(next))
         expect(redirectedTo).toBeDefined()
         expect(nextCalls()).toHaveLength(1)
         expect(nextCalls()[0][1]).toBe("")
         expect(nextCalls()[0][2]).toMatchObject({ path: "/auth", maxAge: 0 })
+        expect(jar.has(NEXT)).toBe(false)
       }
     )
 
     it("AC-5: a valid next after a stale cookie replaces it instead of clearing it", async () => {
-      jar.set(NEXT, CONSENT)
+      setCookie(NEXT, CONSENT, { path: "/auth", maxAge: 600 })
+      setCookie.mockClear()
       await run(() => signInWithGoogleAction("/reports"))
       expect(nextCalls()).toHaveLength(1)
       expect(nextCalls()[0][1]).toBe("/reports")
@@ -285,7 +310,9 @@ describe("signInWithGoogleAction", () => {
         signInWithGoogleAction({ a: 1 } as unknown as string)
       )
       expect(redirectedTo).toBeDefined()
-      expect(nextCalls()).toEqual([])
+      expect(nextCalls()).toHaveLength(1)
+      expect(nextCalls()[0][1]).toBe("")
+      expect(nextCalls()[0][2]).toMatchObject({ path: "/auth", maxAge: 0 })
     })
   })
 })

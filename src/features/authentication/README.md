@@ -107,7 +107,7 @@ Messages never include the code, tokens or emails. An invalid `next` falls back 
 
 A signed-out user sent to `/sign-in?next=<path>` keeps `<path>` across the Google round trip (audit finding F-01):
 
-- `signInWithGoogleAction(next?)` validates `next` with `returnPathSchema` (the single copy of the rules, also used by `callbackQuerySchema`). A valid value goes in the cookie `of-next` (httpOnly, sameSite lax, path `/auth`, maxAge 600, `secure` in production, read at call time). An invalid value is ignored and sign-in still starts. `next` never goes into `redirectTo` or any log.
+- `signInWithGoogleAction(next?)` validates `next` with `returnPathSchema` (the single copy of the rules, also used by `callbackQuerySchema`). A valid value goes in the cookie `of-next` (httpOnly, sameSite lax, path `/auth`, maxAge 600, `secure` in production, read at call time). An invalid or missing value is ignored and sign-in still starts; the cookie is then expired unconditionally, because `Path=/auth` cookies are not sent to `/sign-in`, so the action cannot tell whether a stale one exists. `next` never goes into `redirectTo` or any log.
 - `GET /auth/callback` lands a user with a workspace on a valid query `next`, else a valid cookie, else `/`. A user with no workspace always goes to `/onboarding`. The cookie is cleared on every path (success, cancel, failure).
 - The cookie logic is in `return-path.ts` (`RETURN_PATH_COOKIE`, `storeReturnPath`, `takeReturnPath`), called from the entry points; `service.ts` still never reads cookies.
 
