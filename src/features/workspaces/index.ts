@@ -6,6 +6,7 @@ export {
   permissionSchema,
   roleSchema,
   workspaceContextSchema,
+  workspaceSettingsSchema,
 } from "./schemas"
 export type {
   CreatedWorkspace,
@@ -14,11 +15,13 @@ export type {
   Permission,
   Role,
   WorkspaceContext,
+  WorkspaceSettings,
 } from "./schemas"
 export {
   createWorkspace,
   getCtx,
   getMembership,
   getWorkspaceContext,
+  getWorkspaceSettings,
 } from "./service"
 export type { Ctx, Session, SessionDb } from "./service"

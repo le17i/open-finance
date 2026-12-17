@@ -1,4 +1,5 @@
 import "server-only"
+import { DEFAULT_CURRENCY, type CurrencyCode } from "@/lib/money"
 import { err, ok, type Result } from "@/lib/result"
 import type { UserTx } from "@/server/db/with-user-db"
 import {
@@ -9,7 +10,9 @@ import {
 } from "@/server/observability"
 import {
   findOldestMembership,
+  findOldestMembershipWithCurrency,
   findWorkspaceContext,
+  findWorkspaceSettings,
   insertWorkspaceForUser,
 } from "./queries"
 import { can } from "./rules"
@@ -19,6 +22,7 @@ import {
   type CreatedWorkspace,
   type Membership,
   type WorkspaceContext,
+  type WorkspaceSettings,
 } from "./schemas"
 
 /** Runs work in one transaction under RLS as the session's user. */
@@ -35,15 +39,20 @@ export type Session = {
 
 const log = createLogger("workspaces.service")
 
-/** The session plus the workspace and member the caller acts as. */
+/**
+ * The session plus the workspace and member the caller acts as, and the workspace's
+ * default currency (ADR-0003, AC-11). Features read the currency from here, never from input.
+ */
 export type Ctx = Session &
-  Pick<WorkspaceContext, "workspaceId" | "memberId" | "role">
+  Pick<WorkspaceContext, "workspaceId" | "memberId" | "role"> & {
+    defaultCurrency: CurrencyCode
+  }
 
 /**
  * Creates the user's workspace and makes them its owner, or returns the existing one.
  *
  * @param session - The verified caller; the user is never taken from input.
- * @param input - The workspace name, validated with `createWorkspaceSchema`.
+ * @param input - The workspace name and optional default currency, validated with `createWorkspaceSchema`.
  * @returns The workspace id and whether this call created it, or `invalid_input` / `workspace_creation_failed`.
  */
 export async function createWorkspace(
@@ -51,8 +60,8 @@ export async function createWorkspace(
   input: unknown
 ): Promise<Result<CreatedWorkspace>> {
   const parsed = createWorkspaceSchema.safeParse(input)
-  if (!parsed.success) return err("invalid_input", "Invalid workspace name.")
-  const name = parsed.data.name
+  if (!parsed.success) return err("invalid_input", "Invalid workspace input.")
+  const { name, currency } = parsed.data
   const actor = { type: "user", id: session.userId } as const
   const started = performance.now()
   return withSpan("workspaces.create_workspace", {}, async (span) => {
@@ -68,18 +77,29 @@ export async function createWorkspace(
       )
     }
     try {
-      const data = await session.db((tx) => insertWorkspaceForUser(tx, name))
+      const data = await session.db((tx) =>
+        insertWorkspaceForUser(tx, name, currency)
+      )
       const outcome = data.created ? "created" : "reused"
       finish(outcome)
-      if (data.created) incrementCounter("workspaces_created_total")
-      log.info({
-        action: `workspaces.workspace.${outcome}`,
-        actor,
-        message: data.created
-          ? "Workspace created."
-          : "Workspace already existed.",
-        data: { workspaceId: data.workspaceId, outcome },
-      })
+      if (data.created) {
+        // The stored currency: the requested one, or the database default.
+        const stored = currency ?? DEFAULT_CURRENCY
+        incrementCounter("workspaces_created_total", { currency: stored })
+        log.info({
+          action: "workspaces.workspace.created",
+          actor,
+          message: "Workspace created.",
+          data: { workspaceId: data.workspaceId, outcome, currency: stored },
+        })
+      } else {
+        log.info({
+          action: "workspaces.workspace.reused",
+          actor,
+          message: "Workspace already existed.",
+          data: { workspaceId: data.workspaceId, outcome },
+        })
+      }
       return ok(data)
     } catch {
       // Details stay out of the result and the signals; the transaction already rolled back.
@@ -130,14 +150,32 @@ export async function getWorkspaceContext(ctx: Ctx): Promise<WorkspaceContext> {
 }
 
 /**
- * Builds the caller's `Ctx`: the session plus the membership read from the database on every call (BR-5).
+ * Reads the settings of the caller's workspace (ADR-0003, AC-10); every role may read them.
  *
- * @param session - The verified caller; any workspace or role keys on it are overwritten.
+ * @param ctx - The caller's context; only `ctx.workspaceId` is read, under RLS.
+ * @returns The workspace settings, read from the database on every call.
+ * @throws When the caller is not a member of that workspace.
+ */
+export async function getWorkspaceSettings(
+  ctx: Ctx
+): Promise<WorkspaceSettings> {
+  const row = await ctx.db((tx) => findWorkspaceSettings(tx, ctx.workspaceId))
+  if (!row) throw new Error("Workspace settings not found")
+  return row
+}
+
+/**
+ * Builds the caller's `Ctx`: the session plus the membership and the workspace's default
+ * currency, read from the database in one query on every call (BR-5, ADR-0003 AC-11).
+ *
+ * @param session - The verified caller; any workspace, role or currency keys on it are overwritten.
  * @returns The `Ctx`, or `no_membership` when the user has no workspace.
  */
 export async function getCtx(session: Session): Promise<Result<Ctx>> {
   return withSpan("auth.get_ctx", {}, async (span) => {
-    const membership = await getMembership(session)
+    const membership = await session.db((tx) =>
+      findOldestMembershipWithCurrency(tx, session.userId)
+    )
     if (!membership) {
       const channel = session.clientId ? "mcp" : "web"
       span.setAttributes({ code: "no_membership", channel })
@@ -160,6 +198,7 @@ export async function getCtx(session: Session): Promise<Result<Ctx>> {
       workspaceId: membership.workspaceId,
       memberId: membership.id,
       role: membership.role,
+      defaultCurrency: membership.defaultCurrency,
     })
   })
 }
