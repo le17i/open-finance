@@ -26,7 +26,7 @@ describe("getRequestLocale", () => {
     request.headers.clear()
   })
 
-  it("uses the of_locale cookie name", () => {
+  it("BR-12: uses the of_locale cookie name", () => {
     expect(LOCALE_COOKIE).toBe("of_locale")
   })
 
@@ -54,7 +54,7 @@ describe("getRequestLocale", () => {
 })
 
 describe("getDictionary", () => {
-  it("loads the dictionary of each supported locale", async () => {
+  it("BR-15: loads the dictionary of each supported locale", async () => {
     const en = await getDictionary("en-US")
     const pt = await getDictionary("pt-BR")
     expect(en.common.actions.continue).toBe("Continue")

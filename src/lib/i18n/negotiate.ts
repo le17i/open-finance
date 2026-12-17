@@ -5,7 +5,7 @@ const MAX_HEADER_LENGTH = 1024
 const MAX_ENTRIES = 32
 
 const TAG = /^[a-z]{1,8}(?:-[a-z0-9]{1,8})*$/i
-const QUALITY = /^q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/
+const QUALITY = /^q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/i
 
 type Ranked = { q: number; index: number }
 

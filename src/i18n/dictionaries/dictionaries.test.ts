@@ -44,7 +44,7 @@ describe("dictionaries", () => {
     }
   })
 
-  it("has the common namespace in both locales", () => {
+  it("BR-15: has the common namespace in both locales", () => {
     expect(Object.keys(enUS)).toContain("common")
     expect(Object.keys(ptBR)).toContain("common")
   })

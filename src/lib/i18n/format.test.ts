@@ -5,17 +5,17 @@ import { formatDate } from "./format"
 const DEC_5 = new Date(Date.UTC(2026, 11, 5))
 
 describe("formatDate", () => {
-  it("short style is month and day, as in tables", () => {
+  it("BR-13: short style is month and day, as in tables", () => {
     expect(formatDate(DEC_5, "en-US", "short")).toBe("Dec 5")
     expect(formatDate(DEC_5, "pt-BR", "short")).toBe("5 de dez.")
   })
 
-  it("long style adds the year, as in details", () => {
+  it("BR-13: long style adds the year, as in details", () => {
     expect(formatDate(DEC_5, "en-US", "long")).toBe("Dec 5, 2026")
     expect(formatDate(DEC_5, "pt-BR", "long")).toBe("5 de dez. de 2026")
   })
 
-  it("formats in UTC by default and in a given time zone when asked", () => {
+  it("BR-13: formats in UTC by default and in a given time zone when asked", () => {
     const lateUtc = new Date(Date.UTC(2026, 11, 5, 23, 30))
     expect(formatDate(lateUtc, "en-US", "short")).toBe("Dec 5")
     expect(
