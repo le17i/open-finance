@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
+import { SUPPORTED_CURRENCIES } from "@/lib/money"
 import {
   createWorkspaceSchema,
   permissionSchema,
   roleSchema,
   workspaceContextSchema,
+  workspaceSettingsSchema,
 } from "./schemas"
 
 describe("createWorkspaceSchema", () => {
@@ -57,6 +59,44 @@ describe("createWorkspaceSchema", () => {
         createWorkspaceSchema.safeParse({ name: "Family", ...extra }).success
       ).toBe(false)
     }
+  })
+})
+
+describe("createWorkspaceSchema currency (ADR-0003)", () => {
+  it("AC-2: the currency is optional", () => {
+    expect(createWorkspaceSchema.parse({ name: "Family" })).toEqual({
+      name: "Family",
+    })
+  })
+
+  it("AC-1: accepts every supported currency", () => {
+    for (const currency of SUPPORTED_CURRENCIES) {
+      expect(
+        createWorkspaceSchema.parse({ name: "Family", currency }),
+        currency
+      ).toEqual({ name: "Family", currency })
+    }
+  })
+
+  it.each([["XYZ"], ["usd"], [""], [" USD"], [null], [840]])(
+    "AC-3: rejects the currency %j",
+    (currency) => {
+      expect(
+        createWorkspaceSchema.safeParse({ name: "Family", currency }).success
+      ).toBe(false)
+    }
+  )
+})
+
+describe("workspaceSettingsSchema", () => {
+  it("AC-10: is the default currency only", () => {
+    expect(workspaceSettingsSchema.parse({ defaultCurrency: "USD" })).toEqual({
+      defaultCurrency: "USD",
+    })
+    expect(
+      workspaceSettingsSchema.safeParse({ defaultCurrency: "usd" }).success
+    ).toBe(false)
+    expect(workspaceSettingsSchema.safeParse({}).success).toBe(false)
   })
 })
 

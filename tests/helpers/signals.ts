@@ -23,6 +23,8 @@ export const ALLOWED_FIELDS = [
   "decision",
   "permission",
   "channel",
+  // ADR-0003 section 8: currency codes, never amounts or names.
+  "currency",
 ] as const
 
 /** Attributes of a metric data point: low cardinality, never an id. */
@@ -33,6 +35,7 @@ export const ALLOWED_METRIC_ATTRIBUTES = [
   "channel",
   "decision",
   "tool",
+  "currency",
 ] as const
 
 /** Log lines with one `action` (the event name), in call order. */

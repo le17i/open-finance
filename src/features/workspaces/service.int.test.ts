@@ -20,7 +20,12 @@ import { createTestUser, type TestUser } from "@tests/helpers/users"
 import { withUserDb, type UserTx } from "@/server/db/with-user-db"
 import { can } from "./rules"
 import { workspaceContextSchema, type Role } from "./schemas"
-import { createWorkspace, getMembership, getWorkspaceContext } from "./service"
+import {
+  createWorkspace,
+  getMembership,
+  getWorkspaceContext,
+  getWorkspaceSettings,
+} from "./service"
 
 afterAll(closeAll)
 
@@ -179,6 +184,141 @@ describe("createWorkspace", () => {
   })
 })
 
+async function currencyOf(workspaceId: string): Promise<string> {
+  const [row] = await adminSql<{ c: string }[]>`
+    select default_currency::text as c from public.workspaces where id = ${workspaceId}`
+  return row.c
+}
+
+describe("createWorkspace with a default currency (ADR-0003)", () => {
+  it("AC-1: createWorkspace with USD creates the workspace with USD", async () => {
+    const user = await createTestUser()
+    const data = unwrap(
+      await createWorkspace(sessionFor(user), {
+        name: "Dollar home",
+        currency: "USD",
+      })
+    )
+    expect(data.created).toBe(true)
+    expect(await currencyOf(data.workspaceId)).toBe("USD")
+  })
+
+  it("AC-1: JPY, a currency without minor digits, is stored as is", async () => {
+    const user = await createTestUser()
+    const data = unwrap(
+      await createWorkspace(sessionFor(user), { name: "Yen", currency: "JPY" })
+    )
+    expect(await currencyOf(data.workspaceId)).toBe("JPY")
+  })
+
+  it("AC-2: createWorkspace without currency creates it with BRL", async () => {
+    const user = await createTestUser()
+    const data = unwrap(
+      await createWorkspace(sessionFor(user), { name: "No currency" })
+    )
+    expect(data.created).toBe(true)
+    expect(await currencyOf(data.workspaceId)).toBe("BRL")
+  })
+
+  it.each([["XYZ"], ["usd"], [""], [null]])(
+    "AC-3: the unsupported currency %j returns invalid_input and no workspace exists",
+    async (currency) => {
+      const user = await createTestUser()
+      const result = await createWorkspace(sessionFor(user), {
+        name: "Bad currency",
+        currency,
+      })
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: "invalid_input" },
+      })
+      expect(await workspaceCountFor(user.id)).toBe(0)
+    }
+  )
+
+  it("AC-4: a repeated creation with BRL after USD keeps one workspace with USD", async () => {
+    const user = await createTestUser()
+    const s = sessionFor(user)
+    const first = unwrap(
+      await createWorkspace(s, { name: "First", currency: "USD" })
+    )
+    const second = unwrap(
+      await createWorkspace(s, { name: "Second", currency: "BRL" })
+    )
+    expect(second).toEqual({ workspaceId: first.workspaceId, created: false })
+    expect(await workspaceCountFor(user.id)).toBe(1)
+    expect(await currencyOf(first.workspaceId)).toBe("USD")
+  })
+
+  it("AC-4: parallel creations with different currencies leave one workspace with the winner's currency", async () => {
+    const user = await createTestUser()
+    const currencies = ["USD", "BRL", "EUR", "JPY", "GBP"] as const
+    const results = await Promise.all(
+      currencies.map((currency) =>
+        createWorkspace(sessionFor(user), { name: "Parallel", currency })
+      )
+    )
+    const data = results.map((r) => unwrap(r))
+    const winner = data.findIndex((d) => d.created)
+    expect(data.filter((d) => d.created)).toHaveLength(1)
+    expect(new Set(data.map((d) => d.workspaceId)).size).toBe(1)
+    expect(await workspaceCountFor(user.id)).toBe(1)
+    expect(await currencyOf(data[winner].workspaceId)).toBe(currencies[winner])
+  })
+})
+
+describe("getWorkspaceSettings", () => {
+  it.each([["owner"], ["admin"], ["viewer"]] as const)(
+    "AC-10: a %s reads the workspace default currency",
+    async (role) => {
+      const user = await createTestUser()
+      const seeded = await seedMembership(
+        user.id,
+        `Settings ${role}`,
+        role,
+        "2026-01-01T00:00:00Z"
+      )
+      await adminSql`
+        update public.workspaces set default_currency = 'EUR'
+        where id = ${seeded.workspaceId}`
+      const settings = await getWorkspaceSettings({
+        ...sessionFor(user),
+        ...seeded,
+        role,
+        defaultCurrency: "BRL",
+      })
+      // Read from the database, not from the (possibly older) ctx.
+      expect(settings).toEqual({ defaultCurrency: "EUR" })
+    }
+  )
+
+  it("BR-6: reads only ctx.workspaceId, never another workspace", async () => {
+    const a = await createTestUser()
+    const b = await createTestUser()
+    const own = unwrap(
+      await createWorkspace(sessionFor(a), { name: "A", currency: "GBP" })
+    )
+    const foreign = unwrap(
+      await createWorkspace(sessionFor(b), { name: "B", currency: "JPY" })
+    )
+    const m = await getMembership(sessionFor(a))
+    if (!m) throw new Error("membership expected")
+    expect(m.workspaceId).toBe(own.workspaceId)
+    // A forged ctx with B's workspace id reaches nothing through RLS.
+    const outcome = await getWorkspaceSettings({
+      ...sessionFor(a),
+      workspaceId: foreign.workspaceId,
+      memberId: m.id,
+      role: "owner",
+      defaultCurrency: "GBP",
+    }).then(
+      (v) => JSON.stringify(v),
+      (e: unknown) => String(e)
+    )
+    expect(outcome).not.toContain("JPY")
+  })
+})
+
 describe("getMembership", () => {
   it("AC-6: returns null for a user with no workspace and creates nothing", async () => {
     const user = await createTestUser()
@@ -251,7 +391,13 @@ describe("getWorkspaceContext", () => {
     unwrap(await createWorkspace(s, { name }))
     const m = await getMembership(s)
     if (!m) throw new Error("membership expected")
-    return { ...s, workspaceId: m.workspaceId, memberId: m.id, role: m.role }
+    return {
+      ...s,
+      workspaceId: m.workspaceId,
+      memberId: m.id,
+      role: m.role,
+      defaultCurrency: "BRL" as const,
+    }
   }
 
   it("AC-1: returns workspace name, member id, role and permissions per workspaceContextSchema", async () => {
@@ -282,6 +428,7 @@ describe("getWorkspaceContext", () => {
       ...sessionFor(user),
       ...seeded,
       role: "viewer",
+      defaultCurrency: "BRL",
     })
     expect(result.role).toBe("viewer")
     expect(result.permissions).toContain("workspace:read")
