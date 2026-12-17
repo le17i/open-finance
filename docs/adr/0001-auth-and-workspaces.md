@@ -440,7 +440,7 @@ Goal: the tables, the policies and the creation function work in the database, w
 - [x] `backend` · migration `workspaces` (tables, constraints, indexes, trigger, helpers, policies, revoked privileges)
 - [x] `backend` · migration `create_workspace`
 - [x] `backend` · `src/db/schema/workspaces.ts`
-- [ ] `staff` · `supabase db lint` clean; small PR `-p1-schema` opened, reviewed and merged
+- [x] `staff` · `supabase db lint` clean; small PR `-p1-schema` opened, reviewed and merged
 
 ### Phase 2 · Rules and services
 Goal: permissions and workspace creation exist as tested service code. Covers: AC-1 to AC-4, AC-6, AC-13, AC-14, AC-15, BR-1 to BR-5, BR-7.
@@ -448,7 +448,7 @@ Goal: permissions and workspace creation exist as tested service code. Covers: A
 - [x] `qa` · red tests: permission table for every role and permission, `requirePermission` returns `forbidden`, `defaultWorkspaceName`, `createWorkspaceSchema`, `createWorkspace` (new, repeated, parallel, failure injected inside the transaction, hostile name), `getMembership`, `getWorkspaceContext`
 - [x] `backend` · `schemas.ts`, `rules.ts` (`can`, `requirePermission`, permission map, `defaultWorkspaceName`)
 - [x] `backend` · `queries.ts` (membership lookup, context read), `service.ts` with JSDoc (`createWorkspace`, `getMembership`, `getWorkspaceContext`), `index.ts` public door
-- [ ] `staff` · `src/features/workspaces/README.md` from the template (public API, rules, permissions, glossary of BR-8); small PRs `-p2-rules` and `-p2-service` opened, reviewed and merged
+- [x] `staff` · `src/features/workspaces/README.md` from the template (public API, rules, permissions, glossary of BR-8); small PRs `-p2-rules` and `-p2-service` opened, reviewed and merged
 
 ### Phase 3 · Sessions, authentication and onboarding
 Goal: a person can sign in, create their workspace, sign out, and every request resolves to a trusted context. Covers: AC-1, AC-5 to AC-13, AC-15.
@@ -460,7 +460,7 @@ Goal: a person can sign in, create their workspace, sign out, and every request 
 - [x] `backend` · new feature `onboarding` (README; level L6): `getNextStep`, `createWorkspaceAction`
 - [x] `backend` · `GET /auth/callback` composing `authentication` and `onboarding`
 - [x] `staff` · `docs/ARCHITECTURE.md` amended: new levels, `Ctx` built by `workspaces.getCtx(session)` on top of `src/server/auth`, section 5 callback route; matching cases in `tests/architecture/`
-- [ ] `staff` · small PRs `-p3-session`, `-p3-authentication` and `-p3-onboarding` opened, reviewed and merged
+- [x] `staff` · small PRs `-p3-session`, `-p3-authentication` and `-p3-onboarding` opened, reviewed and merged
 
 ### Phase 4 · MCP over OAuth
 Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can ask for their context. Covers: AC-12 (MCP side), AC-16, AC-17, AC-18.
@@ -473,7 +473,7 @@ Goal: Claude, ChatGPT and other clients sign the user in through OAuth and can a
 - [x] `mcp` · `workspaces_get_context` in `src/features/workspaces/mcp.ts` and `mcp/`, with its description and annotations (`readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`)
 - [x] `mcp` · `docs/mcp/TOOLS.md` first row; README section on MCP and on connecting a client
 - [x] `staff` · `docs/ARCHITECTURE.md` section 5 amended (MCP discovery route)
-- [ ] `staff` · small PRs `-p4-oauth`, `-p4-consent`, `-p4-tool` opened, reviewed and merged
+- [x] `staff` · small PRs `-p4-oauth`, `-p4-consent`, `-p4-tool` opened, reviewed and merged
 
 ### Phase 5 · Observability
 Goal: sign-in outcomes, workspace creation, request rejections and MCP calls are visible without PII. Covers: section 8.
@@ -481,12 +481,12 @@ Goal: sign-in outcomes, workspace creation, request rejections and MCP calls are
 - [x] `qa` · red tests: log and span fields are allowlisted, an email, name, workspace name or token never reaches a log, span or error report
 - [x] `observability` · logger, OpenTelemetry through `instrumentation.ts`, the events and metrics in 8.1
 - [x] `observability` · dashboard and alert definitions in `docs/observability/workspaces.md`
-- [ ] `staff` · small PR `-p5-observability` opened, reviewed and merged
+- [x] `staff` · small PR `-p5-observability` opened, reviewed and merged
 
 ### Final phase · Verification
 - [ ] `staff` · every to-do above checked; no deviation from this ADR
-- [ ] `staff` · `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm build` green (`pnpm e2e` has no spec in this feature; see section 7)
-- [ ] `auditor` · review, security and pentest against section 5: zero open Blocking, Critical or High findings
+- [x] `staff` · `pnpm check`, `pnpm test`, `pnpm test:db`, `pnpm build` green (`pnpm e2e` has no spec in this feature; see section 7)
+- [x] `auditor` · review, security and pentest against section 5: zero open Blocking, Critical or High findings
 - [ ] `staff` · feature PR body completed and marked ready for review
 
 ## 7. Test plan (TDD)
