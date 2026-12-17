@@ -11,7 +11,7 @@
 
 A workspace is the tenant that owns all data; members belong to it with a role.
 Every workspace has a default currency (one of the seven in `src/lib/money`, `BRL` when none is chosen). It is a setting, not a unit of money: changing it never converts or rewrites amounts (ADR-0003).
-The feature has the permission rules, the Zod contracts, the queries and the services. Actions arrive in later PRs of the same phase plan.
+The feature has the permission rules, the Zod contracts, the queries, the services and the `updateDefaultCurrencyAction` Server Action.
 
 ## Overview diagram
 
@@ -28,7 +28,8 @@ flowchart LR
 ```
 src/features/workspaces/
 ├── README.md
-├── index.ts     # public door: rules, schemas, services and types
+├── index.ts     # public door: rules, schemas, services, the action and types
+├── actions.ts   # updateDefaultCurrencyAction (Server Action)
 ├── schemas.ts   # Zod contracts
 ├── queries.ts   # Drizzle only: create_workspace call, membership and context reads
 ├── mcp.ts       # PUBLIC to the MCP registry only: tool definitions
@@ -60,6 +61,7 @@ src/features/workspaces/
 | `workspaceSettingsSchema` | `{ defaultCurrency }`, strict |
 | `updateDefaultCurrencySchema` | `{ currency }`, strict: a `workspaceId` or any other key is rejected |
 | `updateDefaultCurrency(ctx, input)` | `Result<{ defaultCurrency }>`: validates, requires `workspace:settings`, locks and updates only `ctx.workspaceId`; the same value is a no-op success; errors `invalid_input`, `forbidden` |
+| `updateDefaultCurrencyAction(input)` | Server Action: `getSession` → `getCtx` → `updateDefaultCurrency`; errors `unauthenticated`, `no_membership`, `invalid_input`, `forbidden` |
 | `Session`, `Ctx` | `Session = { userId, displayName?, db }` (`db` runs a transaction under RLS via `withUserDb`); `Ctx = Session & { workspaceId, memberId, role, defaultCurrency }` |
 | `workspaceContextSchema` | `workspaceId`, `workspaceName`, `memberId`, `role`, `permissions[]` |
 
@@ -128,7 +130,6 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 - `getSession({ bearerToken })` serves MCP: only OAuth client tokens (with a `client_id` claim) are accepted, and `/api/mcp` composes it with `getCtx` and `requirePermission` (`src/server/mcp` is generic and imports no feature). The discovery document is `/api/mcp/oauth-protected-resource`.
 - OAuth client tokens (JWT `client_id` claim) cannot use the Data API or RPC for these tables: restrictive RLS policies, `create_workspace` (`42501`) and `is_member`/`has_role` refuse them in the database (`is_oauth_client()`). MCP reads go through the server (`withUserDb`), which is unaffected.
 - Changing the default currency (ADR-0003): a column grant (`update (default_currency)` only) plus the policy `workspaces_update_settings` (`has_role(id, owner, admin)`); the service checks `workspace:settings` first and writes only `ctx.workspaceId`. A `before update` trigger keeps `updated_at` current. The change is a setting: no amount, wallet or other table is touched (BR-3, BR-4).
-- Actions arrive in later PRs.
 
 ## Changelog
 
@@ -141,3 +142,4 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 | 2026-12-17 | Default currency at creation, `Ctx.defaultCurrency`, `getWorkspaceSettings` (ADR-0003) | |
 | 2026-12-17 | `workspace:settings` and the default currency update policy (ADR-0003) | |
 | 2026-12-17 | `updateDefaultCurrency` and its signals (ADR-0003) | |
+| 2026-12-17 | `updateDefaultCurrencyAction` (ADR-0003) | |
