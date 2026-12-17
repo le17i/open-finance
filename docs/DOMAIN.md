@@ -6,7 +6,7 @@ The business rules every feature must respect. Feature layout and import rules a
 
 - **A workspace is the tenant.** Every table that holds user data has `workspace_id`.
 - A user can belong to **many workspaces**. The active one is chosen in the UI and re-checked on every request.
-- A workspace has a **default currency**, `BRL` or `USD` (the only supported currencies for now). Totals and new wallets use it.
+- A workspace has a **default currency**, one of the seven supported currencies (`USD`, `EUR`, `BRL`, `GBP`, `JPY`, `CAD`, `AUD`, listed in `src/lib/money/currencies.ts`), `BRL` when none is chosen. Totals and new wallets use it. It is a setting: changing it never converts or rewrites any amount.
 - Each membership has a **role**:
 
 | Role | Can |
@@ -54,4 +54,4 @@ The business rules every feature must respect. Feature layout and import rules a
 4. These linked transactions are **internal movements**. Spending reports and budgets **exclude** them, so the $300 is not counted twice (once as the purchase, again as the invoice payment).
 5. **Spending** = outcomes on bank and card wallets, excluding internal movements. A card purchase counts on its **purchase date**.
 6. **Investment balance** = money invested − money redeemed + the investment wallet's own transactions (for example, yield).
-7. **Never use floats for money.** Store `bigint` minor units + ISO 4217 currency; format only in the UI.
+7. **Never use floats for money.** Store `bigint` minor units + ISO 4217 currency; format only in the UI. Minor units follow the currency's ISO 4217 digits: two for every supported currency except `JPY`, which has none (an amount of `1234` in `JPY` is ¥1,234).
