@@ -45,6 +45,10 @@ Findings from step 7 go back to step 4: `qa` writes a red test that proves the f
 
 The audit always follows the plan the `staff` agent wrote in ADR section 5, plus the auditor's baseline checklists. Pentests run only against localhost or this project's previews, never production.
 
+## Changing the agents, skills and workflow
+
+Changes to dev agents, skills, gates, tool permissions, model pins and the workflow itself are not ADRs. They use an **Agent Record** (`docs/agents/records/AGR-NNNN-<slug>.md`, see [`docs/agents/README.md`](agents/README.md)). Terms (dev agent, runtime agent, AI feature, LLM) are defined once in [`docs/ai/GLOSSARY.md`](ai/GLOSSARY.md).
+
 ## TDD rules (mandatory)
 
 1. **No production code without a failing test first.** The history of each PR must show the test commit before the implementation commit (`✅ test(<feature>): ...` → `✨ feat(<feature>): ...`, see `docs/COMMITS.md`).

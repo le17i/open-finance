@@ -102,3 +102,34 @@ describe("sendEvent", () => {
     expect(JSON.stringify(logs.entries)).not.toContain("t1")
   })
 })
+
+describe("registerEvents", () => {
+  it("T-5: rejects a schema without workspaceId", () => {
+    const { layer } = setup()
+    expect(() =>
+      layer.registerEvents({ "a/b": z.object({ id: z.string() }) })
+    ).toThrow(/workspaceId/)
+  })
+
+  it("T-5: rejects a schema that is not an object", () => {
+    const { layer } = setup()
+    expect(() => layer.registerEvents({ "a/b": z.string() })).toThrow(
+      /workspaceId/
+    )
+  })
+
+  it("T-5: registers nothing when one schema is invalid", async () => {
+    const { layer } = setup()
+    expect(() =>
+      layer.registerEvents({
+        "a/ok": z.object({ workspaceId: z.string() }),
+        "a/bad": z.object({}),
+      })
+    ).toThrow()
+    const result = await layer.sendEvent({
+      name: "a/ok",
+      data: { workspaceId: "w" },
+    })
+    expect(result.ok).toBe(false)
+  })
+})

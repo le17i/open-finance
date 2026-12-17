@@ -213,7 +213,7 @@ Goal: one place for Supabase clients. Covers: R-6, R-10.
 
 ### Final phase · Verification
 - [x] `staff` · every to-do checked; docs and rules consistent (R-12); `pnpm check`, `pnpm test`, `pnpm build` green
-- [ ] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
+- [x] `auditor` · review, security and pentest against section 5: zero open Blocking/Critical/High
 - [ ] `staff` · feature PR marked ready for review
 
 ## 7. Test plan (TDD)
@@ -237,7 +237,7 @@ Goal: one place for Supabase clients. Covers: R-6, R-10.
 | 3 | R-5 | unit | `src/lib/jobs/index.test.ts` | unknown event and invalid payload rejected before sending; valid event sent once | green |
 | 3 | R-11 | unit | `src/lib/email/fake.test.ts`, `src/lib/jobs/fake.test.ts` | fakes record calls | green |
 | 4 | R-6 | arch | `tests/architecture/dependency-graph.test.mjs` | `browser.ts` has no `server-only` and imports no server code | green |
-| all | R-12 | check | `pnpm check` | docs claims match rules (reviewed in the final phase) | red |
+| all | R-12 | check | `pnpm check` | docs claims match rules (reviewed in the final phase) | green |
 
 ## 8. Observability
 The logger is the observability surface itself. Layer signals: `info` `email.send.succeeded` and `job.send.succeeded`, `warn` `*.rejected`, `error` `*.failed`, each with `context` `lib.email` or `lib.jobs`, no recipient, subject or payload in `data`. Alerts and dashboards: N/A until a log pipeline exists.

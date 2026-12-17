@@ -179,4 +179,17 @@ describe("logger", () => {
       expect(lines.join("")).not.toContain("getter")
     })
   })
+
+  it("R-9: a call with null or undefined never throws", () => {
+    const { createLogger } = setup()
+    const log = createLogger("x")
+    expect(() => log.info(null as unknown as LogCall)).not.toThrow()
+    expect(() => log.info(undefined as unknown as LogCall)).not.toThrow()
+  })
+
+  it("R-9: action is scrubbed", () => {
+    const { createLogger, entries } = setup()
+    createLogger("x").info({ ...call, action: "mail a@b.co 4111111111111111" })
+    expect(String(entries()[0].action)).not.toMatch(/a@b\.co|4111111111111111/)
+  })
 })
