@@ -8,7 +8,8 @@ select * from no_plan();
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'qa-a@example.test'),
   ('00000000-0000-0000-0000-0000000000b2', 'qa-b@example.test'),
-  ('00000000-0000-0000-0000-0000000000c3', 'qa-c@example.test');
+  ('00000000-0000-0000-0000-0000000000c3', 'qa-c@example.test'),
+  ('00000000-0000-0000-0000-0000000000d4', 'qa-d@example.test');
 
 create table public.qa_calls (
   label text, workspace_id uuid, created boolean
@@ -168,6 +169,18 @@ select ok(public.qa_sqlstate($q$select * from public.create_workspace(null)$q$)
 select ok(public.qa_sqlstate(
   $q$select * from public.create_workspace(repeat('x', 81))$q$)
   not in ('00000', '42P01', '42883'), 'name of 81 characters is rejected');
+-- Names of any whitespace are blank: same error as the empty name (22023).
+select is(public.qa_sqlstate($q$select * from public.create_workspace('')$q$), '22023',
+  'empty name is rejected with invalid workspace name');
+select is(public.qa_sqlstate($q$select * from public.create_workspace(E'\t')$q$), '22023',
+  'tab-only name is rejected like an empty name');
+select is(public.qa_sqlstate($q$select * from public.create_workspace(E'\n')$q$), '22023',
+  'newline-only name is rejected like an empty name');
+select is(public.qa_sqlstate($q$select * from public.create_workspace(E'\r')$q$), '22023',
+  'carriage-return-only name is rejected like an empty name');
+select is(public.qa_sqlstate(
+  $q$select * from public.create_workspace(E' \t \r\n \t ')$q$), '22023',
+  'mixed whitespace-only name is rejected like an empty name');
 select is((select count(*)::int from public.workspace_members), 0,
   'rejected names create nothing');
 select is(public.qa_sqlstate(
@@ -301,6 +314,19 @@ select is(public.qa_sqlstate(
      where user_id = '00000000-0000-0000-0000-0000000000a1'
        and workspace_id = (select workspace_id from public.qa_calls where label = 'a1')$q$), '00000',
   'BR-1: removing a non-owner member is allowed');
+
+-- A name padded with spaces and tabs is accepted and stored trimmed (user D) --
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-0000000000d4","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_sqlstate(
+  $q$select * from public.create_workspace(E'  \t Padded name \t  ')$q$), '00000',
+  'a name padded with spaces and tabs is accepted');
+reset role;
+select is((select w.name from public.workspaces w
+            join public.workspace_members m on m.workspace_id = w.id
+            where m.user_id = '00000000-0000-0000-0000-0000000000d4'), 'Padded name',
+  'the padded name is stored trimmed of spaces and tabs');
 
 select * from finish();
 rollback;
