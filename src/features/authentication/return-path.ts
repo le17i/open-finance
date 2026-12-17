@@ -9,15 +9,22 @@ const COOKIE_PATH = "/auth"
 const MAX_AGE_SECONDS = 600
 
 /**
- * Stores a valid return path in the `of-next` cookie. An invalid value is ignored,
- * so sign-in still starts. The path never goes into the provider URL.
+ * Stores a valid return path in the `of-next` cookie. An invalid or missing value
+ * is not stored, so sign-in still starts, and it clears a stale cookie from an
+ * earlier attempt. The path never goes into the provider URL.
  *
  * @param next - The untrusted return path.
  */
 export async function storeReturnPath(next: unknown): Promise<void> {
   const parsed = returnPathSchema.safeParse(next)
-  if (!parsed.success) return
   const store = await cookies()
+  if (!parsed.success) {
+    // A stale value must not send the next sign-in to an old destination.
+    if (store.getAll().some((cookie) => cookie.name === RETURN_PATH_COOKIE)) {
+      store.set(RETURN_PATH_COOKIE, "", { path: COOKIE_PATH, maxAge: 0 })
+    }
+    return
+  }
   store.set(RETURN_PATH_COOKIE, parsed.data, {
     httpOnly: true,
     sameSite: "lax",
