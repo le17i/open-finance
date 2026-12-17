@@ -10,6 +10,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 ## Rules
 - Follow `docs/WORKFLOW.md`. The `staff` agent drives each feature: spec (draft feature PR opened with it, or the spec in Linear, see `docs/SPEC_SOURCES.md`) → Draft ADR on the same branch/PR (MCP tools, audit plan, observability, implementation plan, TDD, phases with to-dos) → human approval → per phase: qa red tests → backend → mcp + frontend → observability → ADR fully implemented → project checks → auditor (review + security + pentest, per ADR section 5) → PR ready for review.
 - **Design (features with UI):** after the spec, the human can call `/write-design <id>` by hand. It builds a prototype in Claude Design (full navigation, mock data) and a handoff in `docs/designs/<SPEC-id>-<slug>/` (template `docs/designs/_TEMPLATE.md`). When a design exists, `staff` bases ADR section 4.5 on the handoff, `qa` tests its states and `frontend` implements it. All UI is **mobile first** (designed and built for a 360px phone, then `md:`/`lg:` for wider screens) and uses shadcn with the theme in `src/app/globals.css`, Tailwind for layout and the app-level patterns in `docs/DESIGN_SYSTEM.md`; no custom colors, radii or fonts. Never put a Claude Design link in the repository.
+- **Agents, AI and LLMs:** terms are defined once in `docs/ai/GLOSSARY.md`; say *dev agent* or *runtime agent*, never just "agent". Changes to dev agents, skills, gates, tool permissions, model pins or the workflow use an Agent Record (`docs/agents/`), not an ADR.
 - **Always TDD.** No production code without a failing test first. Never skip, delete or weaken tests to make them pass.
 - No new feature without an `Accepted` ADR in `docs/adr/`. Accepted ADRs are never edited; write a new one that supersedes it.
 - Every folder in `src/features/*` has a `README.md` (template in `docs/templates/FEATURE_README.md`), updated in the same PR.
@@ -38,6 +39,7 @@ Open-source personal finance SaaS. Stack: Next.js (App Router), Supabase (Postgr
 ## Skills
 - `/write-spec <idea>`: interviews the user and writes a product spec in `docs/specs/` from the template.
 - `/write-adr <idea>`: manual, for technical work with no product spec (refactors, tooling, logger, infrastructure). Interviews the user and writes a Draft ADR (`Type: technical`) with a draft PR. A human accepts it, then `staff ADR-NNNN` implements it.
+- `/write-agent-record <idea>`: manual, for changes to dev agents, skills, gates, tool permissions, model pins or the workflow. Interviews the user and writes a Draft Agent Record (`docs/agents/records/`) with a PR. Not an ADR.
 - `/write-design <id>`: manual, after the spec. Builds the Claude Design prototype (full navigation, mock data) and writes the handoff in `docs/designs/` (or Linear).
 
 ## Commands
