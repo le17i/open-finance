@@ -1,0 +1,310 @@
+/**
+ * Integration tests for the workspaces service (ADR-0001, Phase 2), against the
+ * local Supabase stack with real users and RLS.
+ *
+ * Contract assumed from ADR 4.3 (backend implements exactly this):
+ * - `session = { userId: string; displayName?: string; db }` where
+ *   `db: <T>(fn: (tx: UserTx) => Promise<T>) => Promise<T>` runs `fn` under
+ *   `withUserDb({ sub: userId, role: "authenticated" }, fn)`. Services use
+ *   `session.db` for every query and never open their own connection.
+ * - `createWorkspace(session, input): Promise<Result<{ workspaceId; created }>>`
+ *   with error codes `invalid_input` and `workspace_creation_failed` (a throw
+ *   inside the transaction maps to the latter, it does not escape).
+ * - `getMembership(session): Promise<{ id; workspaceId; role } | null>`.
+ * - `getWorkspaceContext(ctx): Promise<WorkspaceContext>` where
+ *   `ctx = { ...session, workspaceId, memberId, role }`.
+ */
+import { afterAll, describe, expect, it } from "vitest"
+import { adminSql, closeAll } from "@tests/helpers/sql"
+import { createTestUser, type TestUser } from "@tests/helpers/users"
+import { withUserDb, type UserTx } from "@/server/db/with-user-db"
+import { can } from "./rules"
+import { workspaceContextSchema, type Role } from "./schemas"
+import { createWorkspace, getMembership, getWorkspaceContext } from "./service"
+
+afterAll(closeAll)
+
+type Db = <T>(fn: (tx: UserTx) => Promise<T>) => Promise<T>
+type Session = { userId: string; displayName?: string; db: Db }
+
+function sessionFor(user: TestUser, displayName?: string): Session {
+  return {
+    userId: user.id,
+    displayName,
+    db: (fn) => withUserDb({ sub: user.id, role: "authenticated" }, fn),
+  }
+}
+
+/** Session whose transaction fails after the service work ran, so everything rolls back. */
+function failingSession(user: TestUser): Session {
+  return {
+    userId: user.id,
+    db: (fn) =>
+      withUserDb({ sub: user.id, role: "authenticated" }, async (tx) => {
+        await fn(tx)
+        throw new Error("injected failure")
+      }),
+  }
+}
+
+async function workspaceCountFor(userId: string): Promise<number> {
+  const rows = await adminSql<{ n: number }[]>`
+    select count(*)::int as n from public.workspace_members where user_id = ${userId}`
+  return rows[0].n
+}
+
+async function seedMembership(
+  userId: string,
+  name: string,
+  role: Role,
+  createdAt: string
+): Promise<{ workspaceId: string; memberId: string }> {
+  const [w] = await adminSql<{ id: string }[]>`
+    insert into public.workspaces (name) values (${name}) returning id`
+  const [m] = await adminSql<{ id: string }[]>`
+    insert into public.workspace_members (workspace_id, user_id, role, created_at)
+    values (${w.id}, ${userId}, ${role}, ${createdAt}) returning id`
+  return { workspaceId: w.id, memberId: m.id }
+}
+
+function unwrap<T>(r: { ok: boolean; data?: T }): T {
+  expect(r.ok).toBe(true)
+  return r.data as T
+}
+
+describe("createWorkspace", () => {
+  it("AC-1: a new workspace makes the user its owner", async () => {
+    const user = await createTestUser()
+    const s = sessionFor(user)
+    const data = unwrap(await createWorkspace(s, { name: "Home budget" }))
+    expect(data.created).toBe(true)
+    const rows = await adminSql`
+      select m.role, m.user_id, w.name from public.workspace_members m
+      join public.workspaces w on w.id = m.workspace_id
+      where m.workspace_id = ${data.workspaceId}`
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      role: "owner",
+      user_id: user.id,
+      name: "Home budget",
+    })
+  })
+
+  it("AC-2: no name or email is stored in any public table", async () => {
+    const user = await createTestUser({ displayName: "Ada Lovelace" })
+    const s = sessionFor(user, "Ada Lovelace")
+    unwrap(await createWorkspace(s, { name: "Home budget" }))
+    const tables = await adminSql<{ table_name: string }[]>`
+      select table_name from information_schema.tables
+      where table_schema = 'public' and table_type = 'BASE TABLE'`
+    for (const { table_name } of tables) {
+      const dump = JSON.stringify(
+        await adminSql`select row_to_json(t) as r from ${adminSql(table_name)} t`
+      )
+      expect(dump).not.toContain(user.email)
+      expect(dump).not.toContain("Ada Lovelace")
+    }
+  })
+
+  it("AC-3: repeating the call returns the same workspace with created=false", async () => {
+    const user = await createTestUser()
+    const s = sessionFor(user)
+    const first = unwrap(await createWorkspace(s, { name: "One" }))
+    const second = unwrap(await createWorkspace(s, { name: "Two" }))
+    expect(second).toEqual({ workspaceId: first.workspaceId, created: false })
+    expect(await workspaceCountFor(user.id)).toBe(1)
+  })
+
+  it("AC-3: a failure inside the transaction rolls back and a retry leaves one workspace", async () => {
+    const user = await createTestUser()
+    // Unique per run so rows left by earlier runs never affect the global count.
+    const name = `Once ${user.id}`.slice(0, 80)
+    const failed = await createWorkspace(failingSession(user), { name })
+    expect(failed).toMatchObject({
+      ok: false,
+      error: { code: "workspace_creation_failed" },
+    })
+    expect(await workspaceCountFor(user.id)).toBe(0)
+    const retry = unwrap(await createWorkspace(sessionFor(user), { name }))
+    expect(retry.created).toBe(true)
+    expect(await workspaceCountFor(user.id)).toBe(1)
+    const all = await adminSql<{ n: number }[]>`
+      select count(*)::int as n from public.workspaces where name = ${name}`
+    expect(all[0].n).toBe(1)
+  })
+
+  it("AC-4: parallel calls create a single workspace", async () => {
+    const user = await createTestUser()
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        createWorkspace(sessionFor(user), { name: "Parallel" })
+      )
+    )
+    const data = results.map((r) => unwrap(r))
+    expect(data.filter((d) => d.created)).toHaveLength(1)
+    expect(new Set(data.map((d) => d.workspaceId)).size).toBe(1)
+    expect(await workspaceCountFor(user.id)).toBe(1)
+  })
+
+  it("AC-1: invalid input returns invalid_input and creates nothing (empty, blank, too long, extra keys, wrong type)", async () => {
+    const user = await createTestUser()
+    const s = sessionFor(user)
+    const bad: unknown[] = [
+      { name: "" },
+      { name: "   " },
+      { name: "a".repeat(81) },
+      { name: "ok", role: "owner" },
+      { name: "ok", workspaceId: "00000000-0000-4000-8000-000000000000" },
+      { name: "ok", userId: user.id },
+      { name: 42 },
+      {},
+      null,
+    ]
+    for (const input of bad) {
+      const r = await createWorkspace(s, input as { name: string })
+      expect(r).toMatchObject({ ok: false, error: { code: "invalid_input" } })
+    }
+    expect(await workspaceCountFor(user.id)).toBe(0)
+  })
+
+  it("AC-1: a hostile name (html) is stored verbatim as data, never interpreted", async () => {
+    const user = await createTestUser()
+    const name = `<img src=x onerror=alert(1)>'; drop table workspaces;--`
+    const data = unwrap(await createWorkspace(sessionFor(user), { name }))
+    const rows = await adminSql`
+      select name from public.workspaces where id = ${data.workspaceId}`
+    expect(rows[0].name).toBe(name)
+    const still = await adminSql`select 1 from public.workspaces limit 1`
+    expect(still.length).toBeGreaterThan(0)
+  })
+})
+
+describe("getMembership", () => {
+  it("AC-6: returns null for a user with no workspace and creates nothing", async () => {
+    const user = await createTestUser()
+    const s = sessionFor(user)
+    expect(await getMembership(s)).toBeNull()
+    expect(await getMembership(s)).toBeNull()
+    expect(await workspaceCountFor(user.id)).toBe(0)
+  })
+
+  it("AC-1: returns the membership (id, workspaceId, owner role) after creation", async () => {
+    const user = await createTestUser()
+    const s = sessionFor(user)
+    const { workspaceId } = unwrap(await createWorkspace(s, { name: "Mine" }))
+    const m = await getMembership(s)
+    expect(m).toMatchObject({ workspaceId, role: "owner" })
+    const [row] = await adminSql`
+      select id from public.workspace_members where user_id = ${user.id}`
+    expect(m?.id).toBe(row.id)
+  })
+
+  it("BR-3: with two memberships the oldest is used", async () => {
+    const user = await createTestUser()
+    // Inserted newest first so insertion order cannot explain the result.
+    await seedMembership(user.id, "Newer", "admin", "2026-06-01T00:00:00Z")
+    const oldest = await seedMembership(
+      user.id,
+      "Older",
+      "viewer",
+      "2026-01-01T00:00:00Z"
+    )
+    const s = sessionFor(user)
+    const m = await getMembership(s)
+    expect(m).toMatchObject({
+      id: oldest.memberId,
+      workspaceId: oldest.workspaceId,
+      role: "viewer",
+    })
+    const again = unwrap(await createWorkspace(s, { name: "Third" }))
+    expect(again).toEqual({ workspaceId: oldest.workspaceId, created: false })
+  })
+
+  it("AC-14: never returns another user's membership", async () => {
+    const a = await createTestUser()
+    const b = await createTestUser()
+    unwrap(await createWorkspace(sessionFor(a), { name: "A space" }))
+    const bData = unwrap(
+      await createWorkspace(sessionFor(b), { name: "B space" })
+    )
+    const m = await getMembership(sessionFor(a))
+    expect(m?.workspaceId).not.toBe(bData.workspaceId)
+  })
+
+  it("AC-15: changing the Auth email keeps the same membership", async () => {
+    const user = await createTestUser()
+    const s = sessionFor(user)
+    unwrap(await createWorkspace(s, { name: "Stable" }))
+    const before = await getMembership(s)
+    await adminSql`
+      update auth.users set email = ${`changed-${user.email}`} where id = ${user.id}`
+    const after = await getMembership(s)
+    expect(after).not.toBeNull()
+    expect(after).toEqual(before)
+    expect(await workspaceCountFor(user.id)).toBe(1)
+  })
+})
+
+describe("getWorkspaceContext", () => {
+  async function ctxFor(user: TestUser, name: string) {
+    const s = sessionFor(user)
+    unwrap(await createWorkspace(s, { name }))
+    const m = await getMembership(s)
+    if (!m) throw new Error("membership expected")
+    return { ...s, workspaceId: m.workspaceId, memberId: m.id, role: m.role }
+  }
+
+  it("AC-1: returns workspace name, member id, role and permissions per workspaceContextSchema", async () => {
+    const user = await createTestUser()
+    const ctx = await ctxFor(user, "Context space")
+    const result = await getWorkspaceContext(ctx)
+    expect(workspaceContextSchema.parse(result)).toEqual(result)
+    expect(result).toMatchObject({
+      workspaceId: ctx.workspaceId,
+      workspaceName: "Context space",
+      memberId: ctx.memberId,
+      role: "owner",
+    })
+    const { permissionSchema } = await import("./schemas")
+    const expected = permissionSchema.options.filter((p) => can("owner", p))
+    expect([...result.permissions].sort()).toEqual([...expected].sort())
+  })
+
+  it("AC-13: permissions follow the member's role (viewer gets no manage permissions)", async () => {
+    const user = await createTestUser()
+    const seeded = await seedMembership(
+      user.id,
+      "Viewer space",
+      "viewer",
+      "2026-01-01T00:00:00Z"
+    )
+    const result = await getWorkspaceContext({
+      ...sessionFor(user),
+      ...seeded,
+      role: "viewer",
+    })
+    expect(result.role).toBe("viewer")
+    expect(result.permissions).toContain("workspace:read")
+    expect(result.permissions).not.toContain("workspace:manage")
+    expect(result.permissions).not.toContain("members:manage")
+  })
+
+  it("AC-14: never returns another workspace's data even if its id is passed", async () => {
+    const a = await createTestUser()
+    const b = await createTestUser()
+    const ctxA = await ctxFor(a, "Alpha private")
+    const ctxB = await ctxFor(b, "Bravo private")
+    // Forged ctx: A's session with B's workspace and member ids.
+    const outcome = await getWorkspaceContext({
+      ...ctxA,
+      workspaceId: ctxB.workspaceId,
+      memberId: ctxB.memberId,
+    }).then(
+      (v) => JSON.stringify(v),
+      (e: unknown) => String(e)
+    )
+    expect(outcome).not.toContain("Bravo private")
+    expect(outcome).not.toContain(ctxB.workspaceId)
+    expect(outcome).not.toContain(ctxB.memberId)
+  })
+})
