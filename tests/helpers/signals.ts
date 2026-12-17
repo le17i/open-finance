@@ -23,8 +23,10 @@ export const ALLOWED_FIELDS = [
   "decision",
   "permission",
   "channel",
-  // ADR-0003 section 8: currency codes, never amounts or names.
+  // ADR-0003 section 8: currency codes and the from/to of a change, never amounts or names.
   "currency",
+  "from",
+  "to",
 ] as const
 
 /** Attributes of a metric data point: low cardinality, never an id. */
