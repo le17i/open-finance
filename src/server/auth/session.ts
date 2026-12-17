@@ -89,6 +89,8 @@ async function fromCookies(
   const { data, error } = await supabase.auth.getUser()
   const user = data?.user
   if (error || !user) return err("unauthenticated", UNAUTHENTICATED)
+  // getUser() verified the token with Auth; getSession() only reads that already
+  // verified token from the client (audit F-14), it is not trusted by itself.
   // The token Auth just verified; an OAuth client token is not a web session (T-18).
   const { data: current } = await supabase.auth.getSession()
   const token = current.session?.access_token

@@ -103,12 +103,6 @@ async function call(
 describe("createMcpHandler: authentication", () => {
   it.each([
     ["unauthenticated", async () => err<FakeCtx>("unauthenticated", "no")],
-    [
-      "a throwing authenticate",
-      async (): Promise<Result<FakeCtx>> => {
-        throw new Error("boom")
-      },
-    ],
   ])(
     "AC-17: %s returns 401 with the resource_metadata challenge and nothing runs",
     async (_label, authenticate) => {
@@ -120,6 +114,37 @@ describe("createMcpHandler: authentication", () => {
       expect(response.headers.get("www-authenticate")).toBe(
         `Bearer resource_metadata="${METADATA_URL}"`
       )
+      expect(authorize).not.toHaveBeenCalled()
+      expect(handler).not.toHaveBeenCalled()
+    }
+  )
+
+  it.each(["tools/call", "initialize", "tools/list"])(
+    "AC-17: a throwing authenticate (storage failure) on %s returns a fixed 500, not the 401 challenge, and nothing runs",
+    async (method) => {
+      const { endpoint, handler, authorize } = setup({
+        authenticate: async (): Promise<Result<FakeCtx>> => {
+          throw new Error(
+            "connection refused: db.internal:5432 jane@example.com"
+          )
+        },
+      })
+      const response = await postJsonRpc(endpoint, "t", {
+        method,
+        params:
+          method === "tools/call"
+            ? { name: "fixture_tool", arguments: { n: 1 } }
+            : {},
+      })
+      expect(response.status).toBe(500)
+      expect(response.headers.get("www-authenticate")).toBeNull()
+      expect(response.headers.get("content-type")).toContain("application/json")
+      const body = await response.text()
+      expect(JSON.parse(body)).toEqual({
+        error: "internal_error",
+        error_description: "Something went wrong. Try again later.",
+      })
+      expect(body).not.toContain("connection refused")
       expect(authorize).not.toHaveBeenCalled()
       expect(handler).not.toHaveBeenCalled()
     }

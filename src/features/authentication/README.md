@@ -56,7 +56,7 @@ sequenceDiagram
 
 `/oauth/consent?authorization_id=...` (a screen built separately) calls `getConsentRequestAction` to show the client name, redirect URI and scopes, then `decideConsentAction(id, "approve" | "deny")` from a POST. The action returns `{ redirectUrl }` and the screen navigates; nothing here redirects. Both need only a session (no membership).
 
-- Data returned is exactly `clientName`, `redirectUri`, `scopes`; the email, user id and client id from Auth are never returned or logged.
+- Data returned is exactly `clientName`, `redirectUri`, `scopes`; the email, user id and client id from Auth are never returned. Logs carry only opaque identifiers: the user id as `actor.id` and the client id as `data.clientId`, never the email.
 - `decideConsentAction` loads the details first, which binds the request to the caller in Auth, so a decision never depends on a previous read.
 - The `authorization_id` is opaque (32 alphanumeric characters on the local Auth server); a uuid is also accepted. Anything with separators, spaces or paths is `invalid_input`.
 

@@ -71,6 +71,7 @@ Owner is the agent that should fix it. Each fix needs a red test from `qa` first
 - Fix: answer `405` with `Allow: POST` for `GET` (and `DELETE`) in the route instead of delegating to the transport; unauthenticated GET can keep the 401 challenge.
 - Test qa must create: valid-token `GET /api/mcp` returns 405 promptly.
 - Owner: mcp.
+- Status: fixed in feat/spec-001-auth-workspaces-p8-review-fixes
 
 **F-06 · Low · Open dynamic client registration and no rate limits**
 - Location: `supabase/config.toml` `[auth.oauth_server] allow_dynamic_registration = true`; threat T-16 and risk R-D (accepted in the ADR).
@@ -107,6 +108,15 @@ Owner is the agent that should fix it. Each fix needs a red test from `qa` first
 - **F-14 · Info · Session handling details.** `src/server/auth/session.ts:93` calls supabase-js `getSession()`, which matches checklist S-4's grep, but only after `getUser()` succeeded and only to read the token for the `client_id` check, not for authorization; add a short comment to make that obvious to the next grep. The web path makes two Auth round trips per request (proxy `getUser` plus `getSession`'s `getUser`); acceptable now, revisit for latency.
 - **F-15 · Info · MCP has no `Origin` check and no CORS headers.** A request with `Origin: http://evil.example` and a valid token was served (`200`), and a preflight `OPTIONS` returns no CORS headers. Bearer tokens (not cookies) make browser CSRF irrelevant, so risk is low; the MCP transport guidance recommends validating `Origin` for locally run servers. Decide once real clients (Claude, ChatGPT) are tested; browser-based clients would need CORS.
 - **F-16 · Info (Nit) · `workspaces.updated_at` is never maintained** (no trigger or update path in `supabase/migrations/20261211000000_workspaces.sql`). Add a `moddatetime`-style trigger when the first update path (rename) is specified.
+
+## Review findings
+
+Four findings from the pull request review were fixed in `feat/spec-001-auth-workspaces-p8-review-fixes`:
+
+- `create_workspace` trims every kind of whitespace (new forward migration), so a tab or newline only name is rejected like an empty one.
+- `storeReturnPath` clears a stale `of-next` cookie when the new `next` is missing or invalid.
+- An MCP storage failure while authenticating returns a fixed 500 (`mcp.request.failed`, outcome `internal_error`) instead of the 401 challenge.
+- `GET /api/mcp` answers 405 with `Allow: POST` after authenticating (F-05).
 
 ## Part 1 · Code review summary
 

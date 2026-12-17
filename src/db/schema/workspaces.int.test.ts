@@ -124,3 +124,39 @@ describe("create_workspace under concurrency", () => {
     expect(owned).toBe(1)
   })
 })
+
+describe("create_workspace name validation", () => {
+  async function create(userId: string, name: string) {
+    return withUserDb({ sub: userId, role: "authenticated" }, async (tx) => {
+      const rows = await tx.execute(
+        sql`select workspace_id from public.create_workspace(${name})`
+      )
+      return rows[0] as { workspace_id: string }
+    })
+  }
+
+  it.each([
+    ["a tab", "\t"],
+    ["a newline", "\n"],
+    ["a carriage return", "\r"],
+    ["mixed whitespace", " \t \r\n \t "],
+  ])(
+    "AC-1: a name of only %s is rejected like an empty name and creates nothing",
+    async (_label, name) => {
+      const user = await createTestUser()
+      await expect(create(user.id, name)).rejects.toThrow()
+      const [{ count }] = await adminSql`
+        select count(*)::int as count from public.workspace_members
+        where user_id = ${user.id}`
+      expect(count).toBe(0)
+    }
+  )
+
+  it("AC-1: a name padded with spaces and tabs is stored trimmed", async () => {
+    const user = await createTestUser()
+    const { workspace_id } = await create(user.id, "  \t Padded name \t  ")
+    const [row] = await adminSql<{ name: string }[]>`
+      select name from public.workspaces where id = ${workspace_id}`
+    expect(row.name).toBe("Padded name")
+  })
+})

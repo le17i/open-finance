@@ -91,15 +91,23 @@ describe("mcp.request", () => {
     expect(logsOf(fake, "mcp.tool.called")).toEqual([])
   })
 
-  it("section 8.1: a request whose authenticate throws counts as unauthenticated", async () => {
+  it("section 8.1: a request whose authenticate throws is an internal_error: 500, error log, counter and span, no PII", async () => {
     const endpoint = setup({
       authenticate: async () => {
         throw new Error(`boom ${HOSTILE}`)
       },
     })
-    await callToolRaw(endpoint, "t", "fixture_tool")
+    const response = await callToolRaw(endpoint, "t", "fixture_tool")
+    expect(response.status).toBe(500)
+    expect(logsOf(fake, "mcp.request.rejected")).toEqual([])
+    expect(logsOf(fake, "mcp.request.failed")).toMatchObject([
+      { level: "error", data: { code: "internal_error" } },
+    ])
     expect(countersOf(fake, "mcp_requests_total")).toEqual([
-      { outcome: "unauthenticated" },
+      { outcome: "internal_error" },
+    ])
+    expect(fake.spans).toMatchObject([
+      { name: "mcp.request", attributes: { outcome: "internal_error" } },
     ])
     expectNoPersonalData(fake, [HOSTILE])
   })

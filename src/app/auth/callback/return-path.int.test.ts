@@ -177,4 +177,33 @@ describe("sign-in return path, end to end (F-01)", () => {
     const landed = await callback(await returningUser(user))
     expect(`${landed.pathname}${landed.search}`).toBe("/")
   })
+
+  it.each([
+    ["no next", null],
+    ["an invalid next", "//evil.test/x"],
+  ])(
+    "AC-5: a second sign-in with %s does not reuse the first one's return path",
+    async (_label, second) => {
+      await startSignIn(CONSENT)
+      expect(jar.get("of-next")).toBe(CONSENT)
+      await startSignIn(second)
+      expect(jar.has("of-next")).toBe(false)
+
+      const user = await createTestUser()
+      await withWorkspace(user)
+      const landed = await callback(await returningUser(user))
+      expect(`${landed.pathname}${landed.search}`).toBe("/")
+    }
+  )
+
+  it("AC-5: a second sign-in with a valid next replaces the first return path", async () => {
+    await startSignIn(CONSENT)
+    await startSignIn("/reports")
+    expect(jar.get("of-next")).toBe("/reports")
+
+    const user = await createTestUser()
+    await withWorkspace(user)
+    const landed = await callback(await returningUser(user))
+    expect(landed.pathname).toBe("/reports")
+  })
 })

@@ -257,6 +257,29 @@ describe("signInWithGoogleAction", () => {
       }
     )
 
+    it.each([
+      ["no next", undefined],
+      ["an invalid next", "//evil.test/x"],
+    ])(
+      "AC-5: %s clears a stale of-next cookie from an earlier sign-in (same name and path)",
+      async (_label, next) => {
+        jar.set(NEXT, CONSENT)
+        const { redirectedTo } = await run(() => signInWithGoogleAction(next))
+        expect(redirectedTo).toBeDefined()
+        expect(nextCalls()).toHaveLength(1)
+        expect(nextCalls()[0][1]).toBe("")
+        expect(nextCalls()[0][2]).toMatchObject({ path: "/auth", maxAge: 0 })
+      }
+    )
+
+    it("AC-5: a valid next after a stale cookie replaces it instead of clearing it", async () => {
+      jar.set(NEXT, CONSENT)
+      await run(() => signInWithGoogleAction("/reports"))
+      expect(nextCalls()).toHaveLength(1)
+      expect(nextCalls()[0][1]).toBe("/reports")
+      expect(nextCalls()[0][2]).toMatchObject({ path: "/auth", maxAge: 600 })
+    })
+
     it("AC-5: a non-string next is ignored", async () => {
       const { redirectedTo } = await run(() =>
         signInWithGoogleAction({ a: 1 } as unknown as string)
