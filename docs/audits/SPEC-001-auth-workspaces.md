@@ -118,6 +118,8 @@ Four findings from the pull request review were fixed in `feat/spec-001-auth-wor
 - An MCP storage failure while authenticating returns a fixed 500 (`mcp.request.failed`, outcome `internal_error`) instead of the 401 challenge.
 - `GET /api/mcp` answers 405 with `Allow: POST` after authenticating (F-05).
 
+Decided by the product owner, related to F-13: OAuth client tokens (JWT with a non-empty `client_id` claim) are blocked from the workspace Data API and RPC in the database. A forward migration adds restrictive select policies on `workspaces` and `workspace_members`, makes `create_workspace` raise `42501`, and makes `is_member` and `has_role` return false for such tokens. MCP reads are unaffected because the server path (`withUserDb`) sets only `{sub, role}` claims.
+
 ## Part 1 · Code review summary
 
 - **ADR conformance:** every migration, service, action, route, MCP tool and signal in ADR sections 4 and 8 exists, except the OpenTelemetry SDK (F-03) and the unreachable screens (F-11, out of scope by the ADR). The ADR diff against `main` changes only checkboxes and test status. `ARCHITECTURE.md`, `feature-levels.cjs`, ESLint route rule and architecture fixtures are consistent with the ADR amendments.

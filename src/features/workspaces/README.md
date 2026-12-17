@@ -119,6 +119,7 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 - Services never take a workspace or user id from input; they use `session` and `ctx`.
 - `getSession` (`src/server/auth`) verifies the user; `getCtx` adds the membership. A user with no workspace is a valid session with `no_membership` from `getCtx`.
 - `getSession({ bearerToken })` serves MCP: only OAuth client tokens (with a `client_id` claim) are accepted, and `/api/mcp` composes it with `getCtx` and `requirePermission` (`src/server/mcp` is generic and imports no feature). The discovery document is `/api/mcp/oauth-protected-resource`.
+- OAuth client tokens (JWT `client_id` claim) cannot use the Data API or RPC for these tables: restrictive RLS policies, `create_workspace` (`42501`) and `is_member`/`has_role` refuse them in the database (`is_oauth_client()`). MCP reads go through the server (`withUserDb`), which is unaffected.
 - Actions arrive in later PRs.
 
 ## Changelog
