@@ -110,8 +110,9 @@ describe("roleSchema and permissionSchema", () => {
     }
   })
 
-  it("BR-4: permissionSchema accepts the ten permission names only", () => {
+  it("BR-4: permissionSchema accepts the eleven permission names only", () => {
     for (const p of [
+      "workspace:settings",
       "workspace:read",
       "members:read",
       "family_data:read",

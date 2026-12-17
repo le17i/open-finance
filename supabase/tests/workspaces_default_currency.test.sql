@@ -1,5 +1,6 @@
--- ADR-0003 phase 1: the currency_code domain, workspaces.default_currency and
--- create_workspace(p_name, p_currency). Run with `pnpm test:db`. Parallel calls
+-- ADR-0003 phases 1 and 2: the currency_code domain, workspaces.default_currency,
+-- create_workspace(p_name, p_currency) and changing the default currency (owner and
+-- admin only, that column only). Run with `pnpm test:db`. Parallel calls
 -- (AC-4) are covered in src/features/workspaces/service.int.test.ts, pgTAP has one session.
 begin;
 select * from no_plan();
@@ -189,6 +190,193 @@ select is(
 set local role anon;
 select is(public.qa_sqlstate($q$select * from public.create_workspace('Anon', 'USD')$q$),
   '42501', 'anon calling create_workspace(name, currency) is denied');
+reset role;
+
+-- Phase 2: changing the default currency ------------------------------------
+-- Users: A owner, A2 admin, V viewer of workspace WA; B owner of workspace WB.
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-000000c0b001', 'qa-cur2-a@example.test'),
+  ('00000000-0000-0000-0000-000000c0b002', 'qa-cur2-a2@example.test'),
+  ('00000000-0000-0000-0000-000000c0b003', 'qa-cur2-v@example.test'),
+  ('00000000-0000-0000-0000-000000c0b004', 'qa-cur2-b@example.test');
+insert into public.workspaces (id, name, updated_at) values
+  ('00000000-0000-0000-0000-00000000aa01', 'qa WA', '2026-01-01T00:00:00Z'),
+  ('00000000-0000-0000-0000-00000000bb01', 'qa WB', '2026-01-01T00:00:00Z');
+insert into public.workspace_members (workspace_id, user_id, role) values
+  ('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-000000c0b001', 'owner'),
+  ('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-000000c0b002', 'admin'),
+  ('00000000-0000-0000-0000-00000000aa01', '00000000-0000-0000-0000-000000c0b003', 'viewer'),
+  ('00000000-0000-0000-0000-00000000bb01', '00000000-0000-0000-0000-000000c0b004', 'owner');
+
+-- Rows changed by the last statement run through qa_rows (0 when denied by RLS).
+create function public.qa_rows(q text) returns int
+language plpgsql as $$
+declare n int;
+begin
+  execute q;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+grant execute on function public.qa_rows(text) to authenticated;
+
+-- A hash of every row of every public table except workspaces and the qa fixtures.
+create function public.qa_snapshot() returns text
+language plpgsql as $$
+declare
+  t record;
+  h text;
+  acc text := '';
+begin
+  for t in
+    select tablename from pg_tables
+    where schemaname = 'public' and tablename <> 'workspaces' and tablename not like 'qa\_%'
+    order by tablename
+  loop
+    execute format(
+      'select coalesce(md5(string_agg(x::text, %L order by x::text)), %L) from public.%I x',
+      ',', '', t.tablename) into h;
+    acc := acc || t.tablename || ':' || h || ';';
+  end loop;
+  return acc;
+end $$;
+
+-- S-1: grants and the policy
+select ok(has_column_privilege('authenticated', 'public.workspaces', 'default_currency', 'UPDATE'),
+  'S-1: authenticated may update default_currency');
+select ok(not has_column_privilege('authenticated', 'public.workspaces', c, 'UPDATE'),
+  format('S-1, T-3: authenticated may not update %s', c))
+  from unnest(array['id', 'name', 'created_at', 'updated_at']) as c;
+select ok(not has_table_privilege('authenticated', 'public.workspaces', 'INSERT, DELETE'),
+  'S-1: authenticated still has no insert or delete on workspaces');
+select ok(not has_column_privilege('anon', 'public.workspaces', 'default_currency', 'UPDATE'),
+  'S-1: anon may not update default_currency');
+select is(
+  (select format('%s|%s|%s', p.cmd, array_to_string(p.roles, ','), p.permissive)
+     from pg_policies p
+    where p.schemaname = 'public' and p.tablename = 'workspaces'
+      and p.policyname = 'workspaces_update_settings'),
+  'UPDATE|authenticated|PERMISSIVE', 'S-1: workspaces_update_settings is an update policy for authenticated');
+select ok(
+  (select p.qual = p.with_check and p.qual ~ 'has_role\(id, ARRAY\[''owner''::text, ''admin''::text\]\)'
+     from pg_policies p
+    where p.schemaname = 'public' and p.tablename = 'workspaces'
+      and p.policyname = 'workspaces_update_settings'),
+  'R-2: using and with check are both has_role(id, owner, admin)');
+select is(
+  (select count(*)::int from pg_policies
+    where schemaname = 'public' and tablename = 'workspaces' and cmd in ('UPDATE', 'ALL')),
+  1, 'S-1: workspaces_update_settings is the only update policy on workspaces');
+
+-- AC-9, BR-5: the viewer changes nothing
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000c0b003","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_rows(
+  $q$update public.workspaces set default_currency = 'USD'
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), 0,
+  'AC-9, BR-5: a viewer''s update affects 0 rows');
+reset role;
+select is((select default_currency::text from public.workspaces
+            where id = '00000000-0000-0000-0000-00000000aa01'), 'BRL',
+  'AC-9: the currency stays BRL after the viewer''s attempt');
+
+-- AC-12, BR-6: B's owner changes nothing in A, with or without a filter
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000c0b004","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_rows(
+  $q$update public.workspaces set default_currency = 'JPY'
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), 0,
+  'AC-12: B''s owner cannot update A''s row');
+select is(public.qa_rows(
+  $q$update public.workspaces set default_currency = 'GBP'$q$), 1,
+  'AC-12: B''s owner without a filter updates only B''s own row');
+reset role;
+select is((select default_currency::text from public.workspaces
+            where id = '00000000-0000-0000-0000-00000000aa01'), 'BRL',
+  'AC-12: A is unchanged after B''s attempts');
+
+-- T-3: other columns are not writable, even for the owner
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000c0b001","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_sqlstate(
+  $q$update public.workspaces set name = 'Renamed'
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), '42501',
+  'T-3: the owner''s update of name is permission denied');
+select is(public.qa_sqlstate(
+  $q$update public.workspaces set id = gen_random_uuid()
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), '42501',
+  'T-3: the owner''s update of id is permission denied');
+select is(public.qa_sqlstate(
+  $q$update public.workspaces set default_currency = 'usd'
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), '23514',
+  'T-4: an unsupported currency is rejected by the domain');
+
+-- OAuth client tokens cannot use the policy (has_role refuses them)
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000c0b001","role":"authenticated","client_id":"11111111-1111-1111-1111-111111111111"}', true);
+select is(public.qa_rows(
+  $q$update public.workspaces set default_currency = 'EUR'
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), 0,
+  'an OAuth client token of the owner updates 0 rows');
+
+-- AC-5, AC-7: the owner changes it; only that column of that row changes
+reset role;
+create table public.qa_before (other_tables text, other_workspaces text, wa text);
+insert into public.qa_before
+  select public.qa_snapshot(),
+         (select md5(string_agg(w::text, ',' order by w.id)) from public.workspaces w
+           where w.id <> '00000000-0000-0000-0000-00000000aa01'),
+         (select id::text || name || created_at::text from public.workspaces
+           where id = '00000000-0000-0000-0000-00000000aa01');
+
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000c0b001","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_rows(
+  $q$update public.workspaces set default_currency = 'USD'
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), 1,
+  'AC-5: the owner''s update affects 1 row');
+reset role;
+select is((select default_currency::text from public.workspaces
+            where id = '00000000-0000-0000-0000-00000000aa01'), 'USD',
+  'AC-5: the currency is USD');
+select is(public.qa_snapshot(), (select other_tables from public.qa_before),
+  'AC-7: changing default_currency writes no other public table');
+select is(
+  (select md5(string_agg(w::text, ',' order by w.id)) from public.workspaces w
+    where w.id <> '00000000-0000-0000-0000-00000000aa01'),
+  (select other_workspaces from public.qa_before),
+  'AC-7: no other workspace row changed');
+select is(
+  (select id::text || name || created_at::text from public.workspaces
+    where id = '00000000-0000-0000-0000-00000000aa01'),
+  (select wa from public.qa_before),
+  'AC-7: the id, name and created_at of the row are unchanged');
+select ok(
+  (select updated_at > '2026-01-01T00:00:00Z' from public.workspaces
+    where id = '00000000-0000-0000-0000-00000000aa01'),
+  'updated_at is set by the trigger on a change');
+
+-- AC-6: the admin changes it
+select set_config('request.jwt.claims',
+  '{"sub":"00000000-0000-0000-0000-000000c0b002","role":"authenticated"}', true);
+set local role authenticated;
+select is(public.qa_rows(
+  $q$update public.workspaces set default_currency = 'EUR'
+     where id = '00000000-0000-0000-0000-00000000aa01'$q$), 1,
+  'AC-6: the admin''s update affects 1 row');
+reset role;
+select is((select default_currency::text from public.workspaces
+            where id = '00000000-0000-0000-0000-00000000aa01'), 'EUR',
+  'AC-6: the currency is EUR');
+
+-- anon is denied
+set local role anon;
+select is(public.qa_sqlstate(
+  $q$update public.workspaces set default_currency = 'USD'$q$), '42501',
+  'P-6: anon cannot update workspaces');
 reset role;
 
 select * from finish();

@@ -31,6 +31,9 @@ const scenarios: { role: Role; permission: Permission; allowed: boolean }[] = [
   { role: "viewer", permission: "family_data:write", allowed: false },
   { role: "viewer", permission: "members:manage", allowed: false },
   { role: "viewer", permission: "workspace:manage", allowed: false },
+  // ADR-0003 BR-5: owner and admin change the workspace settings, viewers do not.
+  { role: "admin", permission: "workspace:settings", allowed: true },
+  { role: "viewer", permission: "workspace:settings", allowed: false },
 ]
 
 const label = ({ role, permission, allowed }: (typeof scenarios)[number]) =>
@@ -39,7 +42,17 @@ const label = ({ role, permission, allowed }: (typeof scenarios)[number]) =>
 describe("permissions", () => {
   it("BR-4: roles and permissions are the values the spec names", () => {
     expect([...roleSchema.options].sort()).toEqual(["admin", "owner", "viewer"])
-    expect(permissionSchema.options).toHaveLength(10)
+    expect(permissionSchema.options).toHaveLength(11)
+  })
+
+  it("BR-5: workspace:settings is granted to owner and admin, not viewer", () => {
+    expect(can("owner", "workspace:settings")).toBe(true)
+    expect(can("admin", "workspace:settings")).toBe(true)
+    expect(can("viewer", "workspace:settings")).toBe(false)
+    expect(requirePermission("viewer", "workspace:settings")).toMatchObject({
+      ok: false,
+      error: { code: "forbidden" },
+    })
   })
 
   it.each(scenarios)(
