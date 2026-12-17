@@ -6,7 +6,12 @@ export {
   signInWithGoogleAction,
   signOutAction,
 } from "./actions"
-export { callbackQuerySchema } from "./schemas"
+export { callbackQuerySchema, returnPathSchema } from "./schemas"
+export {
+  RETURN_PATH_COOKIE,
+  storeReturnPath,
+  takeReturnPath,
+} from "./return-path"
 export type { CallbackQuery, ConsentDecision } from "./schemas"
 export { completeSignIn } from "./service"
 export type { SignInDeps, SignInOutcome } from "./service"

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server"
-import { completeSignIn } from "@/features/authentication"
+import {
+  completeSignIn,
+  returnPathSchema,
+  takeReturnPath,
+} from "@/features/authentication"
 import { getNextStep } from "@/features/onboarding"
 import { createSupabaseServerClient } from "@/lib/supabase/server"
 import { getSession } from "@/server/auth"
@@ -55,6 +59,11 @@ export async function GET(request: Request): Promise<Response> {
     const query = Object.fromEntries(new URL(request.url).searchParams)
     const supabase = await createSupabaseServerClient()
 
+    // The cookie is read and cleared first, so every path below leaves it cleared.
+    const cookiePath = await takeReturnPath()
+    const queryNext = returnPathSchema.safeParse(query.next)
+    const landing = queryNext.success ? queryNext.data : (cookiePath ?? "/")
+
     const outcome = await completeSignIn({ supabase }, query)
     if (!outcome.ok) {
       const cancelled = outcome.error.code === "auth_cancelled"
@@ -70,12 +79,12 @@ export async function GET(request: Request): Promise<Response> {
       return to(UNAVAILABLE)
     }
 
-    // A user with no workspace always goes to onboarding; `next` is not used.
+    // A user with no workspace always goes to onboarding; the return path is not used.
     const step = await getNextStep(session.data)
     report("signed_in", step === "done", {
       type: "user",
       id: session.data.userId,
     })
-    return to(step === "done" ? outcome.data.next : "/onboarding")
+    return to(step === "done" ? landing : "/onboarding")
   })
 }

@@ -66,7 +66,8 @@ sequenceDiagram
 src/features/authentication/
 ├── README.md
 ├── index.ts      # public door (server)
-├── schemas.ts    # callbackQuerySchema, authorizationIdSchema, consentDecisionSchema
+├── schemas.ts    # returnPathSchema, callbackQuerySchema, authorizationIdSchema, consentDecisionSchema
+├── return-path.ts # of-next cookie: storeReturnPath, takeReturnPath
 ├── service.ts    # completeSignIn, getConsentRequest, decideConsent
 └── actions.ts    # sign-in, sign-out and consent actions
 ```
@@ -83,7 +84,7 @@ src/features/authentication/
 
 | Type | Name | Description |
 |---|---|---|
-| Server Action | `signInWithGoogleAction` | starts Google OAuth, no input; redirects |
+| Server Action | `signInWithGoogleAction(next?)` | starts Google OAuth; keeps a valid `next` in the `of-next` cookie; redirects |
 | Server Action | `signOutAction` | ends this session only (scope local); needs a session, not a membership |
 | Server Action | `getConsentRequestAction(authorizationId)` | pending request for the signed-in user; needs a session |
 | Server Action | `decideConsentAction(authorizationId, decision)` | approves or denies; returns `{ redirectUrl }` |
@@ -101,6 +102,16 @@ src/features/authentication/
 | `no_longer_pending` | consent actions | already decided or expired |
 
 Messages never include the code, tokens or emails. An invalid `next` falls back to `/` and never fails the sign-in (T-6).
+
+## Return path
+
+A signed-out user sent to `/sign-in?next=<path>` keeps `<path>` across the Google round trip (audit finding F-01):
+
+- `signInWithGoogleAction(next?)` validates `next` with `returnPathSchema` (the single copy of the rules, also used by `callbackQuerySchema`). A valid value goes in the cookie `of-next` (httpOnly, sameSite lax, path `/auth`, maxAge 600, `secure` in production, read at call time). An invalid value is ignored and sign-in still starts. `next` never goes into `redirectTo` or any log.
+- `GET /auth/callback` lands a user with a workspace on a valid query `next`, else a valid cookie, else `/`. A user with no workspace always goes to `/onboarding`. The cookie is cleared on every path (success, cancel, failure).
+- The cookie logic is in `return-path.ts` (`RETURN_PATH_COOKIE`, `storeReturnPath`, `takeReturnPath`), called from the entry points; `service.ts` still never reads cookies.
+
+**Deviation from ADR-0001 section 4.3:** the ADR says `signInWithGoogleAction` takes no input. It now takes the optional `next`. The ADR is Accepted and is not edited; this README and the audit report record the change.
 
 ## Environment variables
 
@@ -141,3 +152,4 @@ pnpm test src/features/authentication
 | 2026-12-14 | Google sign-in, sign-out and callback logic | |
 | 2026-12-15 | OAuth consent actions | |
 | 2026-12-16 | Sign-in, sign-out and consent signals | |
+| 2026-12-17 | Keep the return path across the Google sign-in (`of-next` cookie, F-01) | |
