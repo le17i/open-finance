@@ -16,6 +16,8 @@ const ADMIN: readonly Permission[] = [
   ...READ_AND_OWN,
   "family_data:write",
   "members:manage",
+  // ADR-0003 BR-5: owner and admin change the workspace settings (default currency).
+  "workspace:settings",
 ]
 
 // Single source of truth for BR-4 (ADR-0001, section 4.3).

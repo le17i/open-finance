@@ -50,7 +50,7 @@ src/features/workspaces/
 | `can(role, permission)` | True when the role holds the permission; unknown roles hold nothing |
 | `requirePermission(role, permission)` | `ok(null)` or a `forbidden` error |
 | `defaultWorkspaceName(displayName?)` | `"<name>'s workspace"` or `"My workspace"`, at most 80 characters |
-| `roleSchema`, `permissionSchema` | `owner / admin / viewer` and the ten permission names |
+| `roleSchema`, `permissionSchema` | `owner / admin / viewer` and the eleven permission names |
 | `createWorkspaceSchema` | `{ name, currency? }`: name trimmed, 1 to 80 characters; `currency` one of the supported codes (case-sensitive); strict |
 | `createWorkspace(session, input)` | `Result<{ workspaceId, created }>`; stores `currency` (or `BRL`) only when it creates the workspace, so the first currency wins; idempotent; errors `invalid_input`, `workspace_creation_failed` |
 | `getMembership(session)` | `{ id, workspaceId, role }` of the oldest membership, or `null` |
@@ -67,6 +67,7 @@ src/features/workspaces/
 |---|---|---|---|
 | `workspace:read`, `members:read`, `family_data:read`, `own_data:write` | yes | yes | yes |
 | `family_data:write`, `members:manage` (not owners) | yes | yes | no |
+| `workspace:settings` (change the default currency, ADR-0003) | yes | yes | no |
 | `workspace:manage`, `owners:grant`, `billing:manage`, `workspace:delete` | yes | no | no |
 
 Permissions come from the role value only, never from user metadata (BR-7).
@@ -124,6 +125,7 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 - `getSession` (`src/server/auth`) verifies the user; `getCtx` adds the membership. A user with no workspace is a valid session with `no_membership` from `getCtx`.
 - `getSession({ bearerToken })` serves MCP: only OAuth client tokens (with a `client_id` claim) are accepted, and `/api/mcp` composes it with `getCtx` and `requirePermission` (`src/server/mcp` is generic and imports no feature). The discovery document is `/api/mcp/oauth-protected-resource`.
 - OAuth client tokens (JWT `client_id` claim) cannot use the Data API or RPC for these tables: restrictive RLS policies, `create_workspace` (`42501`) and `is_member`/`has_role` refuse them in the database (`is_oauth_client()`). MCP reads go through the server (`withUserDb`), which is unaffected.
+- Changing the default currency (ADR-0003): a column grant (`update (default_currency)` only) plus the policy `workspaces_update_settings` (`has_role(id, owner, admin)`). A `before update` trigger keeps `updated_at` current. The change is a setting: no amount, wallet or other table is touched (BR-3, BR-4).
 - Actions arrive in later PRs.
 
 ## Changelog
@@ -135,3 +137,4 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 | 2026-12-14 | `getCtx` | |
 | 2026-12-16 | Create and context signals | |
 | 2026-12-17 | Default currency at creation, `Ctx.defaultCurrency`, `getWorkspaceSettings` (ADR-0003) | |
+| 2026-12-17 | `workspace:settings` and the default currency update policy (ADR-0003) | |
