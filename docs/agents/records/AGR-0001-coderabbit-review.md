@@ -7,7 +7,7 @@
 | Status | Draft |
 | Scope | workflow · dev-agent |
 | Date | 2026-12-15 |
-| Supersedes | none |
+| Supersedes | none (the trigger in section 1 is changed by [AGR-0002](AGR-0002-manual-ai-reviews.md): reviews are now requested manually) |
 | Authors | @le17i · dev agent: Claude |
 
 ## 1. Change

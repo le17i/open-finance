@@ -3,6 +3,8 @@
 # CodeRabbit is an advisory second reviewer (AGR-0001). It comments; it never
 # commits and is not a required check. Findings are triaged by the `staff` dev
 # agent through .github/workflows/coderabbit-fix-plan.yml.
+# Reviews are requested by the `staff` dev agent with `@coderabbitai review`, never
+# started by a push or a PR event (AGR-0002).
 language: en-US
 early_access: false
 reviews:
@@ -16,10 +18,9 @@ reviews:
     - "!**/*.snap"
     - "!docs/designs/**/artboards/**"
   auto_review:
-    enabled: true
-    # The feature PR stays a draft for the whole feature and only holds the ADR.
+    enabled: false
     drafts: false
-    auto_incremental_review: true
+    auto_incremental_review: false
     # Small PRs target feat/<feature> or another small PR, not only main.
     base_branches:
       - ".*"
