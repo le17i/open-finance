@@ -33,7 +33,7 @@ src/features/workspaces/
 ├── queries.ts   # Drizzle only: create_workspace call, membership and context reads
 ├── mcp.ts       # PUBLIC to the MCP registry only: tool definitions
 ├── mcp/         # tool handlers
-├── service.ts   # createWorkspace, getMembership, getCtx, getWorkspaceContext, getWorkspaceSettings
+├── service.ts   # createWorkspace, getMembership, getCtx, getWorkspaceContext, getWorkspaceSettings, updateDefaultCurrency
 └── rules.ts     # permission map and pure rules
 ```
 
@@ -58,6 +58,8 @@ src/features/workspaces/
 | `getWorkspaceContext(ctx)` | `WorkspaceContext` for the caller; permissions come from the role; scoped to `ctx` ids |
 | `getWorkspaceSettings(ctx)` | `{ defaultCurrency }` of `ctx.workspaceId`, read from the database for every role |
 | `workspaceSettingsSchema` | `{ defaultCurrency }`, strict |
+| `updateDefaultCurrencySchema` | `{ currency }`, strict: a `workspaceId` or any other key is rejected |
+| `updateDefaultCurrency(ctx, input)` | `Result<{ defaultCurrency }>`: validates, requires `workspace:settings`, locks and updates only `ctx.workspaceId`; the same value is a no-op success; errors `invalid_input`, `forbidden` |
 | `Session`, `Ctx` | `Session = { userId, displayName?, db }` (`db` runs a transaction under RLS via `withUserDb`); `Ctx = Session & { workspaceId, memberId, role, defaultCurrency }` |
 | `workspaceContextSchema` | `workspaceId`, `workspaceName`, `memberId`, `role`, `permissions[]` |
 
@@ -83,9 +85,9 @@ Permissions come from the role value only, never from user metadata (BR-7).
 
 | Signal | Name | Where to see it |
 |---|---|---|
-| Span | `workspaces.create_workspace`, `auth.get_ctx` | traces |
-| Log | `workspaces.workspace.created` (with the `currency` code), `.reused`, `.failed`; `auth.ctx.rejected` | structured logs |
-| Metric | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}`, `auth_ctx_rejected_total{code,channel}` | dashboard |
+| Span | `workspaces.create_workspace`, `auth.get_ctx`, `workspaces.update_default_currency` | traces |
+| Log | `workspaces.workspace.created` (with the `currency` code), `.reused`, `.failed`; `auth.ctx.rejected`; `workspaces.default_currency.changed` (`workspaceId`, `from`, `to`, `role`), `workspaces.default_currency.rejected` (`code`) | structured logs |
+| Metric | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}`, `auth_ctx_rejected_total{code,channel}`, `workspace_currency_update_total{outcome}`, `workspace_currency_update_duration_ms{outcome}` | dashboard |
 | Alert | workspace creation failures | runbook: `create_workspace` errors in Postgres logs |
 
 Dashboard: Auth and workspaces, see [docs/observability/workspaces.md](../../../docs/observability/workspaces.md).
@@ -125,7 +127,7 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 - `getSession` (`src/server/auth`) verifies the user; `getCtx` adds the membership. A user with no workspace is a valid session with `no_membership` from `getCtx`.
 - `getSession({ bearerToken })` serves MCP: only OAuth client tokens (with a `client_id` claim) are accepted, and `/api/mcp` composes it with `getCtx` and `requirePermission` (`src/server/mcp` is generic and imports no feature). The discovery document is `/api/mcp/oauth-protected-resource`.
 - OAuth client tokens (JWT `client_id` claim) cannot use the Data API or RPC for these tables: restrictive RLS policies, `create_workspace` (`42501`) and `is_member`/`has_role` refuse them in the database (`is_oauth_client()`). MCP reads go through the server (`withUserDb`), which is unaffected.
-- Changing the default currency (ADR-0003): a column grant (`update (default_currency)` only) plus the policy `workspaces_update_settings` (`has_role(id, owner, admin)`). A `before update` trigger keeps `updated_at` current. The change is a setting: no amount, wallet or other table is touched (BR-3, BR-4).
+- Changing the default currency (ADR-0003): a column grant (`update (default_currency)` only) plus the policy `workspaces_update_settings` (`has_role(id, owner, admin)`); the service checks `workspace:settings` first and writes only `ctx.workspaceId`. A `before update` trigger keeps `updated_at` current. The change is a setting: no amount, wallet or other table is touched (BR-3, BR-4).
 - Actions arrive in later PRs.
 
 ## Changelog
@@ -138,3 +140,4 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 | 2026-12-16 | Create and context signals | |
 | 2026-12-17 | Default currency at creation, `Ctx.defaultCurrency`, `getWorkspaceSettings` (ADR-0003) | |
 | 2026-12-17 | `workspace:settings` and the default currency update policy (ADR-0003) | |
+| 2026-12-17 | `updateDefaultCurrency` and its signals (ADR-0003) | |

@@ -25,6 +25,8 @@ import {
   getMembership,
   getWorkspaceContext,
   getWorkspaceSettings,
+  updateDefaultCurrency,
+  type Ctx,
 } from "./service"
 
 afterAll(closeAll)
@@ -316,6 +318,124 @@ describe("getWorkspaceSettings", () => {
       (e: unknown) => String(e)
     )
     expect(outcome).not.toContain("JPY")
+  })
+})
+
+describe("updateDefaultCurrency (ADR-0003, Phase 2)", () => {
+  /** A member with the role in a fresh workspace (or in the given one), as a Ctx. */
+  async function memberCtx(role: Role, workspaceId?: string): Promise<Ctx> {
+    const user = await createTestUser()
+    let wid = workspaceId
+    if (!wid) {
+      const [w] = await adminSql<{ id: string }[]>`
+        insert into public.workspaces (name) values ('Currency change') returning id`
+      wid = w.id
+    }
+    const [m] = await adminSql<{ id: string }[]>`
+      insert into public.workspace_members (workspace_id, user_id, role)
+      values (${wid}, ${user.id}, ${role}) returning id`
+    return {
+      ...sessionFor(user),
+      workspaceId: wid,
+      memberId: m.id,
+      role,
+      defaultCurrency: "BRL",
+    }
+  }
+
+  async function updatedAtOf(workspaceId: string): Promise<string> {
+    const [row] = await adminSql<{ t: string }[]>`
+      select updated_at::text as t from public.workspaces where id = ${workspaceId}`
+    return row.t
+  }
+
+  it.each([["owner"], ["admin"]] as const)(
+    "AC-5, AC-6: the %s changes BRL to USD",
+    async (role) => {
+      const ctx = await memberCtx(role)
+      const result = await updateDefaultCurrency(ctx, { currency: "USD" })
+      expect(result).toEqual({ ok: true, data: { defaultCurrency: "USD" } })
+      expect(await currencyOf(ctx.workspaceId)).toBe("USD")
+    }
+  )
+
+  it("AC-9: a viewer gets forbidden and the currency stays BRL", async () => {
+    const ctx = await memberCtx("viewer")
+    const result = await updateDefaultCurrency(ctx, { currency: "USD" })
+    expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } })
+    expect(await currencyOf(ctx.workspaceId)).toBe("BRL")
+  })
+
+  it.each([
+    [{ currency: "XYZ" }],
+    [{ currency: "usd" }],
+    [{}],
+    [null],
+    [{ currency: "USD", workspaceId: "5b1c1d3e-6d2f-4b8e-9f27-0c1a2b3c4d5e" }],
+  ])(
+    "AC-8: the input %j returns invalid_input and the currency stays BRL",
+    async (input) => {
+      const ctx = await memberCtx("owner")
+      const result = await updateDefaultCurrency(ctx, input)
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: "invalid_input" },
+      })
+      expect(await currencyOf(ctx.workspaceId)).toBe("BRL")
+    }
+  )
+
+  it("AC-10: a viewer reads the currency the owner set", async () => {
+    const owner = await memberCtx("owner")
+    const viewer = await memberCtx("viewer", owner.workspaceId)
+    expect((await updateDefaultCurrency(owner, { currency: "EUR" })).ok).toBe(
+      true
+    )
+    expect(await getWorkspaceSettings(viewer)).toEqual({
+      defaultCurrency: "EUR",
+    })
+  })
+
+  it("BR-4: setting the same currency succeeds and changes nothing", async () => {
+    const ctx = await memberCtx("owner")
+    const before = await updatedAtOf(ctx.workspaceId)
+    const result = await updateDefaultCurrency(ctx, { currency: "BRL" })
+    expect(result).toEqual({ ok: true, data: { defaultCurrency: "BRL" } })
+    expect(await updatedAtOf(ctx.workspaceId)).toBe(before)
+  })
+
+  it("BR-4: concurrent changes all succeed and leave one supported currency", async () => {
+    const owner = await memberCtx("owner")
+    const admin = await memberCtx("admin", owner.workspaceId)
+    const currencies = ["USD", "EUR", "JPY", "GBP", "CAD", "AUD"] as const
+    const results = await Promise.all(
+      currencies.map((currency, i) =>
+        updateDefaultCurrency(i % 2 ? admin : owner, { currency })
+      )
+    )
+    expect(results.every((r) => r.ok)).toBe(true)
+    expect(currencies).toContain(await currencyOf(owner.workspaceId))
+  })
+
+  it("BR-6: a forged ctx with another workspace's id changes nothing there (RLS)", async () => {
+    const mine = await memberCtx("owner")
+    const theirs = await memberCtx("owner")
+    const forged: Ctx = { ...mine, workspaceId: theirs.workspaceId }
+    const result = await updateDefaultCurrency(forged, { currency: "JPY" })
+    expect(result.ok).toBe(false)
+    expect(await currencyOf(theirs.workspaceId)).toBe("BRL")
+    expect(await currencyOf(mine.workspaceId)).toBe("BRL")
+  })
+
+  it("BR-5: a role changed in the database to viewer is still blocked by RLS when ctx says owner", async () => {
+    const owner = await memberCtx("owner")
+    // Keep an owner (BR-1 of SPEC-001), then demote the ctx's member.
+    await memberCtx("owner", owner.workspaceId)
+    await adminSql`
+      update public.workspace_members set role = 'viewer' where id = ${owner.memberId}`
+    const result = await updateDefaultCurrency(owner, { currency: "USD" })
+    expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } })
+    expect(await currencyOf(owner.workspaceId)).toBe("BRL")
   })
 })
 

@@ -102,6 +102,46 @@ export async function findWorkspaceSettings(
 }
 
 /**
+ * Locks the workspace row for a settings change and reads its current default currency.
+ *
+ * @param tx - Transaction handle under RLS; the update policy also filters the locked row.
+ * @param workspaceId - The workspace id from `ctx`, never from input.
+ * @returns The current currency, or `null` when the caller may not change that row.
+ */
+export async function lockWorkspaceCurrency(
+  tx: UserTx,
+  workspaceId: string
+): Promise<CurrencyCode | null> {
+  const [row] = await tx
+    .select({ defaultCurrency: workspaces.defaultCurrency })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId))
+    .for("update")
+  return row?.defaultCurrency ?? null
+}
+
+/**
+ * Sets the default currency of one workspace; only that column is written.
+ *
+ * @param tx - Transaction handle under RLS (policy `workspaces_update_settings`).
+ * @param workspaceId - The workspace id from `ctx`, never from input.
+ * @param currency - The validated new currency.
+ * @returns How many rows changed: 1, or 0 when RLS refused the row.
+ */
+export async function setWorkspaceCurrency(
+  tx: UserTx,
+  workspaceId: string,
+  currency: CurrencyCode
+): Promise<number> {
+  const rows = await tx
+    .update(workspaces)
+    .set({ defaultCurrency: currency })
+    .where(eq(workspaces.id, workspaceId))
+    .returning({ id: workspaces.id })
+  return rows.length
+}
+
+/**
  * Reads the workspace and the caller's own membership, scoped to the caller's ids.
  *
  * @param tx - Transaction handle under RLS.

@@ -5,6 +5,7 @@ import {
   permissionSchema,
   roleSchema,
   workspaceContextSchema,
+  updateDefaultCurrencySchema,
   workspaceSettingsSchema,
 } from "./schemas"
 
@@ -102,6 +103,42 @@ describe("workspaceSettingsSchema", () => {
         defaultCurrency: "USD",
         workspaceId: "workspace-id",
       }).success
+    ).toBe(false)
+  })
+})
+
+describe("updateDefaultCurrencySchema", () => {
+  it("AC-5: accepts every supported currency", () => {
+    for (const currency of SUPPORTED_CURRENCIES) {
+      expect(updateDefaultCurrencySchema.parse({ currency })).toEqual({
+        currency,
+      })
+    }
+  })
+
+  it.each([
+    ["an unsupported code", "XYZ"],
+    ["a lower-case code", "usd"],
+    ["an empty code", ""],
+    ["a 10 KB string", "x".repeat(10_000)],
+    ["SQL text", "'; drop table workspaces; --"],
+    ["null", null],
+    ["a missing value", undefined],
+  ])("AC-8: rejects %s", (_label, currency) => {
+    expect(updateDefaultCurrencySchema.safeParse({ currency }).success).toBe(
+      false
+    )
+  })
+
+  it.each([
+    [{ workspaceId: "5b1c1d3e-6d2f-4b8e-9f27-0c1a2b3c4d5e" }],
+    [{ role: "owner" }],
+    [{ userId: "u1" }],
+    [{ memberId: "m1" }],
+  ])("AC-12: rejects the extra key %j", (extra) => {
+    expect(
+      updateDefaultCurrencySchema.safeParse({ currency: "USD", ...extra })
+        .success
     ).toBe(false)
   })
 })

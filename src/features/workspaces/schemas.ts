@@ -31,6 +31,11 @@ export const createWorkspaceSchema = z
   })
   .strict()
 
+/** Input to change the default currency. Strict: a workspace id is never an input (AC-12). */
+export const updateDefaultCurrencySchema = z.strictObject({
+  currency: currencySchema,
+})
+
 /** The workspace settings every member can read (ADR-0003, AC-10). */
 export const workspaceSettingsSchema = z.strictObject({
   defaultCurrency: currencySchema,
@@ -50,6 +55,9 @@ export type Permission = z.infer<typeof permissionSchema>
 export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>
 export type WorkspaceContext = z.infer<typeof workspaceContextSchema>
 export type WorkspaceSettings = z.infer<typeof workspaceSettingsSchema>
+export type UpdateDefaultCurrencyInput = z.infer<
+  typeof updateDefaultCurrencySchema
+>
 
 /** A user's membership in a workspace, as read for building `Ctx`. */
 export type Membership = {

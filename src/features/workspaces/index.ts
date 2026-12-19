@@ -5,6 +5,7 @@ export {
   createWorkspaceSchema,
   permissionSchema,
   roleSchema,
+  updateDefaultCurrencySchema,
   workspaceContextSchema,
   workspaceSettingsSchema,
 } from "./schemas"
@@ -14,6 +15,7 @@ export type {
   Membership,
   Permission,
   Role,
+  UpdateDefaultCurrencyInput,
   WorkspaceContext,
   WorkspaceSettings,
 } from "./schemas"
@@ -23,5 +25,6 @@ export {
   getMembership,
   getWorkspaceContext,
   getWorkspaceSettings,
+  updateDefaultCurrency,
 } from "./service"
 export type { Ctx, Session, SessionDb } from "./service"
