@@ -43,11 +43,36 @@ describe("Drizzle schema versus database (BR-2)", () => {
     const columns = await dbColumns("workspaces")
     expect(columns.map((c) => c.name)).toEqual([
       "created_at",
+      "default_currency",
       "id",
       "name",
       "updated_at",
     ])
     expect(drizzleColumns(workspaces)).toEqual(columns)
+  })
+
+  it("drift: Drizzle defaultCurrency matches the default_currency column and its domain (ADR-0003)", async () => {
+    const { workspaces } = await import("./workspaces")
+    const column = getTableConfig(workspaces).columns.find(
+      (c) => c.name === "default_currency"
+    )
+    expect(column).toMatchObject({ notNull: true, default: "BRL" })
+    const [db] = await adminSql<
+      {
+        domain: string | null
+        is_nullable: string
+        column_default: string | null
+      }[]
+    >`
+      select domain_schema || '.' || domain_name as domain, is_nullable, column_default
+      from information_schema.columns
+      where table_schema = 'public' and table_name = 'workspaces'
+        and column_name = 'default_currency'`
+    expect(db).toMatchObject({
+      domain: "public.currency_code",
+      is_nullable: "NO",
+    })
+    expect(db.column_default).toMatch(/^'BRL'/)
   })
 
   it("BR-2: workspace_members columns and types match the database", async () => {

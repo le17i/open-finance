@@ -66,10 +66,17 @@ Use a known pattern when it removes a real problem, and name it in the code or J
 ## Money and dates
 
 - Money is `bigint` minor units + ISO 4217 currency. Never `number` floats, never math on formatted strings.
-- Put money math in `rules.ts` or `src/lib/money.ts` and unit test it.
-- Supported currencies: `BRL` and `USD`. Supported locales: `en-US` and `pt-BR` (a user preference).
-- Format only in the UI with `Intl.NumberFormat(locale, { style: "currency", currency })`. Numbers in tables are right-aligned with `tabular-nums`.
+- Put money math in `rules.ts` or `src/lib/money/` and unit test it.
+- Supported currencies: the seven in `src/lib/money/currencies.ts` (`SUPPORTED_CURRENCIES`, validated with `currencySchema`), each with its ISO 4217 minor-unit digits (`CURRENCY_MINOR_DIGITS`: `JPY` 0, the others 2). Supported locales: `en-US` and `pt-BR` (a user preference).
+- Format only in the UI with `formatMoney(minor, currency, locale)` from `@/lib/money`, which uses the currency's digits. Turn typed amounts into minor units with `parseMoneyInput(text, currency, locale)`, never with `Number` or `parseFloat`. Numbers in tables are right-aligned with `tabular-nums`.
 - Store timestamps as `timestamptz` (UTC). Store due dates and statement dates as `date` (no time). Compute "today" and month boundaries in the user's time zone.
+
+## Language and translations
+
+- Every user-facing string comes from the dictionaries in `src/i18n/dictionaries/` and is read with `createTranslator` from `@/lib/i18n`. `en-us.ts` defines the shape; every other locale is declared `satisfies Dictionary`, so a missing or extra key fails `pnpm typecheck`, and `dictionaries.test.ts` checks that no text is empty or untranslated and that `{params}` match (BR-15).
+- The locale of a request comes from `getRequestLocale` in `src/server/i18n` (saved preference, then the `of_locale` cookie, then `Accept-Language`, then `en-US`), never from `user_metadata` or the URL. Routes load the dictionary with `getDictionary(locale)` on the server and pass texts down as props.
+- Format dates with `formatDate(date, locale, style)` from `@/lib/i18n` (`short`: month and day; `long`: with the year).
+- Texts are plain strings: values are inserted as text, never as HTML.
 
 ## Security and privacy
 
