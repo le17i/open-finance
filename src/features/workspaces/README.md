@@ -87,7 +87,7 @@ Permissions come from the role value only, never from user metadata (BR-7).
 |---|---|---|
 | Span | `workspaces.create_workspace`, `auth.get_ctx`, `workspaces.update_default_currency` | traces |
 | Log | `workspaces.workspace.created` (with the `currency` code), `.reused`, `.failed`; `auth.ctx.rejected`; `workspaces.default_currency.changed` (`workspaceId`, `from`, `to`, `role`), `workspaces.default_currency.rejected` (`code`) | structured logs |
-| Metric | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms`, `auth_ctx_rejected_total{code,channel}`, `workspace_currency_update_total{outcome}`, `workspace_currency_update_duration_ms{outcome}` | dashboard |
+| Metric | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}`, `auth_ctx_rejected_total{code,channel}`, `workspace_currency_update_total{outcome}`, `workspace_currency_update_duration_ms{outcome}` | dashboard |
 | Alert | workspace creation failures | runbook: `create_workspace` errors in Postgres logs |
 
 Dashboard: Auth and workspaces, see [docs/observability/workspaces.md](../../../docs/observability/workspaces.md).

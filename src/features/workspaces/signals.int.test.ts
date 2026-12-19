@@ -8,7 +8,7 @@
  *   `created`, `reused` or `failed`) and, for a valid name, always adds one
  *   `workspace_create_total{outcome}` and one duration `workspace_create_duration_ms{outcome}`.
  * - New workspace: `info` `workspaces.workspace.created`, `actor = { type: "user", id: userId }`,
- *   `data = { workspaceId, outcome: "created" }`, plus `workspaces_created_total` + 1.
+ *   `data = { workspaceId, outcome: "created", currency }`, plus `workspaces_created_total{currency}` + 1.
  * - Existing one (`created === false`): `info` `workspaces.workspace.reused`, `data = {
  *   workspaceId, outcome: "reused" }`; `workspaces_created_total` is NOT incremented.
  * - Failure: `error` `workspaces.workspace.failed`, `data = { code: "workspace_creation_failed",
