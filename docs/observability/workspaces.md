@@ -28,7 +28,7 @@ flowchart LR
 | `signInWithGoogleAction` | `authentication.signin.started`, info | `authentication.signin_start` | `auth_signin_started_total` |
 | `GET /auth/callback` | `authentication.signin.completed`, info (`outcome`, `hasWorkspace`) | `authentication.signin_callback` | `auth_signin_total{outcome,has_workspace}`, `auth_signin_duration_ms{outcome}` |
 | `signOutAction` | `authentication.signout.completed`, info | `authentication.signout` | `auth_signout_total` |
-| `createWorkspace` | `workspaces.workspace.created` / `.reused`, info; `.failed`, error | `workspaces.create_workspace` | `workspaces_created_total`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}` |
+| `createWorkspace` | `workspaces.workspace.created` (with the `currency` code, ADR-0003) / `.reused`, info; `.failed`, error | `workspaces.create_workspace` | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}` |
 | `getSession`, `getCtx` | `auth.ctx.rejected`, warn (`code`, `channel`) | `auth.get_ctx` | `auth_ctx_rejected_total{code,channel}` |
 | permission check (MCP) | `auth.permission.denied`, warn (`role`, `permission`, `workspaceId`, `memberId`, `channel`) | none | `auth_permission_denied_total{channel}` |
 | consent decision | `oauth.consent.decided`, info (`decision`, `clientId`) | `oauth.consent` | `oauth_consent_total{decision}` |

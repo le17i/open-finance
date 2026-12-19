@@ -2,14 +2,15 @@
 
 | | |
 |---|---|
-| Spec | SPEC-001 (auth and workspaces) |
-| ADRs | [ADR-0001](../../../docs/adr/0001-auth-and-workspaces.md) |
+| Spec | SPEC-001 (auth and workspaces), SPEC-002 (default currency) |
+| ADRs | [ADR-0001](../../../docs/adr/0001-auth-and-workspaces.md), [ADR-0003](../../../docs/adr/0003-onboarding-default-currency-and-locale.md) |
 | Owner | @ |
 | Status | In development |
 
 ## What it does
 
 A workspace is the tenant that owns all data; members belong to it with a role.
+Every workspace has a default currency (one of the seven in `src/lib/money`, `BRL` when none is chosen). It is a setting, not a unit of money: changing it never converts or rewrites amounts (ADR-0003).
 The feature has the permission rules, the Zod contracts, the queries and the services. Actions arrive in later PRs of the same phase plan.
 
 ## Overview diagram
@@ -32,7 +33,7 @@ src/features/workspaces/
 ├── queries.ts   # Drizzle only: create_workspace call, membership and context reads
 ├── mcp.ts       # PUBLIC to the MCP registry only: tool definitions
 ├── mcp/         # tool handlers
-├── service.ts   # createWorkspace, getMembership, getCtx, getWorkspaceContext
+├── service.ts   # createWorkspace, getMembership, getCtx, getWorkspaceContext, getWorkspaceSettings
 └── rules.ts     # permission map and pure rules
 ```
 
@@ -40,7 +41,7 @@ src/features/workspaces/
 
 | Level | Depends on (public doors) | Used by | Events emitted | Events handled |
 |---|---|---|---|---|
-| L0 | none | every feature | none | none |
+| L0 | none (shared: `@/lib/money`) | every feature | none | none |
 
 ## Public API
 
@@ -50,12 +51,14 @@ src/features/workspaces/
 | `requirePermission(role, permission)` | `ok(null)` or a `forbidden` error |
 | `defaultWorkspaceName(displayName?)` | `"<name>'s workspace"` or `"My workspace"`, at most 80 characters |
 | `roleSchema`, `permissionSchema` | `owner / admin / viewer` and the ten permission names |
-| `createWorkspaceSchema` | `{ name }`, trimmed, 1 to 80 characters, strict |
-| `createWorkspace(session, input)` | `Result<{ workspaceId, created }>`; idempotent; errors `invalid_input`, `workspace_creation_failed` |
+| `createWorkspaceSchema` | `{ name, currency? }`: name trimmed, 1 to 80 characters; `currency` one of the supported codes (case-sensitive); strict |
+| `createWorkspace(session, input)` | `Result<{ workspaceId, created }>`; stores `currency` (or `BRL`) only when it creates the workspace, so the first currency wins; idempotent; errors `invalid_input`, `workspace_creation_failed` |
 | `getMembership(session)` | `{ id, workspaceId, role }` of the oldest membership, or `null` |
-| `getCtx(session)` | `Result<Ctx>`: the session plus the membership read from the database on every call (BR-5); keys like `workspaceId` or `role` on the input are overwritten; error `no_membership` |
+| `getCtx(session)` | `Result<Ctx>`: the session plus the membership and the workspace's `defaultCurrency`, read in one query on every call (BR-5); keys like `workspaceId`, `role` or `defaultCurrency` on the input are overwritten; error `no_membership` |
 | `getWorkspaceContext(ctx)` | `WorkspaceContext` for the caller; permissions come from the role; scoped to `ctx` ids |
-| `Session`, `Ctx` | `Session = { userId, displayName?, db }` (`db` runs a transaction under RLS via `withUserDb`); `Ctx = Session & { workspaceId, memberId, role }` |
+| `getWorkspaceSettings(ctx)` | `{ defaultCurrency }` of `ctx.workspaceId`, read from the database for every role |
+| `workspaceSettingsSchema` | `{ defaultCurrency }`, strict |
+| `Session`, `Ctx` | `Session = { userId, displayName?, db }` (`db` runs a transaction under RLS via `withUserDb`); `Ctx = Session & { workspaceId, memberId, role, defaultCurrency }` |
 | `workspaceContextSchema` | `workspaceId`, `workspaceName`, `memberId`, `role`, `permissions[]` |
 
 ## Permissions (BR-4)
@@ -80,8 +83,8 @@ Permissions come from the role value only, never from user metadata (BR-7).
 | Signal | Name | Where to see it |
 |---|---|---|
 | Span | `workspaces.create_workspace`, `auth.get_ctx` | traces |
-| Log | `workspaces.workspace.created`, `.reused`, `.failed`; `auth.ctx.rejected` | structured logs |
-| Metric | `workspaces_created_total`, `workspace_create_total{outcome}`, `workspace_create_duration_ms`, `auth_ctx_rejected_total{code,channel}` | dashboard |
+| Log | `workspaces.workspace.created` (with the `currency` code), `.reused`, `.failed`; `auth.ctx.rejected` | structured logs |
+| Metric | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}`, `auth_ctx_rejected_total{code,channel}` | dashboard |
 | Alert | workspace creation failures | runbook: `create_workspace` errors in Postgres logs |
 
 Dashboard: Auth and workspaces, see [docs/observability/workspaces.md](../../../docs/observability/workspaces.md).
@@ -116,6 +119,7 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 ## Decisions and known limitations
 
 - Creating a workspace needs only a valid session, so it is not a role permission.
+- The default currency is the column `workspaces.default_currency` (domain `public.currency_code`, the same list as `SUPPORTED_CURRENCIES`; a test fails when they differ). `create_workspace(p_name, p_currency default null)` replaced `create_workspace(p_name)` (ADR-0003).
 - Services never take a workspace or user id from input; they use `session` and `ctx`.
 - `getSession` (`src/server/auth`) verifies the user; `getCtx` adds the membership. A user with no workspace is a valid session with `no_membership` from `getCtx`.
 - `getSession({ bearerToken })` serves MCP: only OAuth client tokens (with a `client_id` claim) are accepted, and `/api/mcp` composes it with `getCtx` and `requirePermission` (`src/server/mcp` is generic and imports no feature). The discovery document is `/api/mcp/oauth-protected-resource`.
@@ -130,3 +134,4 @@ Connecting a client: add the server URL `<site>/api/mcp`; the client runs the OA
 | 2026-12-14 | Queries and services | |
 | 2026-12-14 | `getCtx` | |
 | 2026-12-16 | Create and context signals | |
+| 2026-12-17 | Default currency at creation, `Ctx.defaultCurrency`, `getWorkspaceSettings` (ADR-0003) | |
