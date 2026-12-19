@@ -7,7 +7,7 @@
 | Status | Draft |
 | Scope | workflow · dev-agent |
 | Date | 2026-12-19 |
-| Supersedes | none (changes the review trigger of AGR-0001) |
+| Supersedes | AGR-0001 section 1, only the sentence that CodeRabbit reviews every non-draft PR (the trigger). The rest of AGR-0001 stands. |
 | Authors | @le17i · dev agent: Claude |
 
 ## 1. Change
@@ -37,7 +37,7 @@ No review lost to rate limits on a PR that is ready, and no more than 4 reviews 
 ## 5. Verification and rollback
 
 - Unverified: whether Cubic honors the comment when the commenter is a bot account. Check on the first PR; if it does not, a human posts the command.
-- Rollback: set `auto_review.enabled: true` in `.coderabbit.yaml` and `reviews.enabled: true` in `cubic.yaml`, and restore the `@coderabbitai ignore` line in the feature template.
+- Rollback: set `auto_review.enabled: true` in `.coderabbit.yaml` and `reviews.enabled: true` in `cubic.yaml`, restore the `@coderabbitai ignore` line in the feature template, and revert step 5b in `.claude/agents/staff.md` and the matching section of `docs/PULL_REQUESTS.md`, so `staff` stops requesting reviews by comment.
 
 ## 6. Result
 
