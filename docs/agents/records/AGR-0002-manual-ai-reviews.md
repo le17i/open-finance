@@ -37,7 +37,7 @@ No review lost to rate limits on a PR that is ready, and no more than 4 reviews 
 ## 5. Verification and rollback
 
 - Unverified: whether Cubic honors the comment when the commenter is a bot account. Check on the first PR; if it does not, a human posts the command.
-- Rollback: set `auto_review.enabled: true` in `.coderabbit.yaml` and `reviews.enabled: true` in `cubic.yaml`, restore the `@coderabbitai ignore` line in the feature template, and revert step 5b in `.claude/agents/staff.md` and the matching section of `docs/PULL_REQUESTS.md`, so `staff` stops requesting reviews by comment.
+- Rollback, in this order: (1) restore the CodeRabbit gate in step 0 of `.claude/agents/staff.md` and add `@coderabbitai ignore` to the body of every open phased feature PR; (2) restore the `@coderabbitai ignore` line in the feature template; (3) revert step 5b in `.claude/agents/staff.md` and the matching section of `docs/PULL_REQUESTS.md`; (4) only then set `auto_review.enabled: true` in `.coderabbit.yaml` and `reviews.enabled: true` in `cubic.yaml`.
 
 ## 6. Result
 
