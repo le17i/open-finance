@@ -8,6 +8,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core"
+import type { CurrencyCode } from "@/lib/money"
 
 /** Workspace that owns the user data (ADR-0001, section 4.1). */
 export const workspaces = pgTable(
@@ -15,6 +16,11 @@ export const workspaces = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     name: text("name").notNull(),
+    // Domain public.currency_code over text (ADR-0003); Postgres enforces the list.
+    defaultCurrency: text("default_currency")
+      .$type<CurrencyCode>()
+      .notNull()
+      .default("BRL"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
