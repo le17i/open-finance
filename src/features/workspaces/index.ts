@@ -1,5 +1,6 @@
 import "server-only"
 
+export { updateDefaultCurrencyAction } from "./actions"
 export { can, defaultWorkspaceName, requirePermission } from "./rules"
 export {
   createWorkspaceSchema,
