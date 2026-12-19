@@ -24,4 +24,5 @@ One definition of each term. Other docs, agents and skills link here instead of 
 | User-visible AI feature | spec, then ADR (as any feature), plus an AGR for its prompts and model settings |
 | New runtime agent or new LLM provider | ADR (architecture, security) plus an AGR |
 | New or changed MCP tool | ADR section 4.4, as today |
-| Typo or wording fix in an agent or skill file | none, a normal pull request |
+| Typo or wording fix in a doc that is not an agent or skill file | none, a normal pull request |
+| Any wording change to an agent or skill file (prompts change behavior) | AGR, which may be a few lines |
