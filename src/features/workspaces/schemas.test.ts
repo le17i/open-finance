@@ -97,6 +97,12 @@ describe("workspaceSettingsSchema", () => {
       workspaceSettingsSchema.safeParse({ defaultCurrency: "usd" }).success
     ).toBe(false)
     expect(workspaceSettingsSchema.safeParse({}).success).toBe(false)
+    expect(
+      workspaceSettingsSchema.safeParse({
+        defaultCurrency: "USD",
+        workspaceId: "workspace-id",
+      }).success
+    ).toBe(false)
   })
 })
 
