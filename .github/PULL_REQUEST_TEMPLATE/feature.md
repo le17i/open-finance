@@ -5,10 +5,6 @@ Small PRs and single-PR features use .github/PULL_REQUEST_TEMPLATE.md.
 Keep the five sections, in this order. See docs/PULL_REQUESTS.md.
 -->
 
-<!-- Reviews happen in the small PRs; this PR only consolidates them. Keep the next line so CodeRabbit skips the feature PR (docs/PULL_REQUESTS.md, Automated review). -->
-
-@coderabbitai ignore
-
 # <Feature name>
 
 ## Description
