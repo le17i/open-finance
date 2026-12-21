@@ -168,7 +168,7 @@ export async function getWorkspaceSettings(
 }
 
 /** Outcomes of a default currency change, as span attribute and metric label. */
-type CurrencyUpdateOutcome = "ok" | "forbidden" | "invalid_input"
+type CurrencyUpdateOutcome = "ok" | "forbidden" | "invalid_input" | "failed"
 
 /**
  * Changes the default currency of the caller's workspace (ADR-0003, Phase 2). Owners and admins
@@ -215,13 +215,20 @@ export async function updateDefaultCurrency(
     const to = parsed.data.currency
 
     // Lock, compare and write in one transaction, so concurrent changes serialise (BR-4).
-    const change = await ctx.db(async (tx) => {
-      const from = await lockWorkspaceCurrency(tx, workspaceId)
-      if (from === null) return null
-      if (from === to) return { from, changed: false }
-      const rows = await setWorkspaceCurrency(tx, workspaceId, to)
-      return rows === 1 ? { from, changed: true } : null
-    })
+    let change: { from: string; changed: boolean } | null
+    try {
+      change = await ctx.db(async (tx) => {
+        const from = await lockWorkspaceCurrency(tx, workspaceId)
+        if (from === null) return null
+        if (from === to) return { from, changed: false }
+        const rows = await setWorkspaceCurrency(tx, workspaceId, to)
+        return rows === 1 ? { from, changed: true } : null
+      })
+    } catch (error) {
+      // Counted and timed like every other outcome; the error still reaches the caller and the span.
+      finish("failed")
+      throw error
+    }
     // RLS refused the row: the role in the database is not owner or admin any more.
     if (!change)
       return reject("forbidden", "Your role does not allow this action.")

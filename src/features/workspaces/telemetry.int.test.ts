@@ -35,7 +35,9 @@ afterAll(closeAll)
 beforeEach(() => fake.reset())
 
 /** The span, counter and duration of one call must all carry the same outcome. */
-function expectOutcome(outcome: "ok" | "forbidden" | "invalid_input") {
+function expectOutcome(
+  outcome: "ok" | "forbidden" | "invalid_input" | "failed"
+) {
   expect(countersOf(fake, "workspace_currency_update_total")).toEqual([
     { outcome },
   ])
@@ -47,7 +49,10 @@ function expectOutcome(outcome: "ok" | "forbidden" | "invalid_input") {
   ])
   expect(
     fake.spans.find((s) => s.name === "workspaces.update_default_currency")
-  ).toMatchObject({ status: "ok", attributes: { outcome } })
+  ).toMatchObject({
+    status: outcome === "failed" ? "error" : "ok",
+    attributes: { outcome },
+  })
 }
 
 const NAME = "Ana's household"
@@ -134,5 +139,42 @@ describe("updateDefaultCurrency signals", () => {
     expectOutcome("invalid_input")
     expectAllowlisted(fake)
     expectNoPersonalData(fake, [NAME, DISPLAY_NAME, hostile, ctx.email])
+  })
+  it("section 8.1: a database failure is counted as failed, timed, and still reaches the caller", async () => {
+    const ctx = await memberCtx("owner")
+    const broken: Ctx = {
+      ...ctx,
+      db: () => Promise.reject(new Error("connection lost")),
+    }
+    await expect(
+      updateDefaultCurrency(broken, { currency: "USD" })
+    ).rejects.toThrow("connection lost")
+    expectOutcome("failed")
+    expect(logsOf(fake, "workspaces.default_currency.changed")).toEqual([])
+    expectAllowlisted(fake)
+    expectNoPersonalData(fake, [NAME, DISPLAY_NAME, ctx.email])
+  })
+
+  it("BR-4: concurrent changes serialise, so every logged `from` is the value committed before it", async () => {
+    const owner = await memberCtx("owner")
+    const currencies = ["USD", "EUR", "JPY", "GBP", "CAD", "AUD"] as const
+    const results = await Promise.all(
+      currencies.map((currency) => updateDefaultCurrency(owner, { currency }))
+    )
+    expect(results.every((r) => r.ok)).toBe(true)
+    const changes = logsOf(fake, "workspaces.default_currency.changed").map(
+      (e) => e.data as { from: string; to: string }
+    )
+    // Without the row lock two calls read the same `from`; with it the changes form one chain
+    // BRL -> ... -> final value, each value left exactly once.
+    expect(new Set(changes.map((c) => c.from)).size).toBe(changes.length)
+    const next = new Map(changes.map((c) => [c.from, c.to]))
+    let at = "BRL"
+    let steps = 0
+    while (next.has(at)) {
+      at = next.get(at)!
+      steps += 1
+    }
+    expect(steps).toBe(changes.length)
   })
 })
