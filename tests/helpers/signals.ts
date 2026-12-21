@@ -1,4 +1,5 @@
 import { expect } from "vitest"
+import { SUPPORTED_CURRENCIES as CURRENCY_CODES } from "@/lib/money/currencies"
 import { type createFakeObservability } from "@/server/observability"
 
 /** What the fake observability door captured during a test. */
@@ -64,6 +65,13 @@ export function expectAllowlisted(fake: FakeObservability): void {
       expect(fields, `${entry.action} data.${key}`).toContain(key)
     }
     expect(Object.values(entry.data ?? {})).not.toContain("[redacted]")
+    // `from` and `to` are only ever currency codes (ADR-0003 section 8), never amounts or names.
+    for (const key of ["from", "to"] as const) {
+      const value = entry.data?.[key]
+      if (value !== undefined) {
+        expect(CURRENCY_CODES, `${entry.action} data.${key}`).toContain(value)
+      }
+    }
   }
   for (const span of fake.spans) {
     for (const key of Object.keys(span.attributes)) {
