@@ -133,6 +133,6 @@ describe("updateDefaultCurrency signals", () => {
     ])
     expectOutcome("invalid_input")
     expectAllowlisted(fake)
-    expectNoPersonalData(fake, [NAME, hostile, ctx.email])
+    expectNoPersonalData(fake, [NAME, DISPLAY_NAME, hostile, ctx.email])
   })
 })
