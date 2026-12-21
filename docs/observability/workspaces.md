@@ -29,6 +29,7 @@ flowchart LR
 | `GET /auth/callback` | `authentication.signin.completed`, info (`outcome`, `hasWorkspace`) | `authentication.signin_callback` | `auth_signin_total{outcome,has_workspace}`, `auth_signin_duration_ms{outcome}` |
 | `signOutAction` | `authentication.signout.completed`, info | `authentication.signout` | `auth_signout_total` |
 | `createWorkspace` | `workspaces.workspace.created` (with the `currency` code, ADR-0003) / `.reused`, info; `.failed`, error | `workspaces.create_workspace` | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}` |
+| `updateDefaultCurrency` | `workspaces.default_currency.changed`, info (`workspaceId`, `from`, `to`, `role`); `.rejected`, warn (`workspaceId`, `code`) | `workspaces.update_default_currency` | `workspace_currency_update_total{outcome}`, `workspace_currency_update_duration_ms{outcome}` |
 | `getSession`, `getCtx` | `auth.ctx.rejected`, warn (`code`, `channel`) | `auth.get_ctx` | `auth_ctx_rejected_total{code,channel}` |
 | permission check (MCP) | `auth.permission.denied`, warn (`role`, `permission`, `workspaceId`, `memberId`, `channel`) | none | `auth_permission_denied_total{channel}` |
 | consent decision | `oauth.consent.decided`, info (`decision`, `clientId`) | `oauth.consent` | `oauth_consent_total{decision}` |
@@ -42,7 +43,7 @@ flowchart LR
 
 ## Dashboard: Auth and workspaces (8.4)
 
-Panels: sign-ins by `outcome` and `has_workspace`; workspaces created per day and metric A; rejections by `code` and `channel`; consent decisions; MCP requests by `outcome`; p50 and p95 of `auth_signin_duration_ms`, `workspace_create_duration_ms` and `mcp_tool_duration_ms`.
+Panels: sign-ins by `outcome` and `has_workspace`; workspaces created per day and metric A; default currency changes by `outcome`; rejections by `code` and `channel`; consent decisions; MCP requests by `outcome`; p50 and p95 of `auth_signin_duration_ms`, `workspace_create_duration_ms`, `workspace_currency_update_duration_ms` and `mcp_tool_duration_ms`.
 
 ## Alerts (8.3)
 
