@@ -10,14 +10,17 @@ create policy workspaces_update_settings on public.workspaces
   using (public.has_role(id, array['owner', 'admin']))
   with check (public.has_role(id, array['owner', 'admin']));
 
--- Keeps updated_at current on every change; it writes only the row being changed (BR-3).
+-- Keeps updated_at current on every real change, not on a same-value write; it writes only
+-- the row being changed (BR-3).
 create function public.set_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  new.updated_at := now();
+  if (to_jsonb(new) - 'updated_at') is distinct from (to_jsonb(old) - 'updated_at') then
+    new.updated_at := now();
+  end if;
   return new;
 end $$;
 
