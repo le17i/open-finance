@@ -61,7 +61,7 @@ src/features/workspaces/
 | `workspaceSettingsSchema` | `{ defaultCurrency }`, strict |
 | `updateDefaultCurrencySchema` | `{ currency }`, strict: a `workspaceId` or any other key is rejected |
 | `updateDefaultCurrency(ctx, input)` | `Result<{ defaultCurrency }>`: validates, requires `workspace:settings`, locks and updates only `ctx.workspaceId`; the same value is a no-op success; errors `invalid_input`, `forbidden` |
-| `updateDefaultCurrencyAction(input)` | Server Action: `getSession` → `getCtx` → `updateDefaultCurrency`; errors `unauthenticated`, `no_membership`, `invalid_input`, `forbidden` |
+| `updateDefaultCurrencyAction(input)` | Server Action: `getSession` → `getCtx` → `updateDefaultCurrency`; errors `unauthenticated`, `no_membership`, `invalid_input`, `forbidden`, `internal_error` (database failure, fixed message) |
 | `Session`, `Ctx` | `Session = { userId, displayName?, db }` (`db` runs a transaction under RLS via `withUserDb`); `Ctx = Session & { workspaceId, memberId, role, defaultCurrency }` |
 | `workspaceContextSchema` | `workspaceId`, `workspaceName`, `memberId`, `role`, `permissions[]` |
 

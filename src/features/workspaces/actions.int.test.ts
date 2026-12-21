@@ -20,7 +20,7 @@ import {
   cookiesFor,
   type Cookie,
 } from "@tests/helpers/cookie-client"
-import { countersOf } from "@tests/helpers/signals"
+import { countersOf, logsOf } from "@tests/helpers/signals"
 import { adminSql, closeAll } from "@tests/helpers/sql"
 import { createTestUser, signInTestUser } from "@tests/helpers/users"
 import { getSession } from "@/server/auth"
@@ -44,11 +44,18 @@ const fake = await vi.hoisted(async () => {
 vi.mock("@/server/observability", () => fake.module)
 
 // Only to simulate a database failure inside the service; every other call is the real one.
-const failing = vi.hoisted(() => ({ next: false }))
+const failing = vi.hoisted(() => ({ next: false, ctx: false }))
 vi.mock("./service", async (importOriginal) => {
   const actual = await importOriginal<typeof ServiceModule>()
   return {
     ...actual,
+    getCtx: (...args: Parameters<typeof actual.getCtx>) => {
+      if (failing.ctx) {
+        failing.ctx = false
+        return Promise.reject(new Error("membership lookup lost"))
+      }
+      return actual.getCtx(...args)
+    },
     updateDefaultCurrency: (
       ...args: Parameters<typeof actual.updateDefaultCurrency>
     ) => {
@@ -164,6 +171,30 @@ describe("updateDefaultCurrencyAction", () => {
     const result = await updateDefaultCurrencyAction({ currency: "USD" })
 
     expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } })
+    expect(await currencyOf(workspaceId)).toBe("BRL")
+  })
+
+  it("a failure while resolving the context is logged and counted once, with no error text", async () => {
+    const workspaceId = await newWorkspace("Failing context")
+    await signedInAs("owner", workspaceId)
+    failing.ctx = true
+
+    const result = await updateDefaultCurrencyAction({ currency: "USD" })
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "internal_error",
+        message: "Could not update the workspace currency.",
+      },
+    })
+    expect(logsOf(fake, "workspaces.default_currency.failed")).toMatchObject([
+      { level: "error", data: { code: "internal_error" } },
+    ])
+    expect(countersOf(fake, "workspace_currency_update_total")).toEqual([
+      { outcome: "failed" },
+    ])
+    expect(JSON.stringify(fake.entries)).not.toContain("membership lookup lost")
     expect(await currencyOf(workspaceId)).toBe("BRL")
   })
 
