@@ -176,6 +176,13 @@ async function counts(userId: string) {
   return row
 }
 
+/** The user's settings rows (AC-40): exactly one is expected after a sign-in. */
+async function settingsOf(userId: string) {
+  return adminSql<{ locale: string | null; done: Date | null }[]>`
+    select preferred_locale::text as locale, onboarding_complete_at as done
+    from public.user_settings where user_id = ${userId}`
+}
+
 describe("GET /auth/callback", () => {
   it("AC-5: a second sign-in keeps one user and one workspace and redirects into the app", async () => {
     const { user, code: first } = await userReturningFromGoogle()
@@ -211,6 +218,19 @@ describe("GET /auth/callback", () => {
     expect(sessionCookies().length).toBeGreaterThan(0) // signed in, no workspace yet
     expect(await counts(user.id)).toEqual(before)
     expect(before.members).toBe(0)
+  })
+
+  it("AC-40: the first sign-in creates one settings row with no locale and no completion; a second keeps it", async () => {
+    const { user, code } = await userReturningFromGoogle()
+    await callback({ code })
+    expect(await settingsOf(user.id)).toEqual([{ locale: null, done: null }])
+
+    await adminSql`
+      update public.user_settings set preferred_locale = 'pt-BR' where user_id = ${user.id}`
+    jar.clear()
+    const again = await userReturningFromGoogle(user)
+    await callback({ code: again.code })
+    expect(await settingsOf(user.id)).toEqual([{ locale: "pt-BR", done: null }])
   })
 
   it("AC-6: a user with no workspace goes to /onboarding even when next is set", async () => {
