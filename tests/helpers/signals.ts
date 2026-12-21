@@ -77,6 +77,12 @@ export function expectAllowlisted(fake: FakeObservability): void {
     for (const key of Object.keys(span.attributes)) {
       expect(fields, `${span.name} attribute ${key}`).toContain(key)
     }
+    for (const key of ["from", "to"] as const) {
+      const value = span.attributes[key]
+      if (value !== undefined) {
+        expect(CURRENCY_CODES, `${span.name} attribute ${key}`).toContain(value)
+      }
+    }
   }
   for (const metric of [...fake.counters, ...fake.durations]) {
     for (const key of Object.keys(metric.attributes)) {

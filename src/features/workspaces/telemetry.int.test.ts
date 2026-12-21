@@ -6,7 +6,8 @@
  * Contract observability must follow in `service.ts`:
  * - Every call runs in a span `workspaces.update_default_currency` (attribute `outcome`) and adds
  *   one `workspace_currency_update_total{outcome}` and one
- *   `workspace_currency_update_duration_ms{outcome}`; `outcome` is `ok`, `forbidden` or `invalid_input`.
+ *   `workspace_currency_update_duration_ms{outcome}`; `outcome` is `ok`, `forbidden`, `invalid_input` or `failed`.
+ * - A database failure: `error` `workspaces.default_currency.failed`, `data = { workspaceId, code: "internal_error" }`, no error text.
  * - A change: `info` `workspaces.default_currency.changed`, `actor = { type: "user", id: userId }`,
  *   `data = { workspaceId, from, to, role }`. The same value again is `ok` with no `changed` line.
  * - A rejection: `warn` `workspaces.default_currency.rejected`, `data = { workspaceId, code }`.
@@ -150,6 +151,12 @@ describe("updateDefaultCurrency signals", () => {
       updateDefaultCurrency(broken, { currency: "USD" })
     ).rejects.toThrow("connection lost")
     expectOutcome("failed")
+    expect(logsOf(fake, "workspaces.default_currency.failed")).toMatchObject([
+      {
+        level: "error",
+        data: { workspaceId: ctx.workspaceId, code: "internal_error" },
+      },
+    ])
     expect(logsOf(fake, "workspaces.default_currency.changed")).toEqual([])
     expectAllowlisted(fake)
     expectNoPersonalData(fake, [NAME, DISPLAY_NAME, ctx.email])
@@ -165,6 +172,7 @@ describe("updateDefaultCurrency signals", () => {
     const changes = logsOf(fake, "workspaces.default_currency.changed").map(
       (e) => e.data as { from: string; to: string }
     )
+    expect(changes).toHaveLength(currencies.length)
     // Without the row lock two calls read the same `from`; with it the changes form one chain
     // BRL -> ... -> final value, each value left exactly once.
     expect(new Set(changes.map((c) => c.from)).size).toBe(changes.length)
