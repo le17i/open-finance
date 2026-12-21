@@ -1,14 +1,25 @@
 -- ADR-0003 phase 3: the locale_code domain, public.user_settings (RLS, grants, backfill)
 -- and mark_onboarding_complete(). Run with `pnpm test:db`. The drift between the domain
--- and SUPPORTED_LOCALES is checked in src/db/schema/locale-storage.int.test.ts.
+-- and SUPPORTED_LOCALES is checked in locale-storage.int.test.ts.
 begin;
 select * from no_plan();
 
--- AC-40 (backfill): every auth user that exists before the fixtures has exactly one row.
-select is(
-  (select count(*)::int from auth.users u
-    where (select count(*) from public.user_settings s where s.user_id = u.id) <> 1),
-  0, 'AC-40: every existing auth user has exactly one settings row (backfill)');
+-- AC-40 (backfill): replay the migration's own backfill statement, as the Supabase CLI
+-- recorded it, for a user who existed before it ran (users created later by other test
+-- suites without a sign-in have no row, so "every user has a row" is not an invariant).
+create temp table qa_backfill as
+  select s.stmt from supabase_migrations.schema_migrations m, unnest(m.statements) as s(stmt)
+   where m.version = '20261221000000'
+     and s.stmt ~* 'insert into public\.user_settings \(user_id\)\s+select id from auth\.users';
+select is((select count(*)::int from qa_backfill), 1,
+  'AC-40: the user_settings migration backfills a row for every auth user');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000005e0e01', 'qa-us-e@example.test');
+do $$ begin execute (select stmt from qa_backfill); execute (select stmt from qa_backfill); end $$;
+select results_eq(
+  $$select preferred_locale::text, onboarding_complete_at from public.user_settings
+     where user_id = '00000000-0000-0000-0000-0000005e0e01'$$,
+  $$values (null::text, null::timestamptz)$$,
+  'AC-40: the backfill gives an existing user one row, with no locale and no completion');
 
 -- Fixtures and helpers (rolled back at the end) ---------------------------
 -- A and B are members of their own workspaces; N has no workspace.
