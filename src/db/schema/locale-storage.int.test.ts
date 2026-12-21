@@ -19,13 +19,15 @@ async function domainValues(): Promise<string[]> {
   return [...rows[0].def.matchAll(/'([^']*)'/g)].map((m) => m[1]).sort()
 }
 
-/** Tells whether Postgres accepts the value as a `locale_code`. */
+/** Tells whether Postgres accepts the value as a `locale_code`; any error but a check violation is rethrown. */
 async function accepts(value: string): Promise<boolean> {
   try {
     await adminSql`select ${value}::public.locale_code as v`
     return true
-  } catch {
-    return false
+  } catch (error) {
+    // 23514 = check_violation: the only error that means "not a supported locale".
+    if ((error as { code?: string }).code === "23514") return false
+    throw error
   }
 }
 
