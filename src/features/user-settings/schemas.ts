@@ -7,4 +7,12 @@ export const userSettingsSchema = z.strictObject({
   onboardingCompleteAt: z.date().nullable(),
 })
 
+/** Input to change the locale. Strict: the user is never an input (AC-32, S-5). */
+export const updateLocaleSchema = z.strictObject({ locale: localeSchema })
+
+/** What onboarding saves at finish. Strict, like every input. */
+export const onboardingResultSchema = z.strictObject({ locale: localeSchema })
+
 export type UserSettings = z.infer<typeof userSettingsSchema>
+export type UpdateLocaleInput = z.infer<typeof updateLocaleSchema>
+export type OnboardingResult = z.infer<typeof onboardingResultSchema>

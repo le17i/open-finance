@@ -12,6 +12,8 @@
 Every user has one settings row: the preferred locale (`en-US` or `pt-BR`, null until chosen) and when they finished onboarding (null until then). The row is per user, not per workspace, and never decides permissions (BR-16).
 - `/auth/callback` creates the row at sign-in (`ensureUserSettings`); a repeat changes nothing (AC-40).
 - Routes can read it with `getUserSettings` and pass the locale to `getRequestLocale` in `src/server/i18n`.
+- The user changes the locale with `updateLocale`; it never touches the workspace (AC-33).
+- Onboarding saves the chosen locale and the completion with `saveOnboardingResult`, inside its finish transaction.
 
 ## Overview diagram
 
@@ -23,6 +25,9 @@ sequenceDiagram
   CB->>S: ensureUserSettings(session)
   S->>DB: insert own row on conflict do nothing
   DB-->>S: created or not
+  Note over S: later, as the same user
+  S->>DB: updateLocale: lock own row, set preferred_locale
+  S->>DB: saveOnboardingResult: set preferred_locale, mark_onboarding_complete()
 ```
 
 ## Structure
@@ -32,7 +37,7 @@ src/features/user-settings/
 ├── README.md
 ├── index.ts     # public door: schemas, services and types
 ├── schemas.ts   # Zod contracts
-├── service.ts   # ensureUserSettings, getUserSettings
+├── service.ts   # ensureUserSettings, getUserSettings, updateLocale, saveOnboardingResult
 └── queries.ts   # Drizzle and SQL on user_settings only
 ```
 
@@ -49,7 +54,9 @@ src/features/user-settings/
 | `SettingsSession` | `{ userId, db }`: any verified session whose `db` runs under RLS as that user |
 | `ensureUserSettings(session)` | `{ created }`; inserts the caller's row when missing and never changes values; throws on a database failure |
 | `getUserSettings(session)` | `{ preferredLocale, onboardingCompleteAt }` of the caller; both null when nothing is saved |
-| `userSettingsSchema` | Zod contract of the settings (strict) |
+| `updateLocale(session, input)` | `Result<{ preferredLocale }>`; strict `{ locale }` (`invalid_input` otherwise); creates the row when missing; the same value again is a no-op success; throws on a database failure |
+| `saveOnboardingResult(session, { locale })` | sets the locale and calls `mark_onboarding_complete()` in the session's transaction; returns `{ onboardingCompleteAt }` (the first completion wins, the locale is overwritten); throws on invalid input, without a membership or on a database failure, so the caller's transaction rolls back |
+| `userSettingsSchema`, `updateLocaleSchema`, `onboardingResultSchema` | Zod contracts (strict) |
 
 ## Data
 
@@ -71,9 +78,10 @@ None.
 
 | Signal | Name | Where to see it |
 |---|---|---|
-| Span | `user_settings.ensure` | traces |
-| Log | `user_settings.settings.created` (info, new rows only), `user_settings.settings.failed` (error, `code` only) | logs |
-| Metric | `user_settings_created_total` | metrics |
+| Span | `user_settings.ensure`, `user_settings.update_locale` (`outcome`) | traces |
+| Log | `user_settings.settings.created` (info, new rows only), `user_settings.settings.failed` (error, `code` only); `user_settings.locale.changed` (info, `from`, `to`), `.rejected` (warn, `code`), `.failed` (error, `code`) | logs |
+| Metric | `user_settings_created_total`, `user_settings_locale_update_total{outcome}` (`ok`, `invalid_input`, `error`) | metrics |
+| Alert | locale save failures: `outcome="error"` above 5 in 15 minutes (ADR-0003, 8.3) | runbook: database errors on `user_settings`, grants after a migration |
 
 Signals and privacy rules: [`docs/observability/workspaces.md`](../../../docs/observability/workspaces.md). Only ids and codes are logged, never the error text.
 
@@ -88,11 +96,12 @@ pnpm test:db                                                 # supabase/tests/us
 
 - The default wallet is not stored here: it is owned by `wallets` (ADR-0003, decision 13).
 - `ensureUserSettings` uses raw SQL for the insert because `authenticated` may insert `user_id` only and Drizzle lists every column.
-- The locale change and the onboarding result come in the next deliveries of Phase 3.
+- `updateLocaleAction` (the Server Action for the Settings screen) comes in the next delivery of Phase 3.
 - `onboarding_complete_at` is a record, not an authorization input: the route guard uses the membership.
 
 ## Changelog
 
 | Date | Change | PR |
 |---|---|---|
-| 2026-12-21 | Feature created: `ensureUserSettings`, `getUserSettings`; callback wiring | this PR |
+| 2026-12-21 | Feature created: `ensureUserSettings`, `getUserSettings`; callback wiring | #56 |
+| 2026-12-21 | `updateLocale` and `saveOnboardingResult` | this PR |

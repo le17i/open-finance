@@ -1,5 +1,6 @@
 import { expect } from "vitest"
-import { SUPPORTED_CURRENCIES as CURRENCY_CODES } from "@/lib/money/currencies"
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locales"
+import { SUPPORTED_CURRENCIES } from "@/lib/money/currencies"
 import { type createFakeObservability } from "@/server/observability"
 
 /** What the fake observability door captured during a test. */
@@ -41,6 +42,16 @@ export const ALLOWED_METRIC_ATTRIBUTES = [
   "currency",
 ] as const
 
+/**
+ * What `from` and `to` may hold (ADR-0003 section 8): a currency or locale code, or null for
+ * "none before" (a first locale). Never an amount or a name.
+ */
+const CODES: readonly unknown[] = [
+  ...SUPPORTED_CURRENCIES,
+  ...SUPPORTED_LOCALES,
+  null,
+]
+
 /** Log lines with one `action` (the event name), in call order. */
 export function logsOf(fake: FakeObservability, action: string) {
   return fake.entries.filter((entry) => entry.action === action)
@@ -65,11 +76,11 @@ export function expectAllowlisted(fake: FakeObservability): void {
       expect(fields, `${entry.action} data.${key}`).toContain(key)
     }
     expect(Object.values(entry.data ?? {})).not.toContain("[redacted]")
-    // `from` and `to` are only ever currency codes (ADR-0003 section 8), never amounts or names.
+    // `from` and `to` are only ever codes (ADR-0003 section 8), never amounts or names.
     for (const key of ["from", "to"] as const) {
       const value = entry.data?.[key]
       if (value !== undefined) {
-        expect(CURRENCY_CODES, `${entry.action} data.${key}`).toContain(value)
+        expect(CODES, `${entry.action} data.${key}`).toContain(value)
       }
     }
   }
@@ -80,7 +91,7 @@ export function expectAllowlisted(fake: FakeObservability): void {
     for (const key of ["from", "to"] as const) {
       const value = span.attributes[key]
       if (value !== undefined) {
-        expect(CURRENCY_CODES, `${span.name} attribute ${key}`).toContain(value)
+        expect(CODES, `${span.name} attribute ${key}`).toContain(value)
       }
     }
   }
