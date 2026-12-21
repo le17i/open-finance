@@ -24,6 +24,7 @@ import { countersOf } from "@tests/helpers/signals"
 import { adminSql, closeAll } from "@tests/helpers/sql"
 import { createTestUser, signInTestUser } from "@tests/helpers/users"
 import { getSession } from "@/server/auth"
+import type * as ServiceModule from "./service"
 
 const jar = new Map<string, string>()
 
@@ -41,6 +42,24 @@ const fake = await vi.hoisted(async () => {
   return createFakeObservability()
 })
 vi.mock("@/server/observability", () => fake.module)
+
+// Only to simulate a database failure inside the service; every other call is the real one.
+const failing = vi.hoisted(() => ({ next: false }))
+vi.mock("./service", async (importOriginal) => {
+  const actual = await importOriginal<typeof ServiceModule>()
+  return {
+    ...actual,
+    updateDefaultCurrency: (
+      ...args: Parameters<typeof actual.updateDefaultCurrency>
+    ) => {
+      if (failing.next) {
+        failing.next = false
+        return Promise.reject(new Error("connection lost"))
+      }
+      return actual.updateDefaultCurrency(...args)
+    },
+  }
+})
 
 import { updateDefaultCurrencyAction } from "./actions"
 import type { Role } from "./schemas"
@@ -212,7 +231,30 @@ describe("updateDefaultCurrencyAction", () => {
     const results = await Promise.all(
       currencies.map((currency) => updateDefaultCurrencyAction({ currency }))
     )
-    expect(results.every((r) => r.ok)).toBe(true)
+    // Each call answers with the currency it submitted, whatever the order they ran in.
+    expect(results).toEqual(
+      currencies.map((currency) => ({
+        ok: true,
+        data: { defaultCurrency: currency },
+      }))
+    )
     expect(currencies).toContain(await currencyOf(workspaceId))
+  })
+
+  it("a database failure comes back as a generic internal_error result, never a rejection or the error text", async () => {
+    const workspaceId = await newWorkspace("Failing change")
+    await signedInAs("owner", workspaceId)
+    failing.next = true
+
+    const result = await updateDefaultCurrencyAction({ currency: "USD" })
+
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "internal_error",
+        message: "Could not update the workspace currency.",
+      },
+    })
+    expect(await currencyOf(workspaceId)).toBe("BRL")
   })
 })
