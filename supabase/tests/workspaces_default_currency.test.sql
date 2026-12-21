@@ -359,6 +359,17 @@ select ok(
     where id = '00000000-0000-0000-0000-00000000aa01'),
   'updated_at is set by the trigger on a change');
 
+-- A same-value write is not a change: updated_at stays as it was.
+update public.workspaces set updated_at = '2026-02-02T00:00:00Z'
+ where id = '00000000-0000-0000-0000-00000000aa01';
+update public.workspaces set default_currency = default_currency
+ where id = '00000000-0000-0000-0000-00000000aa01';
+select is(
+  (select updated_at::text from public.workspaces
+    where id = '00000000-0000-0000-0000-00000000aa01'),
+  '2026-02-02 00:00:00+00',
+  'a same-value update leaves updated_at unchanged');
+
 -- AC-6: the admin changes it
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-000000c0b002","role":"authenticated"}', true);
