@@ -17,6 +17,7 @@ export const permissionSchema = z.enum([
   "workspace:delete",
   "workspace:manage",
   "workspace:read",
+  "workspace:settings",
 ])
 
 /**
