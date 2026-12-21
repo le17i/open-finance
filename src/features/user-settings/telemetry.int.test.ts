@@ -56,6 +56,10 @@ describe("ensureUserSettings signals", () => {
     expect(logsOf(fake, "user_settings.settings.created")).toMatchObject([
       { level: "info", actor: { type: "user", id: user.userId } },
     ])
+    // The event carries no data at all, not even an allowlisted field.
+    expect(
+      logsOf(fake, "user_settings.settings.created").map((e) => e.data)
+    ).toEqual([undefined])
     expect(countersOf(fake, "user_settings_created_total")).toHaveLength(1)
     expect(
       fake.spans.filter((s) => s.name === "user_settings.ensure")
