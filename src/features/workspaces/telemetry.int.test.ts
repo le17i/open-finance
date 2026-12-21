@@ -159,7 +159,13 @@ describe("updateDefaultCurrency signals", () => {
     ])
     expect(logsOf(fake, "workspaces.default_currency.changed")).toEqual([])
     expectAllowlisted(fake)
-    expectNoPersonalData(fake, [NAME, DISPLAY_NAME, ctx.email])
+    // The error text never reaches a signal, only the fixed code does (T-17).
+    expectNoPersonalData(fake, [
+      NAME,
+      DISPLAY_NAME,
+      ctx.email,
+      "connection lost",
+    ])
   })
 
   it("BR-4: concurrent changes serialise, so every logged `from` is the value committed before it", async () => {
