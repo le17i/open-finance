@@ -101,6 +101,8 @@ describe("updateDefaultCurrency signals", () => {
     )
     expect(logsOf(fake, "workspaces.default_currency.changed")).toEqual([])
     expectOutcome("ok")
+    expectAllowlisted(fake)
+    expectNoPersonalData(fake, [NAME, DISPLAY_NAME, ctx.email])
   })
 
   it("section 8.1: a viewer's attempt logs a forbidden rejection and counts it", async () => {

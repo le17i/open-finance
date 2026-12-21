@@ -43,7 +43,7 @@ flowchart LR
 
 ## Dashboard: Auth and workspaces (8.4)
 
-Panels: sign-ins by `outcome` and `has_workspace`; workspaces created per day and metric A; default currency changes by `outcome`; rejections by `code` and `channel`; consent decisions; MCP requests by `outcome`; p50 and p95 of `auth_signin_duration_ms`, `workspace_create_duration_ms`, `workspace_currency_update_duration_ms` and `mcp_tool_duration_ms`.
+Panels: sign-ins by `outcome` and `has_workspace`; workspaces created per day and metric A; default currency update attempts by `outcome` (`ok` includes same-currency no-ops; changes are the `workspaces.default_currency.changed` log); rejections by `code` and `channel`; consent decisions; MCP requests by `outcome`; p50 and p95 of `auth_signin_duration_ms`, `workspace_create_duration_ms`, `workspace_currency_update_duration_ms` and `mcp_tool_duration_ms`.
 
 ## Alerts (8.3)
 
