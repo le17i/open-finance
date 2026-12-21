@@ -227,6 +227,13 @@ export async function updateDefaultCurrency(
     } catch (error) {
       // Counted and timed like every other outcome; the error still reaches the caller and the span.
       finish("failed")
+      // A fixed code only: the error text could carry connection details (T-17).
+      log.error({
+        action: "workspaces.default_currency.failed",
+        actor,
+        message: "Default currency change failed.",
+        data: { workspaceId, code: "internal_error" },
+      })
       throw error
     }
     // RLS refused the row: the role in the database is not owner or admin any more.
