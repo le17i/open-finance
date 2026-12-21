@@ -34,6 +34,22 @@ vi.mock("@/server/observability", () => fake.module)
 afterAll(closeAll)
 beforeEach(() => fake.reset())
 
+/** The span, counter and duration of one call must all carry the same outcome. */
+function expectOutcome(outcome: "ok" | "forbidden" | "invalid_input") {
+  expect(countersOf(fake, "workspace_currency_update_total")).toEqual([
+    { outcome },
+  ])
+  expect(fake.durations).toMatchObject([
+    {
+      name: "workspace_currency_update_duration_ms",
+      attributes: { outcome },
+    },
+  ])
+  expect(
+    fake.spans.find((s) => s.name === "workspaces.update_default_currency")
+  ).toMatchObject({ status: "ok", attributes: { outcome } })
+}
+
 const NAME = "Ana's household"
 const DISPLAY_NAME = "Ana Quality Tester"
 
@@ -73,18 +89,7 @@ describe("updateDefaultCurrency signals", () => {
         },
       }),
     ])
-    expect(countersOf(fake, "workspace_currency_update_total")).toEqual([
-      { outcome: "ok" },
-    ])
-    expect(fake.durations).toMatchObject([
-      {
-        name: "workspace_currency_update_duration_ms",
-        attributes: { outcome: "ok" },
-      },
-    ])
-    expect(
-      fake.spans.find((s) => s.name === "workspaces.update_default_currency")
-    ).toMatchObject({ status: "ok", attributes: { outcome: "ok" } })
+    expectOutcome("ok")
     expectAllowlisted(fake)
     expectNoPersonalData(fake, [NAME, DISPLAY_NAME, ctx.email])
   })
@@ -95,9 +100,7 @@ describe("updateDefaultCurrency signals", () => {
       true
     )
     expect(logsOf(fake, "workspaces.default_currency.changed")).toEqual([])
-    expect(countersOf(fake, "workspace_currency_update_total")).toEqual([
-      { outcome: "ok" },
-    ])
+    expectOutcome("ok")
   })
 
   it("section 8.1: a viewer's attempt logs a forbidden rejection and counts it", async () => {
@@ -111,9 +114,7 @@ describe("updateDefaultCurrency signals", () => {
       }),
     ])
     expect(logsOf(fake, "workspaces.default_currency.changed")).toEqual([])
-    expect(countersOf(fake, "workspace_currency_update_total")).toEqual([
-      { outcome: "forbidden" },
-    ])
+    expectOutcome("forbidden")
     expectAllowlisted(fake)
     expectNoPersonalData(fake, [NAME, DISPLAY_NAME, ctx.email])
   })
@@ -128,9 +129,7 @@ describe("updateDefaultCurrency signals", () => {
         data: { workspaceId: ctx.workspaceId, code: "invalid_input" },
       }),
     ])
-    expect(countersOf(fake, "workspace_currency_update_total")).toEqual([
-      { outcome: "invalid_input" },
-    ])
+    expectOutcome("invalid_input")
     expectAllowlisted(fake)
     expectNoPersonalData(fake, [NAME, hostile, ctx.email])
   })

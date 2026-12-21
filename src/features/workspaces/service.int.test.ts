@@ -343,9 +343,10 @@ describe("updateDefaultCurrency (ADR-0003, Phase 2)", () => {
     }
   }
 
-  async function updatedAtOf(workspaceId: string): Promise<string> {
+  /** The row version: any UPDATE, even a same-value one, writes a new version and changes it. */
+  async function rowVersionOf(workspaceId: string): Promise<string> {
     const [row] = await adminSql<{ t: string }[]>`
-      select updated_at::text as t from public.workspaces where id = ${workspaceId}`
+      select xmin::text as t from public.workspaces where id = ${workspaceId}`
     return row.t
   }
 
@@ -398,10 +399,10 @@ describe("updateDefaultCurrency (ADR-0003, Phase 2)", () => {
 
   it("BR-4: setting the same currency succeeds and changes nothing", async () => {
     const ctx = await memberCtx("owner")
-    const before = await updatedAtOf(ctx.workspaceId)
+    const before = await rowVersionOf(ctx.workspaceId)
     const result = await updateDefaultCurrency(ctx, { currency: "BRL" })
     expect(result).toEqual({ ok: true, data: { defaultCurrency: "BRL" } })
-    expect(await updatedAtOf(ctx.workspaceId)).toBe(before)
+    expect(await rowVersionOf(ctx.workspaceId)).toBe(before)
   })
 
   it("BR-4: concurrent changes all succeed and leave one supported currency", async () => {
