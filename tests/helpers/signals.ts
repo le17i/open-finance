@@ -1,4 +1,5 @@
 import { expect } from "vitest"
+import { SUPPORTED_CURRENCIES as CURRENCY_CODES } from "@/lib/money/currencies"
 import { type createFakeObservability } from "@/server/observability"
 
 /** What the fake observability door captured during a test. */
@@ -23,8 +24,10 @@ export const ALLOWED_FIELDS = [
   "decision",
   "permission",
   "channel",
-  // ADR-0003 section 8: currency codes, never amounts or names.
+  // ADR-0003 section 8: currency codes and the from/to of a change, never amounts or names.
   "currency",
+  "from",
+  "to",
 ] as const
 
 /** Attributes of a metric data point: low cardinality, never an id. */
@@ -62,10 +65,23 @@ export function expectAllowlisted(fake: FakeObservability): void {
       expect(fields, `${entry.action} data.${key}`).toContain(key)
     }
     expect(Object.values(entry.data ?? {})).not.toContain("[redacted]")
+    // `from` and `to` are only ever currency codes (ADR-0003 section 8), never amounts or names.
+    for (const key of ["from", "to"] as const) {
+      const value = entry.data?.[key]
+      if (value !== undefined) {
+        expect(CURRENCY_CODES, `${entry.action} data.${key}`).toContain(value)
+      }
+    }
   }
   for (const span of fake.spans) {
     for (const key of Object.keys(span.attributes)) {
       expect(fields, `${span.name} attribute ${key}`).toContain(key)
+    }
+    for (const key of ["from", "to"] as const) {
+      const value = span.attributes[key]
+      if (value !== undefined) {
+        expect(CURRENCY_CODES, `${span.name} attribute ${key}`).toContain(value)
+      }
     }
   }
   for (const metric of [...fake.counters, ...fake.durations]) {
