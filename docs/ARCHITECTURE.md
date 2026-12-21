@@ -88,6 +88,7 @@ Features form a directed acyclic graph with levels. A feature may import the **p
 |---|---|---|
 | L0 | `workspaces` | workspaces, members, roles, invitations |
 | L0 | `authentication` | sign-in, sign-out, OAuth callback and consent |
+| L0 | `user-settings` | per-user settings: preferred locale, onboarding completion |
 | L1 | `wallets` | bank accounts, credit cards, investments, scope |
 | L2 | `transactions` | income/outcome, due dates, recurrences, counterpart links |
 | L3 | `statements` · `budgets` · `goals` | card/investment statements, budgets, goals |
