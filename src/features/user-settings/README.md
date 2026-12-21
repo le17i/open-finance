@@ -11,7 +11,7 @@
 
 Every user has one settings row: the preferred locale (`en-US` or `pt-BR`, null until chosen) and when they finished onboarding (null until then). The row is per user, not per workspace, and never decides permissions (BR-16).
 - `/auth/callback` creates the row at sign-in (`ensureUserSettings`); a repeat changes nothing (AC-40).
-- Routes read it with `getUserSettings` and pass the locale to `getRequestLocale` in `src/server/i18n`.
+- Routes can read it with `getUserSettings` and pass the locale to `getRequestLocale` in `src/server/i18n`.
 - The user changes the locale with `updateLocaleAction` (for the Settings screen); it never touches the workspace (AC-33) and re-renders the app in the new language at once (AC-31).
 - Onboarding saves the chosen locale and the completion with `saveOnboardingResult`, inside its finish transaction.
 
