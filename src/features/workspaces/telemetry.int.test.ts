@@ -49,7 +49,10 @@ function expectOutcome(
   ])
   expect(
     fake.spans.find((s) => s.name === "workspaces.update_default_currency")
-  ).toMatchObject({ status: "ok", attributes: { outcome } })
+  ).toMatchObject({
+    status: outcome === "failed" ? "error" : "ok",
+    attributes: { outcome },
+  })
 }
 
 const NAME = "Ana's household"
