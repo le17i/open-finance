@@ -1,4 +1,45 @@
 // Preview policy (ADR-0004, R-11 and R-12): which PRs get a preview.
+import { z } from "zod"
+
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
+/** The facts the policy reads, one definition per field. */
+export const PreviewFactsSchema = z.object({
+  baseRef: z
+    .string()
+    .min(1)
+    .describe("Branch the PR targets, for example `main` or a feature branch."),
+  baseRepo: z
+    .string()
+    .regex(REPO)
+    .describe("`owner/name` of the repository the PR targets."),
+  headRepo: z
+    .string()
+    .regex(REPO)
+    .describe(
+      "`owner/name` of the repository holding the PR branch; differs from baseRepo for forks."
+    ),
+  isDraft: z
+    .boolean()
+    .describe(
+      "True while the PR is a draft; drafts never create, update or delete a preview."
+    ),
+  labels: z
+    .array(z.string())
+    .describe(
+      "Names of the labels on the PR; `preview` forces a preview and `no-preview` blocks it."
+    ),
+  changedFiles: z
+    .array(z.string())
+    .describe(
+      "Repository-relative paths the PR changes; only app and database paths trigger a preview."
+    ),
+  defaultBranch: z
+    .string()
+    .min(1)
+    .default("main")
+    .describe("Branch that feature and improvement PRs target."),
+})
 
 /** Paths that change the running app or its database. */
 const APP_PATHS = [
@@ -29,16 +70,18 @@ const APP_PATHS = [
  * @param {string[]} input.changedFiles paths changed by the PR
  * @param {string} [input.defaultBranch] branch that feature and improvement PRs target
  * @returns {{ preview: boolean, deleteExisting: boolean, reason: string }} the decision
+ * @throws {Error} when a fact is missing or malformed (see `PreviewFactsSchema`)
  */
-export function shouldPreview({
-  baseRef,
-  baseRepo,
-  headRepo,
-  isDraft,
-  labels,
-  changedFiles,
-  defaultBranch = "main",
-}) {
+export function shouldPreview(input) {
+  const {
+    baseRef,
+    baseRepo,
+    headRepo,
+    isDraft,
+    labels,
+    changedFiles,
+    defaultBranch,
+  } = PreviewFactsSchema.parse(input)
   if (headRepo !== baseRepo) {
     return no("fork PR: secrets are never exposed to forks", false)
   }
