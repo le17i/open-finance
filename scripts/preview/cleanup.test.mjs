@@ -11,16 +11,22 @@ function fakeCli(branches) {
   const run = (args) => {
     calls.push(args)
     if (args[1] === "list") {
-      return JSON.stringify(branches.map(([name, created_at]) => ({ name, created_at })))
+      return JSON.stringify(
+        branches.map(([name, created_at]) => ({ name, created_at }))
+      )
     }
     return ""
   }
   return { run, calls }
 }
-const deleted = (calls) => calls.filter((c) => c[1] === "delete").map((c) => c[2])
+const deleted = (calls) =>
+  calls.filter((c) => c[1] === "delete").map((c) => c[2])
 
 test("R-4 deletes the branch of a PR when it exists", () => {
-  const { run, calls } = fakeCli([["main", "2026-01-01T00:00:00Z"], ["pr-7", "2026-12-20T00:00:00Z"]])
+  const { run, calls } = fakeCli([
+    ["main", "2026-01-01T00:00:00Z"],
+    ["pr-7", "2026-12-20T00:00:00Z"],
+  ])
   assert.equal(deletePreview({ run, projectRef: REF, prNumber: 7 }), true)
   assert.deepEqual(deleted(calls), ["pr-7"])
 })
