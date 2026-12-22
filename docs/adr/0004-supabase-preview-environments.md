@@ -40,7 +40,8 @@ Requirements:
 - **R-6** Secrets are read only from GitHub Actions secrets of a protected `preview` environment. The workflow never runs for fork PRs, never uses `pull_request_target`, and never prints a key (masked, and no `set -x`).
 - **R-7** Auth works on a preview despite the Google redirect limit: the preview database enables only seeded email and password test users, disables sign-up, and sets `site_url` and redirect URLs to the preview app URL. Production keeps Google only.
 - **R-8** The app preview is built and deployed by the same workflow with the preview's Supabase URL and keys as environment variables. The hosting target sits behind one script (`scripts/preview/deploy-app`), so changing it does not change the database flow.
-- **R-9** The PR gets one sticky comment with the preview URL and its state (creating, ready, failed, deleted). The comment never contains keys or database passwords.
+- **R-9** The preview URL is posted **as a comment on the PR**. The workflow creates one sticky comment (found by a hidden marker) and edits it on every run, so the PR never collects duplicates. The comment holds the app URL, the MCP URL (R-15), the commit it was built from, and the state (creating, ready, failed, deleted); on failure it links the failed job. It never contains keys, tokens or database passwords. When the preview is deleted the comment says so and drops the URLs.
+- **R-15** The preview's **MCP server is checked and demonstrated with the MCP Inspector** (`@modelcontextprotocol/inspector`, Node 22.19 or newer). After the app deploy, the workflow runs the Inspector CLI against the preview MCP URL over HTTP and requires `tools/list` to succeed; that result is part of the health check behind `preview-gate` (R-14). The PR comment gives the exact Inspector commands (web client to explore by hand, CLI to repeat the check) so a reviewer or the auditor can connect in one step. While the app has no MCP route yet, the step is skipped and the comment says so.
 - **R-11** A preview policy decides which PRs get a preview, from facts the workflow can read, not from convention:
   - A PR whose base is `main` gets a preview when it changes app or database paths (`src/`, `supabase/`, `public/`, `package.json`, `pnpm-lock.yaml`, config files). This covers **feature PRs** and **improvement PRs** (`feat/`, `fix/`, `refactor/`, `chore/` that touch those paths).
   - A **small PR of a feature phase** (its base is a feature branch, not `main`) gets no preview, because the feature PR previews the integrated result.
@@ -58,7 +59,7 @@ We will give each eligible PR its own **Supabase preview branch** (a full, isola
 
 1. `preview.yml` is a reusable workflow (`workflow_call`) called from `ci.yml` by a `preview` job with `needs: [check, test]` (R-13), so it starts only when every CI job is green on the same commit. `ci.yml` also listens to `ready_for_review`, `labeled` and `unlabeled`. The job first runs `shouldPreview` (R-11) and the draft check (R-12); when either says no, it skips the deploy and, if the policy turned false for a PR that has a preview, deletes it. A final `preview-gate` job (`needs: [preview]`, `if: always()`) turns the result into one required status (R-14): success when the preview was skipped by policy or deployed and passed its health check, failure otherwise. It uses the `preview` GitHub environment for secrets and a per-PR `concurrency` group, so two pushes to one PR never race.
 2. A script `scripts/preview/` (Node, unit-tested) wraps the CLI: create the branch `pr-<number>` if missing (never the `--persistent` flavor), wait until it is healthy, read its API URL, keys and database URL, mask them, apply migrations with `supabase db push` against the branch database URL, run the seed, and push the preview Auth config (R-7).
-3. The app deploy step builds Next.js with those variables and publishes a preview URL, then writes the sticky PR comment. Hosting target: see section 9 and the open question; the design assumes **Vercel deployed with its CLI from the workflow using a deploy token**, with no Git connection (assumed).
+3. The app deploy step builds Next.js with those variables and publishes a preview URL, then writes the sticky PR comment with the URLs (R-9), and runs the Inspector health check on the MCP route (R-15). Hosting target: see section 9 and the open question; the design assumes **Vercel deployed with its CLI from the workflow using a deploy token**, with no Git connection (assumed).
 4. `preview-cleanup.yml` deletes the branch and the app deployment on `pull_request: closed`, and runs daily on a schedule to sweep orphans and expired previews (R-4).
 5. Google sign-in is **not** exercised on per-PR previews. It is checked locally and on production. If a hosted Google check is needed later, a separate ADR can add one persistent `staging` branch with a single registered redirect URI.
 
@@ -100,7 +101,14 @@ N/A: no tables or policies change. The preview runs the existing `supabase/migra
 - **Tool layers:** these are CI scripts, not app code, so `src/lib/*` rules do not apply. They live outside `src/`, are excluded from the app bundle and are covered by the existing lint and format checks.
 
 ### 4.4 MCP
-N/A: no MCP tool changes. The MCP OAuth server (`auth.oauth_server`) is configured on the branch with the preview URL; it is not exercised in this ADR.
+No MCP tool changes. How the preview MCP server is reached and checked (R-15):
+
+- **MCP URL:** the app's MCP route on the preview app URL (route path as defined by the MCP feature, assumed `/api/mcp`).
+- **Automated check (CLI):** `npx @modelcontextprotocol/inspector --cli <preview-url>/api/mcp --transport http --method tools/list` with a bearer token for a seeded test user. The workflow obtains that token from the preview branch's Auth API with the test user's password (a secret), masks it, and never prints it. Whether a password-grant token is accepted by the MCP route, or the check must use the OAuth server's token, is settled in the phase 3 spike (assumed to work). Exact flag names for headers are confirmed against the Inspector's CLI reference then.
+- **Manual check (web client):** `npx @modelcontextprotocol/inspector --server-url <preview-url>/api/mcp --transport http` opens the graphical client, which can run the OAuth sign-in against the preview branch's OAuth server (`auth.oauth_server` is configured on the branch with the preview URL). The PR comment prints this command.
+- **Scope:** read-only `tools/list` in CI. Tool calls against previews are left to the auditor's pentest scenarios (P-4), since they depend on the tools that exist.
+- **Inspector hygiene:** the Inspector stores OAuth tokens in the OS keychain or, on a machine without one, in an unencrypted file; the runbook says to use it on a personal machine, not on shared hosts, and to delete the saved connection after the PR closes. In CI it runs in a throwaway runner.
+- **Pinned version:** the workflow pins the Inspector package version (no `latest`) and the runbook records the version used.
 
 ### 4.5 Frontend
 N/A: no UI changes. The sign-in page shows a test-user form only when `NEXT_PUBLIC_PREVIEW=true` (assumed; to be settled with the authentication feature owner in phase 3, otherwise the auditor signs in through the Supabase Auth API).
@@ -188,6 +196,7 @@ Run only against a preview, never production.
 | P-1 | Preview Auth `/auth/v1/signup` | create a new account | rejected (sign-up disabled) |
 | P-2 | PostgREST `/rest/v1/<table>` | publishable key and user B's JWT select user A's rows | empty result (RLS) |
 | P-3 | Workflow | fork PR that edits `preview.yml` | job does not run and no secret is available |
+| P-4 | MCP route on the preview | Inspector without a token, then with a read-only token calling a write tool | rejected before any tool runs; write tool rejected |
 
 ## 6. Implementation plan
 
@@ -218,10 +227,11 @@ Goal: after CI is green and the PR is ready for review, create or update the pre
 - [ ] `staff` · small PR opened, reviewed and merged
 
 ### Phase 3 · App deploy, auth config and docs
-Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, R-8, R-9, R-10.
+Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, R-8, R-9, R-10, R-15.
 
 - [ ] `qa` · red tests for the auth config builder and the comment renderer
 - [ ] `backend` · `supabase/config.preview.toml`, seed, `apply-auth-config`, `deploy-app`, `comment`
+- [ ] `backend` · `scripts/preview/mcp-check` (Inspector CLI, pinned version, token from the preview Auth API, masked) and the PR comment with app URL, MCP URL and Inspector commands
 - [ ] `staff` · runbook `docs/PREVIEWS.md` (manual setup, cost, manual delete), link from `docs/WORKFLOW.md` and `README.md`
 - [ ] `staff` · small PR opened, reviewed and merged
 
@@ -249,7 +259,9 @@ Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, 
 | 2 | R-4 | architecture | `tests/architecture/preview-workflows.test.mjs` | cleanup runs on `closed` and on schedule | red |
 | 3 | R-7 | unit | `scripts/preview/auth-config.test.mjs` | email on, sign-up off, Google off, URLs from the preview URL | red |
 | 3 | R-8 | unit | `scripts/preview/deploy-app.test.mjs` | env vars passed are branch-scoped only | red |
-| 3 | R-9 | unit | `scripts/preview/comment.test.mjs` | comment states and no keys in output | red |
+| 3 | R-9 | unit | `scripts/preview/comment.test.mjs` | comment has app URL, MCP URL, commit and state; created once, then edited (marker found); no keys or tokens in output; deleted state drops URLs | red |
+| 3 | R-15 | unit | `scripts/preview/mcp-check.test.mjs` | builds the Inspector CLI command with a pinned version; masks the token; skipped with a message when no MCP route exists; fails on non-zero exit | red |
+| 3 | R-15 | unit | `scripts/preview/comment.test.mjs` | comment prints the Inspector web and CLI commands for the preview MCP URL | red |
 | 3 | R-10 | architecture | `tests/architecture/docs.test.mjs` | `docs/PREVIEWS.md` exists and is linked | red |
 | Final | R-1..R-9, R-11 | manual | PR note | one real run by the project owner | — |
 
@@ -274,7 +286,8 @@ N/A for the app: no runtime code changes. For the workflows: job logs and the st
 2. **Supabase plan.** Branching needs a paid plan (assumed Pro). Confirm the organization has it.
 3. **Seed users on previews.** Is email and password on previews acceptable, given production is Google only? The alternative is previews without sign-in (database and API only).
 4. **Gate bypass.** `no-preview` makes the gate green, so anyone who can label a PR can skip the preview. Should `no-preview` be allowed only on non-app-path PRs, or is trusting labelers fine for a solo-owner repo? Also: the PR waits for the full CI before the preview starts, so the preview adds its build time to the merge path.
-5. **Policy details.** The policy in R-11 (base `main` plus app paths; labels override) is from the project owner's rules. Confirm the path list and that `chore/` PRs touching those paths count as improvements.
+5. **MCP check token.** The CI check needs a token the MCP route accepts. Is a Supabase password-grant token acceptable for previews, or must CI use the OAuth server's flow (harder to automate)? Decided in the phase 3 spike.
+6. **Policy details.** The policy in R-11 (base `main` plus app paths; labels override) is from the project owner's rules. Confirm the path list and that `chore/` PRs touching those paths count as improvements.
 
 ## 11. Work breakdown (optional)
 
