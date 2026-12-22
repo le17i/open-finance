@@ -9,7 +9,7 @@ test("R-5 the cap is 5", () => {
 
 test("R-5 allows a new preview below the cap", () => {
   assert.doesNotThrow(() =>
-    checkCap({ existing: ["pr-1", "pr-2", "pr-3", "pr-4"], branch: "pr-9" }),
+    checkCap({ existing: ["pr-1", "pr-2", "pr-3", "pr-4"], branch: "pr-9" })
   )
 })
 
@@ -17,7 +17,7 @@ test("R-5 refuses the sixth concurrent preview with a clear message", () => {
   const existing = ["pr-1", "pr-2", "pr-3", "pr-4", "pr-5"]
   assert.throws(
     () => checkCap({ existing, branch: "pr-9" }),
-    /5 previews .*pr-9/s,
+    /pr-9.*5 previews/s
   )
 })
 

@@ -42,13 +42,10 @@ test("R-11 docs-only PRs get no preview", () => {
 })
 
 test("R-11 the preview label forces a preview, no-preview blocks it", () => {
-  assert.equal(
-    decide({ baseRef: "feat/x", labels: ["preview"] }).preview,
-    true,
-  )
+  assert.equal(decide({ baseRef: "feat/x", labels: ["preview"] }).preview, true)
   assert.equal(
     decide({ changedFiles: ["docs/a.md"], labels: ["preview"] }).preview,
-    true,
+    true
   )
   const blocked = decide({ labels: ["no-preview"] })
   assert.equal(blocked.preview, false)
