@@ -5,15 +5,26 @@ import { test } from "node:test"
 import { parse } from "yaml"
 
 const load = (name) =>
-  parse(readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8"))
+  parse(
+    readFileSync(
+      new URL(`../../.github/workflows/${name}`, import.meta.url),
+      "utf8"
+    )
+  )
 const raw = (name) =>
-  readFileSync(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8")
+  readFileSync(
+    new URL(`../../.github/workflows/${name}`, import.meta.url),
+    "utf8"
+  )
 
 const ci = load("ci.yml")
 const preview = load("preview.yml")
 const cleanup = load("preview-cleanup.yml")
 const PREVIEW_FILES = ["ci.yml", "preview.yml", "preview-cleanup.yml"]
-const previewWorkflows = { "preview.yml": preview, "preview-cleanup.yml": cleanup }
+const previewWorkflows = {
+  "preview.yml": preview,
+  "preview-cleanup.yml": cleanup,
+}
 
 const steps = (wf) => Object.values(wf.jobs).flatMap((j) => j.steps ?? [])
 const needsOf = (job) => [job.needs ?? []].flat()
@@ -28,8 +39,18 @@ test("S-1 no pull_request_target, workflow_run or secrets: inherit", () => {
 })
 
 test("R-1 and S-4 only GitHub first-party actions or local workflows are used", () => {
-  for (const file of PREVIEW_FILES) {
-    const wf = load(file)
+  // In ci.yml only the preview jobs are in scope; the older CI jobs predate this ADR.
+  const scoped = {
+    "ci.yml": {
+      jobs: {
+        preview: ci.jobs.preview,
+        "preview-gate": ci.jobs["preview-gate"],
+      },
+    },
+    "preview.yml": preview,
+    "preview-cleanup.yml": cleanup,
+  }
+  for (const [file, wf] of Object.entries(scoped)) {
     const uses = [
       ...Object.values(wf.jobs).map((j) => j.uses),
       ...steps(wf).map((s) => s.uses),
@@ -37,7 +58,7 @@ test("R-1 and S-4 only GitHub first-party actions or local workflows are used", 
     for (const u of uses) {
       assert.ok(
         u.startsWith("./.github/workflows/") || u.startsWith("actions/"),
-        `${file} uses ${u}`,
+        `${file} uses ${u}`
       )
     }
   }
@@ -57,8 +78,10 @@ test("T-5 no event or head-ref value is interpolated into a shell command", () =
     for (const step of steps(load(file))) {
       if (!step.run) continue
       assert.ok(
-        !/\$\{\{\s*(github\.event|github\.head_ref|github\.base_ref)/.test(step.run),
-        `${file}: ${step.run.slice(0, 60)}`,
+        !/\$\{\{\s*(github\.event|github\.head_ref|github\.base_ref)/.test(
+          step.run
+        ),
+        `${file}: ${step.run.slice(0, 60)}`
       )
     }
   }
@@ -68,10 +91,17 @@ test("R-6 secrets are only read in jobs that use the preview environment", () =>
   const allowed = new Set(["SUPABASE_ACCESS_TOKEN", "SUPABASE_PROJECT_REF"])
   for (const [file, wf] of Object.entries(previewWorkflows)) {
     for (const [id, job] of Object.entries(wf.jobs)) {
-      const names = [...JSON.stringify(job).matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1])
-      for (const n of names) assert.ok(allowed.has(n), `${file}/${id} reads secrets.${n}`)
+      const names = [
+        ...JSON.stringify(job).matchAll(/secrets\.([A-Z0-9_]+)/g),
+      ].map((m) => m[1])
+      for (const n of names)
+        assert.ok(allowed.has(n), `${file}/${id} reads secrets.${n}`)
       if (names.length > 0) {
-        assert.equal(job.environment, "preview", `${file}/${id} needs environment: preview`)
+        assert.equal(
+          job.environment,
+          "preview",
+          `${file}/${id} needs environment: preview`
+        )
       }
     }
   }
@@ -86,7 +116,14 @@ test("R-6 jobs with secrets never run for fork PRs", () => {
 
 test("R-12 CI also runs when a PR becomes ready for review or its labels change", () => {
   const types = ci.on.pull_request.types
-  for (const t of ["opened", "synchronize", "reopened", "ready_for_review", "labeled", "unlabeled"]) {
+  for (const t of [
+    "opened",
+    "synchronize",
+    "reopened",
+    "ready_for_review",
+    "labeled",
+    "unlabeled",
+  ]) {
     assert.ok(types.includes(t), t)
   }
 })
@@ -94,7 +131,8 @@ test("R-12 CI also runs when a PR becomes ready for review or its labels change"
 test("R-13 the preview job needs every CI job and only runs on pull requests", () => {
   const job = ci.jobs.preview
   assert.equal(job.uses, "./.github/workflows/preview.yml")
-  for (const dep of ["check", "test"]) assert.ok(needsOf(job).includes(dep), dep)
+  for (const dep of ["check", "test"])
+    assert.ok(needsOf(job).includes(dep), dep)
   assert.match(job.if, /github\.event_name == 'pull_request'/)
   assert.ok(preview.on.workflow_call !== undefined)
 })
@@ -103,13 +141,20 @@ test("R-14 preview-gate always runs, depends on CI and the preview, and calls th
   const gate = ci.jobs["preview-gate"]
   assert.ok(gate, "job preview-gate exists")
   assert.match(gate.if, /always\(\)/)
-  for (const dep of ["check", "test", "preview"]) assert.ok(needsOf(gate).includes(dep), dep)
-  assert.ok(steps({ jobs: { gate } }).some((s) => /scripts\/preview\/gate\.mjs/.test(s.run ?? "")))
+  for (const dep of ["check", "test", "preview"])
+    assert.ok(needsOf(gate).includes(dep), dep)
+  assert.ok(
+    steps({ jobs: { gate } }).some((s) =>
+      /scripts\/preview\/gate\.mjs/.test(s.run ?? "")
+    )
+  )
 })
 
 test("R-4 cleanup runs when a PR closes and on a daily schedule", () => {
   assert.ok(cleanup.on.pull_request.types.includes("closed"))
-  assert.ok(Array.isArray(cleanup.on.schedule) && cleanup.on.schedule.length === 1)
+  assert.ok(
+    Array.isArray(cleanup.on.schedule) && cleanup.on.schedule.length === 1
+  )
   assert.ok(raw("preview-cleanup.yml").includes("cleanup.mjs delete"))
   assert.ok(raw("preview-cleanup.yml").includes("cleanup.mjs sweep"))
 })
@@ -120,8 +165,15 @@ test("R-4 a preview is deleted when the policy turns false for a ready PR", () =
 })
 
 test("R-2 deploys of one PR are serialized and never cancelled halfway", () => {
-  for (const job of [preview.jobs.deploy, preview.jobs.cleanup, cleanup.jobs.delete]) {
+  for (const job of [
+    preview.jobs.deploy,
+    preview.jobs.cleanup,
+    cleanup.jobs.delete,
+  ]) {
     assert.match(job.concurrency.group, /preview-pr-/)
-    assert.equal(job["cancel-in-progress"] ?? job.concurrency["cancel-in-progress"], false)
+    assert.equal(
+      job["cancel-in-progress"] ?? job.concurrency["cancel-in-progress"],
+      false
+    )
   }
 })
