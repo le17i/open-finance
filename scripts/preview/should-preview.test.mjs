@@ -78,3 +78,9 @@ test("R-11 every decision carries a reason", () => {
     assert.notEqual(decide(over).reason, "")
   }
 })
+
+test("R-12 a draft that also carries no-preview still leaves an existing preview alone", () => {
+  const d = decide({ isDraft: true, labels: ["no-preview"] })
+  assert.equal(d.preview, false)
+  assert.equal(d.deleteExisting, false)
+})

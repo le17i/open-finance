@@ -13,5 +13,7 @@ export const PREVIEW_TEST_USERS = [
  */
 export function findNonTestEmails(text) {
   const found = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)
-  return (found ?? []).filter((email) => !email.endsWith("@example.test"))
+  return (found ?? []).filter(
+    (email) => !email.toLowerCase().endsWith("@example.test")
+  )
 }
