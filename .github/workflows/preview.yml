@@ -64,9 +64,11 @@ jobs:
         run: node scripts/preview/provision.mjs
 
   # The policy turned false for a ready PR (label removed, base changed): remove its preview.
+  # Best effort: a failure here must not block the merge, the daily sweep deletes leftovers.
   cleanup:
     needs: decide
     if: needs.decide.outputs.delete_existing == 'true'
+    continue-on-error: true
     runs-on: ubuntu-latest
     environment: preview
     concurrency:
