@@ -16,7 +16,7 @@ const APP_PATHS = [
 
 /**
  * Decides whether a pull request gets a preview.
- * Order: fork, `no-preview`, draft, `preview`, base branch, changed paths.
+ * Order: fork, draft, `no-preview`, `preview`, base branch, changed paths.
  * `deleteExisting` tells the workflow to remove a preview that already exists:
  * true when the policy turned false for a ready PR, false for drafts (R-12,
  * the preview is left as it is) and for forks (nothing was ever created).
@@ -42,11 +42,11 @@ export function shouldPreview({
   if (headRepo !== baseRepo) {
     return no("fork PR: secrets are never exposed to forks", false)
   }
-  if (labels.includes("no-preview")) {
-    return no("the no-preview label blocks the preview", true)
-  }
   if (isDraft) {
     return no("draft PR: previews only follow PRs ready for review", false)
+  }
+  if (labels.includes("no-preview")) {
+    return no("the no-preview label blocks the preview", true)
   }
   if (labels.includes("preview")) {
     return { preview: true, deleteExisting: false, reason: "preview label" }

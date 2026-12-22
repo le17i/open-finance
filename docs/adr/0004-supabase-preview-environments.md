@@ -216,7 +216,7 @@ Goal: pure, tested logic with the CLI behind a thin wrapper. Covers: R-2, R-3, R
 
 - [x] `qa` · red tests for R-2, R-4, R-5, R-11 (see section 7)
 - [ ] `staff` · spike on a throwaway branch of a non-production project, run by the project owner: confirm `supabase branches create/get/delete` and `config push` work with an access token and no Git integration; record the exact commands and any fallback to the Management API in this ADR's notes (no real project is touched by the agent)
-- [ ] `backend` · `scripts/preview/` modules (pure logic done; Zod-validated workflow input lands with the workflows in phase 2)
+- [ ] `backend` · `scripts/preview/` modules with Zod-validated input
 - [ ] `staff` · small PR opened, reviewed and merged into the feature PR
 
 ### Phase 2 · Workflows
