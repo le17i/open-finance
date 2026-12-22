@@ -1,7 +1,7 @@
 // R-11 (policy) and R-12 (ready for review only).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { shouldPreview } from "./should-preview.mjs"
+import { PreviewFactsSchema, shouldPreview } from "./should-preview.mjs"
 
 const base = {
   baseRef: "main",
@@ -83,4 +83,37 @@ test("R-12 a draft that also carries no-preview still leaves an existing preview
   const d = decide({ isDraft: true, labels: ["no-preview"] })
   assert.equal(d.preview, false)
   assert.equal(d.deleteExisting, false)
+})
+
+test("R-11 the input is validated: a malformed fact throws instead of deciding", () => {
+  for (const over of [
+    { baseRef: "" },
+    { baseRef: undefined },
+    { baseRepo: "no-slash" },
+    { headRepo: 42 },
+    { isDraft: "false" },
+    { labels: "preview" },
+    { labels: [1] },
+    { changedFiles: "src/a.ts" },
+    { changedFiles: [null] },
+    { defaultBranch: "" },
+  ]) {
+    assert.throws(() => decide(over), undefined, JSON.stringify(over))
+  }
+})
+
+test("R-11 every field of the input schema has a definition", () => {
+  const shape = PreviewFactsSchema.shape
+  assert.deepEqual(Object.keys(shape).sort(), [
+    "baseRef",
+    "baseRepo",
+    "changedFiles",
+    "defaultBranch",
+    "headRepo",
+    "isDraft",
+    "labels",
+  ])
+  for (const [name, field] of Object.entries(shape)) {
+    assert.ok(field.description && field.description.length > 10, name)
+  }
 })
