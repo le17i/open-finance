@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Superseded by ADR-0005 |
 | Type | technical |
 | Date | 2026-12-14 |
 | Spec | none (technical) |
