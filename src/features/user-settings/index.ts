@@ -1,5 +1,6 @@
 import "server-only"
 
+export { updateLocaleAction } from "./actions"
 export {
   onboardingResultSchema,
   updateLocaleSchema,
