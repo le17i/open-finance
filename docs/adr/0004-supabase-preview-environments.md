@@ -214,9 +214,9 @@ Run only against a preview, never production.
 ### Phase 1 · Preview scripts
 Goal: pure, tested logic with the CLI behind a thin wrapper. Covers: R-2, R-3, R-4, R-5, R-11.
 
-- [ ] `qa` · red tests for R-2, R-4, R-5, R-11 (see section 7)
+- [x] `qa` · red tests for R-2, R-4, R-5, R-11 (see section 7)
 - [ ] `staff` · spike on a throwaway branch of a non-production project, run by the project owner: confirm `supabase branches create/get/delete` and `config push` work with an access token and no Git integration; record the exact commands and any fallback to the Management API in this ADR's notes (no real project is touched by the agent)
-- [ ] `backend` · `scripts/preview/` modules with Zod-validated input
+- [ ] `backend` · `scripts/preview/` modules (pure logic done; Zod-validated workflow input lands with the workflows in phase 2)
 - [ ] `staff` · small PR opened, reviewed and merged into the feature PR
 
 ### Phase 2 · Workflows
@@ -245,14 +245,14 @@ Goal: a reviewer opens a URL and signs in with a seeded user. Covers: R-3, R-7, 
 
 | Phase | R | Level | Test file | Scenario | Status |
 |---|---|---|---|---|---|
-| 1 | R-2 | unit | `scripts/preview/branch-name.test.mjs` | name is `pr-<int>` and rejects non-integers or injected strings | red |
-| 1 | R-3 | unit | `scripts/preview/seed.test.mjs` | seed has only `example.test` addresses | red |
-| 1 | R-4 | unit | `scripts/preview/sweep.test.mjs` | closed-PR and older-than-14-days branches selected, open ones kept | red |
-| 1 | R-11 | unit | `scripts/preview/should-preview.test.mjs` | base `main` with app paths yes; base feature branch no; docs-only no; `preview` forces, `no-preview` blocks; fork no | red |
-| 1 | R-5 | unit | `scripts/preview/cap.test.mjs` | sixth concurrent preview is refused with a clear error | red |
+| 1 | R-2 | unit | `scripts/preview/branch-name.test.mjs` | name is `pr-<int>` and rejects non-integers or injected strings | green |
+| 1 | R-3 | unit | `scripts/preview/seed.test.mjs` | seed has only `example.test` addresses | green |
+| 1 | R-4 | unit | `scripts/preview/sweep.test.mjs` | closed-PR and older-than-14-days branches selected, open ones kept | green |
+| 1 | R-11 | unit | `scripts/preview/should-preview.test.mjs` | base `main` with app paths yes; base feature branch no; docs-only no; `preview` forces, `no-preview` blocks; fork no | green |
+| 1 | R-5 | unit | `scripts/preview/cap.test.mjs` | sixth concurrent preview is refused with a clear error | green |
 | 2 | R-1 | architecture | `tests/architecture/preview-workflows.test.mjs` | no Git integration config, only CLI/API steps | red |
 | 2 | R-6 | architecture | `tests/architecture/preview-workflows.test.mjs` | no `pull_request_target`, fork guard, `permissions`, pinned actions, no event interpolation in `run:` | red |
-| 2 | R-12 | unit | `scripts/preview/should-preview.test.mjs` | draft PR: no create or update; ready PR: allowed | red |
+| 2 | R-12 | unit | `scripts/preview/should-preview.test.mjs` | draft PR: no create or update; ready PR: allowed | green |
 | 2 | R-13 | architecture | `tests/architecture/preview-workflows.test.mjs` | the `preview` job `needs` every other CI job (`check`, `test`) and has no trigger of its own that skips them | red |
 | 2 | R-14 | architecture | `tests/architecture/preview-workflows.test.mjs` | `preview-gate` has `if: always()`, depends on `preview`, fails when `preview` failed or was cancelled, succeeds when skipped by policy | red |
 | 2 | R-14 | unit | `scripts/preview/gate.test.mjs` | gate result table: skipped by policy, deployed and healthy, deploy failed, health check failed | red |
