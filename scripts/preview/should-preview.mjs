@@ -55,9 +55,54 @@ const APP_PATHS = [
   /^components\.json$/,
 ]
 
+const FIRST_FAILURE = { abort: true }
+const hasLabel = (facts, name) => facts.labels.includes(name)
+
+/**
+ * The policy as rules over the validated facts. Facts are validated first (`pipe`), and the rules only run on valid facts. Each rule passes or fails with the
+ * reason a PR gets no preview; the first failing rule stops the parse, so the last
+ * issue is the answer. `params.deleteExisting` says whether an existing preview
+ * is removed: false for forks and drafts (R-12), true when a ready PR stops qualifying.
+ */
+export const PreviewPolicySchema = PreviewFactsSchema.pipe(
+  z
+    .any()
+    .refine((f) => f.headRepo === f.baseRepo, {
+      ...FIRST_FAILURE,
+      error: "fork PR: secrets are never exposed to forks",
+      params: { deleteExisting: false },
+    })
+    .refine((f) => !f.isDraft, {
+      ...FIRST_FAILURE,
+      error: "draft PR: previews only follow PRs ready for review",
+      params: { deleteExisting: false },
+    })
+    .refine((f) => !hasLabel(f, "no-preview"), {
+      ...FIRST_FAILURE,
+      error: "the no-preview label blocks the preview",
+      params: { deleteExisting: true },
+    })
+    .refine((f) => hasLabel(f, "preview") || f.baseRef === f.defaultBranch, {
+      ...FIRST_FAILURE,
+      error: ({ input }) =>
+        `base is ${input.baseRef}, not ${input.defaultBranch}: the feature PR previews the integrated result`,
+      params: { deleteExisting: true },
+    })
+    .refine(
+      (f) =>
+        hasLabel(f, "preview") ||
+        f.changedFiles.some((file) => APP_PATHS.some((re) => re.test(file))),
+      {
+        ...FIRST_FAILURE,
+        error: "no app or database paths changed",
+        params: { deleteExisting: true },
+      }
+    )
+)
+
 /**
  * Decides whether a pull request gets a preview.
- * Order: fork, draft, `no-preview`, `preview`, base branch, changed paths.
+ * Validates the facts and the rules with `PreviewPolicySchema` (order: fork, draft, `no-preview`, `preview`, base branch, changed paths); a malformed fact is also a no, with the validation message.
  * `deleteExisting` tells the workflow to remove a preview that already exists:
  * true when the policy turned false for a ready PR, false for drafts (R-12,
  * the preview is left as it is) and for forks (nothing was ever created).
@@ -70,43 +115,20 @@ const APP_PATHS = [
  * @param {string[]} input.changedFiles paths changed by the PR
  * @param {string} [input.defaultBranch] branch that feature and improvement PRs target
  * @returns {{ preview: boolean, deleteExisting: boolean, reason: string }} the decision
- * @throws {Error} when a fact is missing or malformed (see `PreviewFactsSchema`)
  */
 export function shouldPreview(input) {
-  const {
-    baseRef,
-    baseRepo,
-    headRepo,
-    isDraft,
-    labels,
-    changedFiles,
-    defaultBranch,
-  } = PreviewFactsSchema.parse(input)
-  if (headRepo !== baseRepo) {
-    return no("fork PR: secrets are never exposed to forks", false)
+  const result = PreviewPolicySchema.safeParse(input)
+  if (!result.success) {
+    const issue = result.error.issues.at(-1)
+    return no(issue.message, issue.params?.deleteExisting ?? false)
   }
-  if (isDraft) {
-    return no("draft PR: previews only follow PRs ready for review", false)
-  }
-  if (labels.includes("no-preview")) {
-    return no("the no-preview label blocks the preview", true)
-  }
-  if (labels.includes("preview")) {
-    return { preview: true, deleteExisting: false, reason: "preview label" }
-  }
-  if (baseRef !== defaultBranch) {
-    return no(
-      `base is ${baseRef}, not ${defaultBranch}: the feature PR previews the integrated result`,
-      true
-    )
-  }
-  if (!changedFiles.some((file) => APP_PATHS.some((re) => re.test(file)))) {
-    return no("no app or database paths changed", true)
-  }
+  const { labels, defaultBranch } = result.data
   return {
     preview: true,
     deleteExisting: false,
-    reason: `base is ${defaultBranch} and app paths changed`,
+    reason: labels.includes("preview")
+      ? "preview label"
+      : `base is ${defaultBranch} and app paths changed`,
   }
 }
 
