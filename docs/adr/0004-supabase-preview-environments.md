@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft |
+| Status | Accepted |
 | Type | technical |
 | Date | 2026-12-14 |
 | Spec | none (technical) |
@@ -12,7 +12,7 @@
 | Feature | `.github/workflows/{ci,preview,preview-cleanup}.yml`, `scripts/preview/`, `supabase/config.toml`, `docs/` |
 | Depends on | ADR-0001 (accepted: Supabase Auth, hand-written SQL migrations), ADR-0002 (accepted: tool layers) |
 | Authors | @le17i (human) · agent: staff |
-| Approved by | @, YYYY-MM-DD |
+| Approved by | @le17i, 2026-12-22 |
 
 ---
 
