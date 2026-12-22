@@ -28,7 +28,10 @@ flowchart LR
 | `signInWithGoogleAction` | `authentication.signin.started`, info | `authentication.signin_start` | `auth_signin_started_total` |
 | `GET /auth/callback` | `authentication.signin.completed`, info (`outcome`, `hasWorkspace`) | `authentication.signin_callback` | `auth_signin_total{outcome,has_workspace}`, `auth_signin_duration_ms{outcome}` |
 | `signOutAction` | `authentication.signout.completed`, info | `authentication.signout` | `auth_signout_total` |
-| `createWorkspace` | `workspaces.workspace.created` / `.reused`, info; `.failed`, error | `workspaces.create_workspace` | `workspaces_created_total`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}` |
+| `createWorkspace` | `workspaces.workspace.created` (with the `currency` code, ADR-0003) / `.reused`, info; `.failed`, error | `workspaces.create_workspace` | `workspaces_created_total{currency}`, `workspace_create_total{outcome}`, `workspace_create_duration_ms{outcome}` |
+| `updateDefaultCurrency` (ADR-0003) | `workspaces.default_currency.changed`, info (`workspaceId`, `from`, `to`, `role`); `workspaces.default_currency.rejected`, warn (`workspaceId`, `code`); `workspaces.default_currency.failed`, error (`workspaceId`, `code` = `internal_error`, no error text; the action logs it without `workspaceId` when the membership lookup fails) | `workspaces.update_default_currency` | `workspace_currency_update_total{outcome}` (`ok`, `forbidden`, `invalid_input`, `failed` for a database error; `unauthenticated` from the action), `workspace_currency_update_duration_ms{outcome}` |
+| `ensureUserSettings` (ADR-0003, from `GET /auth/callback`) | `user_settings.settings.created`, info (new rows only, no data beyond the actor); `user_settings.settings.failed`, error (`code` = `internal_error`, no error text) | `user_settings.ensure` | `user_settings_created_total` |
+| `updateLocale` (ADR-0003) | `user_settings.locale.changed`, info (`from`, `to`: locale codes, `from` null when none); `user_settings.locale.rejected`, warn (`code`); `user_settings.locale.failed`, error (`code` = `internal_error`, no error text) | `user_settings.update_locale` | `user_settings_locale_update_total{outcome}` (`ok`, `invalid_input`, `error`; `unauthenticated` from `updateLocaleAction`) |
 | `getSession`, `getCtx` | `auth.ctx.rejected`, warn (`code`, `channel`) | `auth.get_ctx` | `auth_ctx_rejected_total{code,channel}` |
 | permission check (MCP) | `auth.permission.denied`, warn (`role`, `permission`, `workspaceId`, `memberId`, `channel`) | none | `auth_permission_denied_total{channel}` |
 | consent decision | `oauth.consent.decided`, info (`decision`, `clientId`) | `oauth.consent` | `oauth_consent_total{decision}` |
@@ -42,7 +45,7 @@ flowchart LR
 
 ## Dashboard: Auth and workspaces (8.4)
 
-Panels: sign-ins by `outcome` and `has_workspace`; workspaces created per day and metric A; rejections by `code` and `channel`; consent decisions; MCP requests by `outcome`; p50 and p95 of `auth_signin_duration_ms`, `workspace_create_duration_ms` and `mcp_tool_duration_ms`.
+Panels: sign-ins by `outcome` and `has_workspace`; workspaces created per day and metric A; default currency update attempts by `outcome` (`ok` includes same-currency no-ops; changes are the `workspaces.default_currency.changed` log); rejections by `code` and `channel`; consent decisions; MCP requests by `outcome`; p50 and p95 of `auth_signin_duration_ms`, `workspace_create_duration_ms`, `workspace_currency_update_duration_ms` and `mcp_tool_duration_ms`.
 
 ## Alerts (8.3)
 

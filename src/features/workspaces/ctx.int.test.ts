@@ -104,6 +104,31 @@ describe("getCtx", () => {
       expect(result.data.workspaceId).not.toBe(aMembership.workspaceId)
   })
 
+  it.each([["USD"], ["BRL"], ["JPY"]])(
+    "AC-11: getCtx includes the workspace default currency (%s)",
+    async (currency) => {
+      const user = await createTestUser()
+      const seeded = await seedMembership(user.id, "viewer")
+      await adminSql`
+        update public.workspaces set default_currency = ${currency}
+        where id = ${seeded.workspaceId}`
+      const ctx = unwrap(await getCtx(sessionFor(user)))
+      expect(ctx.workspaceId).toBe(seeded.workspaceId)
+      expect(ctx.defaultCurrency).toBe(currency)
+    }
+  )
+
+  it("AC-11: a hostile defaultCurrency on the session is overwritten by the database value", async () => {
+    const user = await createTestUser()
+    await seedMembership(user.id, "owner")
+    const hostile = {
+      ...sessionFor(user),
+      defaultCurrency: "XYZ",
+    } as unknown as Session
+    const ctx = unwrap(await getCtx(hostile))
+    expect(ctx.defaultCurrency).toBe("BRL")
+  })
+
   it("AC-12: a user with no workspace gets no_membership from getCtx while getSession still succeeds", async () => {
     const user = await createTestUser()
     const cookies = await cookiesFor(await signInTestUser(user))

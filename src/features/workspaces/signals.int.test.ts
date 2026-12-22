@@ -8,7 +8,7 @@
  *   `created`, `reused` or `failed`) and, for a valid name, always adds one
  *   `workspace_create_total{outcome}` and one duration `workspace_create_duration_ms{outcome}`.
  * - New workspace: `info` `workspaces.workspace.created`, `actor = { type: "user", id: userId }`,
- *   `data = { workspaceId, outcome: "created" }`, plus `workspaces_created_total` + 1.
+ *   `data = { workspaceId, outcome: "created", currency }`, plus `workspaces_created_total{currency}` + 1.
  * - Existing one (`created === false`): `info` `workspaces.workspace.reused`, `data = {
  *   workspaceId, outcome: "reused" }`; `workspaces_created_total` is NOT incremented.
  * - Failure: `error` `workspaces.workspace.failed`, `data = { code: "workspace_creation_failed",
@@ -85,11 +85,17 @@ describe("createWorkspace signals", () => {
       {
         level: "info",
         actor: { type: "user", id: user.id },
-        data: { workspaceId: result.data.workspaceId, outcome: "created" },
+        data: {
+          workspaceId: result.data.workspaceId,
+          outcome: "created",
+          currency: "BRL",
+        },
       },
     ])
     expect(logsOf(fake, "workspaces.workspace.reused")).toEqual([])
-    expect(countersOf(fake, "workspaces_created_total")).toEqual([{}])
+    expect(countersOf(fake, "workspaces_created_total")).toEqual([
+      { currency: "BRL" },
+    ])
     expect(countersOf(fake, "workspace_create_total")).toEqual([
       { outcome: "created" },
     ])
@@ -102,6 +108,31 @@ describe("createWorkspace signals", () => {
     expect(
       fake.spans.find((s) => s.name === "workspaces.create_workspace")
     ).toMatchObject({ status: "ok", attributes: { outcome: "created" } })
+    expectAllowlisted(fake)
+    expectNoPersonalData(fake, [NAME, DISPLAY_NAME, user.email])
+  })
+
+  it("ADR-0003 section 8.1: a workspace created with USD logs and counts the currency code", async () => {
+    const user = await createTestUser({ displayName: DISPLAY_NAME })
+    const result = await createWorkspace(sessionFor(user), {
+      name: NAME,
+      currency: "USD",
+    })
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(logsOf(fake, "workspaces.workspace.created")).toMatchObject([
+      {
+        level: "info",
+        data: {
+          workspaceId: result.data.workspaceId,
+          outcome: "created",
+          currency: "USD",
+        },
+      },
+    ])
+    expect(countersOf(fake, "workspaces_created_total")).toEqual([
+      { currency: "USD" },
+    ])
     expectAllowlisted(fake)
     expectNoPersonalData(fake, [NAME, DISPLAY_NAME, user.email])
   })
@@ -154,11 +185,16 @@ describe("createWorkspace signals", () => {
     expectNoPersonalData(fake, [NAME, LEAKY, "injected failure"])
   })
 
-  it.each([[""], ["   "], ["x".repeat(81)]])(
+  it.each([
+    [{ name: "" }],
+    [{ name: "   " }],
+    [{ name: "x".repeat(81) }],
+    [{ name: NAME, currency: "XYZ" }],
+  ])(
     "section 8.1: invalid input %j is not an attempt and emits nothing",
-    async (name) => {
+    async (input) => {
       const user = await createTestUser()
-      await createWorkspace(sessionFor(user), { name })
+      await createWorkspace(sessionFor(user), input)
       expect(fake.entries).toEqual([])
       expect(fake.counters).toEqual([])
     }

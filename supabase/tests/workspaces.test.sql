@@ -50,7 +50,9 @@ select ok(
 select ok(
   (select relrowsecurity from pg_class where oid = to_regclass('public.workspace_members')),
   'RLS is enabled on workspace_members');
-select has_function('public', 'create_workspace', array['text'], 'create_workspace(text) exists');
+-- ADR-0003 replaced create_workspace(text) with create_workspace(text, currency_code).
+select ok(to_regprocedure('public.create_workspace(text, public.currency_code)') is not null,
+  'create_workspace(text, currency_code) exists');
 select has_function('public', 'is_member', array['uuid'], 'is_member(uuid) exists');
 select has_function('public', 'has_role', array['uuid', 'text[]'], 'has_role(uuid, text[]) exists');
 select col_is_unique('public', 'workspace_members', array['workspace_id', 'user_id'],
@@ -88,9 +90,11 @@ select ok(not has_table_privilege('authenticated', 'public.workspaces', 'INSERT,
   'authenticated has no write privilege on workspaces');
 select ok(not has_table_privilege('authenticated', 'public.workspace_members', 'INSERT, UPDATE, DELETE'),
   'authenticated has no write privilege on workspace_members');
-select ok(not has_function_privilege('anon', 'public.create_workspace(text)', 'EXECUTE'),
+select ok(not has_function_privilege('anon',
+  'public.create_workspace(text, public.currency_code)', 'EXECUTE'),
   'anon cannot execute create_workspace');
-select ok(has_function_privilege('authenticated', 'public.create_workspace(text)', 'EXECUTE'),
+select ok(has_function_privilege('authenticated',
+  'public.create_workspace(text, public.currency_code)', 'EXECUTE'),
   'authenticated can execute create_workspace');
 
 -- No user: create_workspace raises -----------------------------------------
