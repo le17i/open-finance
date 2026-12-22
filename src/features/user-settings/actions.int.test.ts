@@ -22,7 +22,14 @@ import { resolveLocale } from "@/lib/i18n"
 import { getSession } from "@/server/auth"
 import type * as ServiceModule from "./service"
 
-type Options = { httpOnly?: boolean; sameSite?: string; path?: string }
+type Options = {
+  httpOnly?: boolean
+  sameSite?: string
+  path?: string
+  secure?: boolean
+  maxAge?: number
+}
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
 const jar = new Map<string, string>()
 const written = new Map<string, { value: string; options?: Options }>()
 
@@ -97,7 +104,13 @@ describe("updateLocaleAction", () => {
     expect(await localeOf(user.id)).toBe("pt-BR")
     expect(written.get("of_locale")).toMatchObject({
       value: "pt-BR",
-      options: { httpOnly: true, sameSite: "lax", path: "/" },
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: ONE_YEAR_SECONDS,
+        secure: false,
+      },
     })
     expect(refresh).toHaveBeenCalledTimes(1)
 
@@ -108,6 +121,17 @@ describe("updateLocaleAction", () => {
     expect(
       resolveLocale({ saved: preferredLocale, acceptLanguage: "en-US,en" })
     ).toBe("pt-BR")
+  })
+
+  it("AC-31: the locale cookie is Secure in production", async () => {
+    await signedIn()
+    vi.stubEnv("NODE_ENV", "production")
+    try {
+      await updateLocaleAction({ locale: "pt-BR" })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(written.get("of_locale")?.options?.secure).toBe(true)
   })
 
   it.each([
@@ -163,7 +187,7 @@ describe("updateLocaleAction", () => {
     ])
   })
 
-  it("a database failure returns internal_error without the error text, no cookie, no refresh", async () => {
+  it("T-6: a database failure returns internal_error without the error text, no cookie, no refresh", async () => {
     await signedIn()
     failing.next = true
 
