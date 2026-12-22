@@ -6,6 +6,7 @@
 module.exports = {
   workspaces: 0,
   authentication: 0,
+  "user-settings": 0,
   wallets: 1,
   transactions: 2,
   statements: 3,
