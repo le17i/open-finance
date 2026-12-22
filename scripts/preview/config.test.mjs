@@ -36,22 +36,33 @@ test("R-6 rejects values that could carry shell syntax or are malformed", () => 
     { HEAD_REPO: "a/b; x" },
     { IS_DRAFT: "yes" },
     { LABELS: "not json" },
-    { LABELS: '[1, 2]' },
+    { LABELS: "[1, 2]" },
     { LABELS: '{"a":1}' },
   ]
   for (const over of bad) {
-    assert.throws(() => parsePrFacts({ ...env, ...over }), undefined, JSON.stringify(over))
+    assert.throws(
+      () => parsePrFacts({ ...env, ...over }),
+      undefined,
+      JSON.stringify(over)
+    )
   }
 })
 
 test("R-6 a missing variable is an error", () => {
-  const { PR_NUMBER: _omit, ...rest } = env
+  const rest = { ...env }
+  delete rest.PR_NUMBER
   assert.throws(() => parsePrFacts(rest))
 })
 
 test("R-1 the Supabase project ref must look like a ref", () => {
   assert.equal(parseProjectRef("abcdefghijklmnopqrst"), "abcdefghijklmnopqrst")
-  for (const bad of ["", "short", "ABCDEFGHIJKLMNOPQRST", "abcdefghijklmnopqrs; x", undefined]) {
+  for (const bad of [
+    "",
+    "short",
+    "ABCDEFGHIJKLMNOPQRST",
+    "abcdefghijklmnopqrs; x",
+    undefined,
+  ]) {
     assert.throws(() => parseProjectRef(bad), /project ref/i, String(bad))
   }
 })
