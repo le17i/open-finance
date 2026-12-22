@@ -19,6 +19,10 @@ test("R-3 findNonTestEmails flags real-looking addresses only", () => {
   assert.deepEqual(findNonTestEmails("no email here"), [])
 })
 
+test("R-3 the reserved domain is matched case-insensitively", () => {
+  assert.deepEqual(findNonTestEmails("a@EXAMPLE.TEST, B@Example.Test"), [])
+})
+
 test("R-3 supabase/seed.sql, when present, has only example.test addresses", () => {
   const file = new URL("../../supabase/seed.sql", import.meta.url)
   if (!existsSync(file)) return
