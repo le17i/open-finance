@@ -164,6 +164,10 @@ test("R-4 a preview is deleted when the policy turns false for a ready PR", () =
   assert.equal(preview.jobs.cleanup.environment, "preview")
 })
 
+test("R-4 a failed cleanup never blocks the merge gate: the daily sweep is the backstop", () => {
+  assert.equal(preview.jobs.cleanup["continue-on-error"], true)
+})
+
 test("R-2 deploys of one PR are serialized and never cancelled halfway", () => {
   for (const job of [
     preview.jobs.deploy,
