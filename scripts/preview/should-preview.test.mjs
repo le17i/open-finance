@@ -1,7 +1,11 @@
 // R-11 (policy) and R-12 (ready for review only).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { PreviewFactsSchema, shouldPreview } from "./should-preview.mjs"
+import {
+  PreviewFactsSchema,
+  PreviewPolicySchema,
+  shouldPreview,
+} from "./should-preview.mjs"
 
 const base = {
   baseRef: "main",
@@ -85,7 +89,7 @@ test("R-12 a draft that also carries no-preview still leaves an existing preview
   assert.equal(d.deleteExisting, false)
 })
 
-test("R-11 the input is validated: a malformed fact throws instead of deciding", () => {
+test("R-11 a malformed fact is a no with the validation message, never a throw", () => {
   for (const over of [
     { baseRef: "" },
     { baseRef: undefined },
@@ -98,8 +102,27 @@ test("R-11 the input is validated: a malformed fact throws instead of deciding",
     { changedFiles: [null] },
     { defaultBranch: "" },
   ]) {
-    assert.throws(() => decide(over), undefined, JSON.stringify(over))
+    const d = decide(over)
+    assert.equal(d.preview, false, JSON.stringify(over))
+    assert.equal(d.deleteExisting, false, JSON.stringify(over))
+    assert.ok(d.reason.length > 0, JSON.stringify(over))
   }
+})
+
+test("R-11 the rules live in the schema: the first failing rule gives the reason", () => {
+  const verdict = PreviewPolicySchema.safeParse({
+    ...base,
+    defaultBranch: "main",
+    baseRef: "feat/x",
+    changedFiles: ["docs/a.md"],
+  })
+  assert.equal(verdict.success, false)
+  assert.equal(verdict.error.issues.length, 1)
+  assert.match(verdict.error.issues.at(-1).message, /base is feat\/x/)
+  assert.equal(
+    PreviewPolicySchema.safeParse({ ...base, defaultBranch: "main" }).success,
+    true
+  )
 })
 
 test("R-11 every field of the input schema has a definition", () => {
