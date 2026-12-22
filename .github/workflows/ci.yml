@@ -5,6 +5,8 @@ name: CI
 
 on:
   pull_request:
+    # ready_for_review, labeled and unlabeled drive the preview policy (ADR-0004).
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -76,3 +78,31 @@ jobs:
       - name: Stop local Supabase
         if: always()
         run: pnpm exec supabase stop
+
+  # Preview environment (ADR-0004). Runs only after every CI job above is green,
+  # and decides inside whether this PR gets a preview (docs/PREVIEWS.md).
+  preview:
+    needs: [check, test]
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/preview.yml
+
+  # One required status for the merge rule: green when CI and the preview are green,
+  # or when no preview is needed. Always reports, even when CI failed.
+  preview-gate:
+    needs: [check, test, preview]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Decide the gate
+        env:
+          CHECK_RESULT: ${{ needs.check.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          PREVIEW_RESULT: ${{ needs.preview.result }}
+        run: node scripts/preview/gate.mjs
