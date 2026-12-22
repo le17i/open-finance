@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "check:features": "node scripts/check-features.mjs",
-    "test:architecture": "node --test 'tests/architecture/*.test.mjs'",
+    "test:architecture": "node --test 'tests/architecture/*.test.mjs' 'scripts/preview/*.test.mjs'",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:int": "vitest run --project integration",
