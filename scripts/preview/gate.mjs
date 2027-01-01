@@ -1,4 +1,5 @@
 // The preview-gate merge check (ADR-0004, R-13 and R-14).
+import { pathToFileURL } from "node:url"
 
 /**
  * Turns the results of the CI jobs and the preview job into the gate verdict.
@@ -25,5 +26,22 @@ export function gateResult(results) {
   return {
     pass: false,
     message: `Preview did not succeed (${results.preview ?? "missing"})`,
+  }
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const { pass, message } = gateResult({
+    check: process.env.CHECK_RESULT,
+    test: process.env.TEST_RESULT,
+    preview: process.env.PREVIEW_RESULT,
+  })
+  if (pass) {
+    console.log(message)
+  } else {
+    console.error(`::error::${message}`)
+    process.exit(1)
   }
 }
