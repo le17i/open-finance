@@ -1,0 +1,89 @@
+name: Preview
+
+# Preview environment of a pull request (ADR-0004). Called by ci.yml after every CI job
+# is green. Nothing here is connected to Supabase or a host through an integration:
+# the Supabase CLI runs from this repository with a token kept in GitHub secrets.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # No secrets: reads the PR facts and applies the policy (scripts/preview/should-preview.mjs).
+  decide:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      preview: ${{ steps.decide.outputs.preview }}
+      delete_existing: ${{ steps.decide.outputs.delete_existing }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --global pnpm@10
+      - run: pnpm install --frozen-lockfile
+      - name: Apply the preview policy
+        id: decide
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/preview/decide.mjs
+
+  # Creates or reuses the PR's Supabase preview branch and waits until it is ready.
+  # Same-repo PRs only: the policy says no to forks, so this job never starts for them.
+  deploy:
+    needs: decide
+    if: needs.decide.outputs.preview == 'true'
+    runs-on: ubuntu-latest
+    environment: preview
+    concurrency:
+      group: preview-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --global pnpm@10
+      - run: pnpm install --frozen-lockfile
+      - name: Create or update the preview branch
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: node scripts/preview/provision.mjs
+
+  # The policy turned false for a ready PR (label removed, base changed): remove its preview.
+  # Best effort: a failure here must not block the merge, the daily sweep deletes leftovers.
+  cleanup:
+    needs: decide
+    if: needs.decide.outputs.delete_existing == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    environment: preview
+    concurrency:
+      group: preview-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --global pnpm@10
+      - run: pnpm install --frozen-lockfile
+      - name: Delete the preview branch
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: node scripts/preview/cleanup.mjs delete
